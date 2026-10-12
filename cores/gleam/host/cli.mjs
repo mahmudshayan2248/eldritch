@@ -179,6 +179,7 @@ export async function main(argv = process.argv.slice(2)) {
         dir, Number(argv[2] ?? 13), Number(argv[3] ?? 8),
       ));
       if (action === "stage") return output(laboratory.stageExperiment(dir, argv[2]));
+      if (action === "cancel") return output(laboratory.cancelExperiment(dir, argv[2]));
       if (action === "shadow") return output(laboratory.shadowExperiment(dir, argv[2]));
       if (action === "approve") return output(
         laboratory.approveExperiment(dir, argv[2], argv[3]));
@@ -187,7 +188,7 @@ export async function main(argv = process.argv.slice(2)) {
       if (action === "rollback") return output(
         laboratory.rollbackConfig(dir, argv[2]));
       if (action === "audit") return output(laboratory.auditTrail(dir));
-      throw Error("Usage: lab status|list|inspect|verify|run|stage|shadow|approve|promote|rollback|audit");
+      throw Error("Usage: lab status|list|inspect|verify|run|stage|shadow|cancel|approve|promote|rollback|audit");
     }
     case "run": {
       const interval = Number(process.env.ELDRITCH_NATIVE_POLL_MS || 5000);
