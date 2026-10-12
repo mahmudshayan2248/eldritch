@@ -4,6 +4,7 @@ import { tick, recordSignal } from "./runtime.mjs";
 import { reserveDue, markSourceStatus, parseItems, secureFetch } from "./perception.mjs";
 import { normalizeObservation, storeRecord, memoryStats } from "./memory.mjs";
 import { activeConfig } from "./evolution-control.mjs";
+import { assertRunning } from "./resilience-state.mjs";
 import * as gleamObservatory from "../build/dev/javascript/eldritch_native/eldritch_native/observatory.mjs";
 
 export async function cycle({
@@ -16,6 +17,7 @@ export async function cycle({
       !Number.isSafeInteger(maxSources) || maxSources < 0 || maxSources > 3) {
     throw new Error("Invalid bounded-cycle parameters");
   }
+  assertRunning(directory, "perception-cycle");
   const heartbeat = tick(directory, now);
   const effective = activeConfig(directory).genome;
   const sources = reserveDue(directory, now, maxSources, effective.observationMs);
@@ -28,12 +30,15 @@ export async function cycle({
       if (!response || typeof response.modified !== "boolean") {
         throw new Error("Invalid approved-source transport response");
       }
+      assertRunning(directory, "persist-perception-response");
       if (response.modified) {
         const items = parseItems(source, response.text);
         for (const item of items) {
           const normalized = normalizeObservation(source, item);
-          const result = withExclusive(directory, () =>
-            storeRecord(directory, normalized, readIdentity(directory).id, now));
+          const result = withExclusive(directory, () => {
+            assertRunning(directory, "persist-observation");
+            return storeRecord(directory, normalized, readIdentity(directory).id, now);
+          });
           const kind = gleamObservatory.signal_kind(
             gleamObservatory.compare("", normalized.hash, 1),
           );
