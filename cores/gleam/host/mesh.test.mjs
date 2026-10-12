@@ -191,14 +191,13 @@ test("cron-local fallback finishes pending work after a remote node disappears",
   const original = claimJob(dir, "mac-mini", T + 1).job;
   assert.equal(original.id, created.id);
   assert.equal(sweepExpired(dir, T + 60_001).expired, 1);
-  // The production local fallback uses the real system clock, so give
-  // the recovered job a readyAt before Date.now() in a separate fixture.
-  const fixtureTwo = fixture(t);
-  provisionWorker(fixtureTwo, "host-local");
-  submitJob(fixtureTwo, textJob, "fallback-real-clock");
-  const result = localWorkOnce(fixtureTwo, "host-local");
+  const result = localWorkOnce(dir, "host-local", T + 62_001);
   assert.equal(result.claimed, true);
   assert.equal(result.completed, true);
-  assert.equal(listJobs(fixtureTwo)[0].state, "done");
-  assert.equal(localWorkOnce(fixtureTwo, "host-local").claimed, false);
+  assert.equal(listJobs(dir)[0].state, "done");
+  assert.equal(listJobs(dir)[0].attempts, 2);
+  assert.equal(localWorkOnce(dir, "host-local", T + 62_002).claimed, false);
+  assert.throws(() => finishJob(dir, "mac-mini", original.id,
+    original.leaseId, original.fence, executeWork(original.spec), T + 62_003),
+    /Stale/);
 });
