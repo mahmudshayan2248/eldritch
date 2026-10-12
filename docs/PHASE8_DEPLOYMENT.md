@@ -53,7 +53,16 @@ gleam test --target javascript
 gleam build --target javascript
 node --test host/*.test.mjs
 node scripts/validate-topology.mjs
+node scripts/validate-network-failures.mjs
 ```
+
+The Phase 10 network-failure harness starts separate coordinator and worker
+processes behind a temporary loopback HTTP proxy. It deliberately drops a
+committed claim response and worker completion requests, then verifies lease
+recovery, expiry and reassignment, stale-receipt rejection, coordinator
+restart continuity, and bounded dead-letter handling. It uses isolated
+temporary data only; it does not validate Hostinger, external HTTPS, or the
+physical worker.
 
 The last command always uses a **temporary isolated directory** and
 listens exclusively on `127.0.0.1`. It spawns two separate coordinator

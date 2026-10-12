@@ -20,6 +20,26 @@ const MAX_BACKOFF_MS = 300_000;
 const digest = (v) => createHash("sha256").update(v).digest("hex");
 const location = (dir) => join(dir, "mesh-state.json");
 
+// Defaults are the operational protocol. Bounded overrides let isolated
+// recovery drills observe expiry/backoff without waiting a full minute.
+function protocolTiming(name, fallback, minimum, maximum) {
+  const raw = process.env[name];
+  if (raw === undefined) return fallback;
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
+    throw new Error(name + " must be an integer between " + minimum + " and " + maximum);
+  }
+  return value;
+}
+
+function leaseDurationMs() {
+  return protocolTiming("ELDRITCH_MESH_LEASE_MS", LEASE_MS, 1_000, LEASE_MS);
+}
+
+function backoffBaseMs() {
+  return protocolTiming("ELDRITCH_MESH_BACKOFF_BASE_MS", 1_000, 1, 1_000);
+}
+
 function timestamp(now) {
   if (!Number.isSafeInteger(now) || now < 0) throw new Error("Invalid coordinator clock");
   return now;
@@ -242,7 +262,8 @@ function revoke(state, job, now, why) {
     job.readyAt = null;
   } else {
     job.state = "pending";
-    job.readyAt = now + Math.min(MAX_BACKOFF_MS, 2 ** job.attempts * 1000);
+    job.readyAt = now + Math.min(MAX_BACKOFF_MS,
+      2 ** job.attempts * backoffBaseMs());
   }
   audit(state, "requeue-or-dead", now, {
     jobId: job.id, reason: why, attempts: job.attempts, state: job.state,
@@ -308,7 +329,8 @@ export function claimJob(dir, id, now = Date.now()) {
     pending.updatedAt = now;
     pending.lease = {
       workerId: id, leaseId: randomUUID(),
-      fence: pending.fence, issuedAt: now, expiresAt: now + LEASE_MS,
+      fence: pending.fence, issuedAt: now,
+      expiresAt: now + leaseDurationMs(),
     };
     audit(state, "claim", now, {
       jobId: pending.id, workerId: id,
@@ -346,7 +368,7 @@ export function renewLease(dir, workerId, jobId, leaseId, fence, now = Date.now(
   return mutate(dir, (state) => {
     assertRunning(dir, "renewLease");
     const job = leaseMatches(state, workerId, jobId, leaseId, fence, now);
-    job.lease.expiresAt = now + LEASE_MS;
+    job.lease.expiresAt = now + leaseDurationMs();
     job.updatedAt = now;
     requireWorker(state, workerId).lastSeenMs = now;
     return { renewed: true, jobId, expiresAt: job.lease.expiresAt, fence };

@@ -18,6 +18,7 @@ import { provisionWorker, submitJob } from "./mesh-state.mjs";
 import { engageInterlock } from "./resilience-actions.mjs";
 import { hostingPreflight } from "./resilience-doctor.mjs";
 import { runTopologyDrill } from "../scripts/validate-topology.mjs";
+import { runNetworkFailureDrill } from "../scripts/validate-network-failures.mjs";
 
 const T = 1_790_000_000_000;
 
@@ -159,6 +160,20 @@ test("separate OS processes survive coordinator restart and finish authenticated
   assert.equal(report.independentWorkerProcess, true);
   assert.equal(report.identityPreserved, true);
   assert.equal(report.verifiedResult, true);
+  assert.equal(report.realHostingerValidated, false);
+  assert.equal(report.physicalMacMiniValidated, false);
+});
+
+test("separate processes recover leases across injected network failures", async () => {
+  const report = await runNetworkFailureDrill();
+  assert.equal(report.passed, true);
+  assert.equal(report.claimResponseLost, true);
+  assert.equal(report.originalLeaseRecovered, true);
+  assert.equal(report.expiredLeaseReassigned, true);
+  assert.equal(report.staleCompletionRejected, true);
+  assert.equal(report.coordinatorRestartRecovered, true);
+  assert.equal(report.deadLetterAfterAttempts, 3);
+  assert.equal(report.identityPreserved, true);
   assert.equal(report.realHostingerValidated, false);
   assert.equal(report.physicalMacMiniValidated, false);
 });

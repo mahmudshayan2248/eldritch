@@ -25,6 +25,7 @@
     "ops:metrics": "node host/cli.mjs ops metrics",
     "ops:preflight": "node host/cli.mjs ops preflight",
     "deployment:topology": "node scripts/validate-topology.mjs",
+    "deployment:network-failures": "node scripts/validate-network-failures.mjs",
     "deployment:package": "node scripts/prepare-hostinger.mjs",
     "deployment:release-verify": "node host/cli.mjs ops release verify ./dist/hostinger",
     "deployment:persistence": "node host/cli.mjs ops persistence status",
