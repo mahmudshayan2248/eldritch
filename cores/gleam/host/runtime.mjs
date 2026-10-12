@@ -165,7 +165,7 @@ export function backup(destination, directory = dataDirectory()) {
     let files = 0;
     for (const file of ["identity.json", "chronicle.jsonl",
                         "rhythms.json", "approved-sources.json", "behavior-rules.json", "behavior-tasks.json",
-                        "evolution-control.json"]) {
+                        "evolution-control.json", "mesh-state.json"]) {
       if (existsSync(join(directory, file))) {
         copyFileSync(join(directory, file), join(target, file));
         files++;
