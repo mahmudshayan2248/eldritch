@@ -60,7 +60,25 @@ export function initialize(directory = dataDirectory()) {
       everyMs: 60_000, nextDueMs: Date.now(), enabled: true,
     } });
   }
-  return readIdentity(directory);
+  // Phase 7 migration: bind the safety interlock to the durable identity.
+  // If its state later vanishes, NEVER silently recreate "running".
+  let identity = readIdentity(directory);
+  const safetyFile = join(directory, "resilience-state.json");
+  if (identity.resilienceRequired === true) {
+    if (!existsSync(safetyFile)) {
+      throw new Error("Required safety interlock is missing; restore from backup");
+    }
+  } else {
+    if (!existsSync(safetyFile)) {
+      atomicJSON(safetyFile, {
+        schema: 1, mode: "running", revision: 0,
+        changedAt: null, reason: "genesis-default", audit: [],
+      });
+    }
+    identity = { ...identity, resilienceRequired: true };
+    atomicJSON(identityFile, identity);
+  }
+  return identity;
 }
 
 export function readIdentity(directory = dataDirectory()) {
