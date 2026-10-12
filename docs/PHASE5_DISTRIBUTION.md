@@ -291,7 +291,14 @@ but cannot authenticate against someone able to rewrite all state and hashes.
 Workers retry ambiguous completion transport failure once after 100ms with
 the same receipt/result. A committed completion returns `duplicate: true`.
 HTTP denials and invalid acknowledgements are not retried. A worker process
-crash still loses its in-memory receipt; durable worker outbox is outstanding.
+crash recovery can be enabled with an absolute private `ELDRITCH_WORKER_DATA`
+directory. The worker persists one validated completion before sending it,
+replays it before claiming more work, and atomically clears it after a valid
+acknowledgement. The outbox binds worker ID and coordinator URL and contains
+job data/results but no token. Keep it private and persistent. An expired,
+disabled or emergency-fenced receipt stays pending on rejection; operator
+inspection and an explicit recovery procedure are required before new work.
+Changing the URL or identity without resolving the outbox fails closed.
 
 - Job lease: 60 seconds; max attempts: 3; exponential retry delay
   2, 4, then 8 seconds (up to a configured ceiling).

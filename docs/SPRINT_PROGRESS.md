@@ -159,7 +159,30 @@ legacy harness race: `status()` attempted a write lock during coordinator
 heartbeat. Replaced its identity assertions with `readIdentity()`; lock
 enforcement remains unchanged. Full suite then passed 101 tests; topology and
 package verification passed. Focused event/mesh health checks: 14 passed.
-Milestone 14 commit: recorded in Git under the outbox replay verification commit.
+Milestone 14 commit: `70535ea`.
 Milestone 15: authenticated mesh status now reports ready jobs, delayed retries,
 oldest pending age, retry counts and remaining queue/audit/archive capacity.
 Only aggregate metadata is exposed. Focused queue diagnostics tests passed.
+Milestone 15 commit: `fe6fdf7`.
+
+Milestone 16 adds worker SIGKILL at local receipt rename before/after commit;
+restart recovers either the existing live lease or the persisted result. All
+four worker crash cases pass. Final Node suite: 104 passed; topology and
+package/release verification passed. Gleam JavaScript baseline: 21 passed
+(no Gleam source changed). Erlang runtime unavailable locally.
+
+Cumulative added implementation/test lines are approximately 1,100 since
+`40f8e51`, excluding documentation. The 10,000-line target is incomplete.
+
+Exact next work: resilience archive capacity/crash-boundary tests; event outbox
+retention/archive and stronger immutable event-content binding; a safe explicit
+operator resolution command for stale worker receipts; subscriptions/consumer
+versions and bounded retry/dead-letter delivery policy. Then temporal/graph
+reasoning integrated with sourced memory and behavior. Transactional multi-host
+storage remains pending provider/runtime design and explicit migration gates.
+
+Operational limits: event delivery is explicit with one mesh consumer and 256
+retained records. Worker persistence is opt-in. Rejected receipts remain pending
+and block new claims; no automatic discard or remote resume. Archives cap at 16.
+See `docs/PHASE10_RECOVERY.md` for commands, proof boundaries and recovery limits.
+All work used isolated state; no production writes or deployment occurred.

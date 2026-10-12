@@ -1,0 +1,78 @@
+# Phase 10 local recovery capabilities
+
+All validation uses temporary state and loopback sockets. Real Hostinger,
+physical Windows worker, external HTTPS and physical power loss remain
+unverified. This runbook does not authorize deployment or live-state changes.
+
+## Audit history
+
+After stopping the organism deliberately:
+
+```sh
+node host/cli.mjs mesh archive-audit ARCHIVE_MESH_AUDIT
+node host/cli.mjs mesh archives
+node host/cli.mjs mesh archives 1
+node host/cli.mjs ops archive-audit ARCHIVE_RESILIENCE_AUDIT
+node host/cli.mjs ops archives
+```
+
+Each subsystem retains up to 16 archives in its existing atomic document.
+Inspection verifies history before returning data. Resilience archival never
+resumes work or resets total revision. Mesh archival does not remove jobs,
+credentials, idempotency keys or accepted results. Verified backup and isolated
+restore include all archives. At retention capacity, operators need an approved
+offline retention design; automatic deletion is intentionally absent.
+
+## Journal delivery
+
+```sh
+node host/cli.mjs delivery status
+node host/cli.mjs delivery run 16
+```
+
+Delivery is explicit and local. The persistent outbox follows the journal,
+captures up to 256 retained event references, and submits bounded deterministic
+text-analysis jobs containing signal metadata through mesh idempotency keys.
+Acknowledgement means the mesh accepted the job, not that processing finished.
+Interrupted acknowledgements replay the same key. Emergency state blocks
+capture, submission and acknowledgement. Doctor validates the outbox; backup
+includes it. Missing identity-bound outboxes fail closed.
+
+This version has one fixed mesh consumer. Dynamic subscriptions, retained
+delivery archival, dead-letter policy for delivery and transactional multi-host
+storage remain future work. No network destination or arbitrary action is
+accepted from an event. Existing journal files and event formats are unchanged.
+
+## Worker receipt persistence
+
+Set `ELDRITCH_WORKER_DATA` to an absolute owner-private persistent directory on
+the worker, separately from coordinator state. A worker saves a fenced result
+before completion HTTP and recovers it before claiming new work after restart.
+An accepted result replay receives the existing duplicate acknowledgement.
+The file includes job inputs/results and must be protected as private data.
+The coordinator URL and worker ID must match; credentials are never persisted.
+
+Rejected stale, disabled or stopped receipts stay pending. This protects the
+completion evidence, but blocks new claims until operator recovery. No automatic
+discard, credential rotation or remote resume is provided. Without configured
+worker storage the existing in-memory worker mode remains supported.
+
+## Regression commands
+
+From `cores/gleam`, after building Gleam JavaScript:
+
+```sh
+node --test host/mesh-archive.test.mjs host/resilience-archive.test.mjs
+node --test host/event-delivery.test.mjs host/worker-outbox.test.mjs
+node --test host/*.test.mjs
+node scripts/validate-topology.mjs
+node scripts/validate-network-failures.mjs
+```
+
+Crash tests use child-local filesystem instrumentation to deliver SIGKILL at
+real atomic rename boundaries. They exercise process death, complete-generation
+visibility, durable receipts and duplicate replay. Tests age only confirmed-dead
+fixture locks to exercise the existing 30-second stale-owner recovery without
+long sleeps. Production lock behavior and write functions have no crash switches.
+These checks establish local process recovery; they cannot certify a hosting
+provider's storage semantics or survival of physical disk failure.

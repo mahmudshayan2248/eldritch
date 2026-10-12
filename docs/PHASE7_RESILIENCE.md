@@ -109,9 +109,13 @@ power disconnect or network firewall rule.
 **Do not edit `resilience-state.json` by hand.** A missing, corrupt,
 or audit-inconsistent safety document must be recovered from an
 independently verified snapshot. There is no automatic fail-open reset.
-The bounded audit reserves its final slot for emergency stop; routine
-resumption is blocked at capacity until an audited archival procedure
-is developed. That capacity-recovery procedure is not yet implemented.
+The bounded active audit reserves its final slot for emergency stop. While
+paused or in emergency mode, `ops archive-audit ARCHIVE_RESILIENCE_AUDIT`
+retains the audit in the same atomic safety document and frees active slots.
+It preserves mode and total revision; resumption still requires the normal
+manual diagnostic/fencing procedure. `ops archives` verifies retained history
+before reporting summaries. Retention is capped at 16 archives; at that limit
+archival fails closed. Existing backups include retained archives.
 
 ### Crash-recovery safety
 
