@@ -21,6 +21,17 @@ const TIMEOUT_MS = 15_000;
 const LEASE_MS = 1_200;
 const BACKOFF_MS = 50;
 
+// The drill itself is a second local writer while the coordinator heartbeat
+// runs. Retry only definite pre-write lock contention, never ambiguous I/O.
+async function fixtureWrite(operation) {
+  for (let attempt = 0; ; attempt++) {
+    try { return operation(); } catch (error) {
+      if (attempt >= 99 || error.message !== "Another ELDRITCH process currently holds the lock") throw error;
+      await new Promise(resolve => setTimeout(resolve, 20));
+    }
+  }
+}
+
 function privateEnv(dir, extra = {}) {
   const env = {
     ...process.env,
@@ -207,7 +218,7 @@ export async function runNetworkFailureDrill() {
     const identity = birth(data).id;
     const workerA = provisionWorker(data, "worker-a");
     const workerB = provisionWorker(data, "worker-b");
-    const first = submitJob(data, { type: "text_analysis", text: "claim recovery" }, "failure:claim");
+    const first = await fixtureWrite(() => submitJob(data, { type: "text_analysis", text: "claim recovery" }, "failure:claim"));
     coordinator = await startCoordinator(data, adminToken);
     proxy = await startProxy(coordinator.url, control);
 
@@ -227,13 +238,13 @@ export async function runNetworkFailureDrill() {
 
     // 3-5: drop worker A's completion, expire the lease, let B finish, then
     // replay A's old receipt and require fencing rejection.
-    const second = submitJob(data, { type: "numeric_profile", samples: [2, 4, 8] }, "failure:expiry");
+    const second = await fixtureWrite(() => submitJob(data, { type: "numeric_profile", samples: [2, 4, 8] }, "failure:expiry"));
     control.dropCompleteFor.add("worker-a");
     await runWorker(data, proxy.url, "worker-a", workerA.token, true);
     const oldReceipt = control.receipts.get("worker-a");
     control.dropCompleteFor.delete("worker-a");
     await waitForLeaseExpiry();
-    if (sweepExpired(data).expired !== 1) throw Error("worker lease did not expire");
+    if ((await fixtureWrite(() => sweepExpired(data))).expired !== 1) throw Error("worker lease did not expire");
     await new Promise(resolveWait => setTimeout(resolveWait, BACKOFF_MS * 4));
     const otherWorker = await runWorker(data, proxy.url, "worker-b", workerB.token);
     const stale = await rawComplete(
@@ -254,7 +265,7 @@ export async function runNetworkFailureDrill() {
 
     // 6: commit a lease, restart the coordinator, then reconnect the same
     // worker and complete the durable lease through the real HTTP route.
-    const third = submitJob(data, { type: "text_analysis", text: "restart recovery" }, "failure:restart");
+    const third = await fixtureWrite(() => submitJob(data, { type: "text_analysis", text: "restart recovery" }, "failure:restart"));
     const claimed = await fetch(coordinator.url + "/api/v1/mesh/claim", {
       method: "POST",
       headers: {
@@ -283,13 +294,13 @@ export async function runNetworkFailureDrill() {
 
     // 7: three dropped completions, expiry and backoff produce a dead letter;
     // no fourth attempt is allowed.
-    const dead = submitJob(data, { type: "text_analysis", text: "dead letter" }, "failure:dead-letter");
+    const dead = await fixtureWrite(() => submitJob(data, { type: "text_analysis", text: "dead letter" }, "failure:dead-letter"));
     for (let attempt = 0; attempt < 3; attempt++) {
       control.dropCompleteFor.add("worker-a");
       await runWorker(data, proxy.url, "worker-a", workerA.token, true);
       control.dropCompleteFor.delete("worker-a");
       await waitForLeaseExpiry();
-      sweepExpired(data);
+      await fixtureWrite(() => sweepExpired(data));
       await new Promise(resolveWait => setTimeout(resolveWait, BACKOFF_MS * 4));
     }
     const deadState = listJobs(data).find(job => job.id === dead.job.id);
@@ -301,8 +312,8 @@ export async function runNetworkFailureDrill() {
         listJobs(data).find(job => job.id === dead.job.id).attempts !== 3) {
       throw Error("dead-letter job was offered after maximum attempts");
     }
-    const acknowledged = submitJob(data,
-      { type: "text_analysis", text: "lost completion acknowledgement" }, "failure:ack");
+    const acknowledged = await fixtureWrite(() => submitJob(data,
+      { type: "text_analysis", text: "lost completion acknowledgement" }, "failure:ack"));
     control.dropCompleteResponseOnce = true;
     const ackWorker = await runWorker(data, proxy.url, "worker-b", workerB.token);
     const ackState = listJobs(data).find(job => job.id === acknowledged.job.id);
@@ -310,20 +321,20 @@ export async function runNetworkFailureDrill() {
         ackState.state !== "done" || control.dropCompleteResponseOnce) {
       throw Error("completion acknowledgement recovery failed");
     }
-    const stoppedJob = submitJob(data,
-      { type: "text_analysis", text: "stop reconnect" }, "failure:stop");
+    const stoppedJob = await fixtureWrite(() => submitJob(data,
+      { type: "text_analysis", text: "stop reconnect" }, "failure:stop"));
     control.dropCompleteFor.add("worker-a");
     await runWorker(data, proxy.url, "worker-a", workerA.token, true);
     control.dropCompleteFor.delete("worker-a");
     const stoppedReceipt = control.receipts.get("worker-a");
-    engageInterlock(data, "emergency", "EMERGENCY_STOP_ELDRITCH");
+    await fixtureWrite(() => engageInterlock(data, "emergency", "EMERGENCY_STOP_ELDRITCH"));
     const blocked = await runWorker(data, proxy.url, "worker-a", workerA.token, true);
     if (!blocked.stderr.includes("423")) throw Error("reconnecting worker bypassed stop");
     const stoppedComplete = await rawComplete(coordinator.url, "worker-a", workerA.token,
       stoppedReceipt, executeWork(stoppedReceipt.spec));
     if (stoppedComplete.status !== 423) throw Error("stopped completion was not blocked");
     await stoppedComplete.arrayBuffer();
-    resumeInterlock(data, "RESUME_ELDRITCH");
+    await fixtureWrite(() => resumeInterlock(data, "RESUME_ELDRITCH"));
     const resumedComplete = await rawComplete(coordinator.url, "worker-a", workerA.token,
       stoppedReceipt, executeWork(stoppedReceipt.spec));
     if (resumedComplete.status !== 400) throw Error("resume revived stopped receipt");

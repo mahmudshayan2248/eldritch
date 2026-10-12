@@ -10,7 +10,10 @@ import { schedule } from "./behavior-runtime.mjs";
 const file = dir => join(dir, "event-subscriptions.json");
 const hash = value => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 const fingerprint = (events, offset) => hash(events.slice(0, offset));
-const time = now => { if (!Number.isSafeInteger(now) || now < 0) throw Error("Invalid dispatch time"); };
+const time = now => {
+  if (!Number.isSafeInteger(now) || now < 0 || now > Number.MAX_SAFE_INTEGER - 30000)
+    throw Error("Invalid dispatch time");
+};
 
 function load(dir) {
   const identity = readIdentity(dir);

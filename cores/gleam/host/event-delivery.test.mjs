@@ -39,6 +39,46 @@ test("capture applies backpressure without losing uncaptured journal events", t 
   assert.equal(deliveryStatus(dir).backlog, 44);
   assert.equal(archiveDeliveries(dir, "ARCHIVE_EVENT_DELIVERIES").archived, 0);
 });
+
+for (const phase of ["partial", "before", "after"]) {
+  test(`event archive SIGKILL ${phase} persistence preserves checkpoint continuity`, t => {
+    const dir = mkdtempSync(join(tmpdir(), "eldritch-event-archive-crash-"));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    birth(dir); recordSignal("discovery", 1, { directory: dir }); deliverEvents(dir);
+    const before = readFileSync(join(dir, "event-outbox.json"), "utf8");
+    const child = spawnSync(process.execPath, ["--input-type=module", "-e", `
+      import fs from 'node:fs';
+      import { syncBuiltinESMExports } from 'node:module';
+      const write = fs.writeFileSync;
+      fs.writeFileSync = (target, data, options) => {
+        if ('${phase}' === 'partial' && typeof target === 'string' && target.includes('/event-outbox.json.')) {
+          write(target, data.slice(0, Math.floor(data.length / 2)), options);
+          process.kill(process.pid, 'SIGKILL');
+        }
+        return write(target, data, options);
+      };
+      const rename = fs.renameSync;
+      fs.renameSync = (from, to) => {
+        if (to.endsWith('/event-outbox.json') && '${phase}' === 'before') process.kill(process.pid, 'SIGKILL');
+        rename(from, to);
+        if (to.endsWith('/event-outbox.json')) process.kill(process.pid, 'SIGKILL');
+      };
+      syncBuiltinESMExports();
+      const { archiveDeliveries } = await import('./event-delivery.mjs');
+      archiveDeliveries(process.env.TEST_DATA, 'ARCHIVE_EVENT_DELIVERIES');
+    `], { cwd: new URL('.', import.meta.url), env: { ...process.env, TEST_DATA: dir }, timeout: 10000 });
+    assert.equal(child.signal, "SIGKILL", child.stderr.toString());
+    assert.equal(inspectDeliveryArchives(dir).checkpoint, phase === "after" ? 1 : 0);
+    if (phase !== "after") assert.equal(readFileSync(join(dir, "event-outbox.json"), "utf8"), before);
+    const old = new Date(Date.now() - 31000);
+    utimesSync(join(dir, "runtime.lock"), old, old);
+    archiveDeliveries(dir, "ARCHIVE_EVENT_DELIVERIES");
+    recordSignal("discovery", 2, { directory: dir });
+    deliverEvents(dir);
+    assert.equal(deliveryStatus(dir).cursor, 2);
+    assert.equal(listJobs(dir).length, 2);
+  });
+}
 import { listJobs } from "./mesh-state.mjs";
 import { changeInterlock } from "./resilience-state.mjs";
 import { doctor } from "./resilience-doctor.mjs";

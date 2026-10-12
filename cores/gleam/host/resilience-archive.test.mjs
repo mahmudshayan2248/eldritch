@@ -9,7 +9,7 @@ import { resumeInterlock } from "./resilience-actions.mjs";
 import { verifySnapshot } from "./backup-integrity.mjs";
 import { spawnSync } from "node:child_process";
 
-for (const phase of ["before", "after"]) {
+for (const phase of ["partial", "before", "after"]) {
   test(`resilience archive SIGKILL ${phase} rename preserves emergency stop`, t => {
     const dir = mkdtempSync(join(tmpdir(), "eldritch-interlock-crash-"));
     t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -20,6 +20,14 @@ for (const phase of ["before", "after"]) {
     const child = spawnSync(process.execPath, ["--input-type=module", "-e", `
       import fs from 'node:fs';
       import { syncBuiltinESMExports } from 'node:module';
+      const write = fs.writeFileSync;
+      fs.writeFileSync = (target, data, options) => {
+        if ('${phase}' === 'partial' && typeof target === 'string' && target.includes('/resilience-state.json.')) {
+          write(target, data.slice(0, Math.floor(data.length / 2)), options);
+          process.kill(process.pid, 'SIGKILL');
+        }
+        return write(target, data, options);
+      };
       const rename = fs.renameSync;
       fs.renameSync = (from, to) => {
         if (to.endsWith('/resilience-state.json') && '${phase}' === 'before')
@@ -35,8 +43,8 @@ for (const phase of ["before", "after"]) {
     assert.equal(interlockStatus(dir).mode, "emergency");
     assert.equal(interlockStatus(dir).revision, 1);
     assert.throws(() => assertRunning(dir), /emergency/);
-    assert.equal(resilienceArchives(dir).archives.length, phase === "before" ? 0 : 1);
-    if (phase === "before") assert.equal(readFileSync(file, "utf8"), before);
+    assert.equal(resilienceArchives(dir).archives.length, phase === "after" ? 1 : 0);
+    if (phase !== "after") assert.equal(readFileSync(file, "utf8"), before);
   });
 }
 

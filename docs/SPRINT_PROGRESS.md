@@ -185,8 +185,20 @@ Full Node suite: 109 passed; topology drill passed; Gleam JavaScript: 21 passed.
 The journal itself is never pruned. Archives retain at most 16 x 256 records;
 mesh job retention remains a separate capacity limit requiring future work.
 
-Exact cumulative added/deleted source and test counts will be recorded after
-the next receipt-recovery milestone. The 10,000-line target is incomplete.
+Exact cumulative source/test additions and deletions relative to `40f8e51`
+(documentation excluded):
+
+| Milestone commit | Added | Deleted |
+| --- | ---: | ---: |
+| `4863c37` | 1101 | 47 |
+| `c309873` | 1193 | 47 |
+| `05f51fd` | 1374 | 48 |
+| `a492e49` | 1584 | 50 |
+| `3aabbf8` | 1771 | 51 |
+
+Counts use `git diff 40f8e51 COMMIT --numstat -- cores/gleam`, summing both
+columns. These are cumulative diff additions, not inflated gross edit counts.
+The 10,000-line target is incomplete.
 
 Milestone 18 commit: `c309873`.
 Milestone 19: scoped authenticated read-only receipt reconciliation, explicit
@@ -195,7 +207,7 @@ receipts cannot be discarded, stale results remain fenced, stopped inspection
 cannot resume work. Exact expiration/reassignment and fresh-process recovery,
 HTTP authorization and accepted-receipt read-only tests pass (3 new tests).
 Milestone 19 commit: `05f51fd`; full Node suite 112 passed.
-Milestone 20: persistent behavior consumer with authenticated local-operator CLI,
+Milestone 20: persistent behavior consumer with explicit local-operator CLI,
 durable offsets, content fingerprints, fenced dispatch leases, acknowledgement,
 bounded retry/backoff/dead letters and capacity backpressure. Planning one event
 at a time preserves approvals and idempotent task keys; task-capacity exhaustion
@@ -207,17 +219,54 @@ Milestone 21: persistent deterministic memory indexing, conjunctive retrieval,
 provenance-aware observed-revision relationships and timestamp-bound behavior
 summary context. Full projection verification rejects stale/corrupted indexes;
 missing index preserves legacy behavior. Backup/CLI/doctor integrated. Focused
-memory/behavior suite: 5 passed; full regression result recorded below.
+memory/behavior suite: 5 passed; full Node regression: 118 passed.
+Milestone 21 commit: `3aabbf8`.
+Milestone 22: partial temporary-file writes terminated by SIGKILL for resilience
+and event archival, event checkpoint crash recovery before/after rename, memory
+index generation SIGKILL, competing real consumer processes, and overflow-safe
+dispatch timestamps. Focused archival suite: 13 passed; memory crash suite:
+4 passed. Competing-process consumer suite: 5 passed. A full regression run
+exposed heartbeat lock contention in the network drill's direct fixture sweep;
+bounded retries now handle only the exact pre-write lock-contention error.
+Runtime locking is unchanged. Cumulative added/deleted source and test lines:
+**1905 / 57** (net 1848), documentation excluded.
 
-Exact next work: resilience archive capacity/crash-boundary tests; event outbox
-retention/archive and stronger immutable event-content binding; a safe explicit
-operator resolution command for stale worker receipts; subscriptions/consumer
-versions and bounded retry/dead-letter delivery policy. Then temporal/graph
-reasoning integrated with sourced memory and behavior. Transactional multi-host
-storage remains pending provider/runtime design and explicit migration gates.
+Final verification for milestone 22:
 
-Operational limits: event delivery is explicit with one mesh consumer and 256
-retained records. Worker persistence is opt-in. Rejected receipts remain pending
-and block new claims; no automatic discard or remote resume. Archives cap at 16.
+- `gleam build --target javascript`: passed.
+- `gleam test --target javascript`: 21 passed.
+- `node --test host/*.test.mjs`: 125 passed, 0 failed after the harness fix.
+- `node scripts/validate-topology.mjs`: passed, separate coordinator/worker processes.
+- `node scripts/validate-network-failures.mjs`: passed twice after the fix;
+  dropped claims/completions, stale fencing, emergency reconnect, restart and
+  three-attempt dead-letter behavior verified over actual loopback HTTP.
+- `node scripts/prepare-hostinger.mjs` and local release verification: passed,
+  210 packaged files, content hash
+  `f47095506f987b824a3cc6550c3357e8e8e4f70d7b00abe156d63c9a7bfabe60`.
+- `git diff --check`: passed. Erlang runtime absent; Erlang tests not run.
+
+The package manifest reports source commit `unrecorded` and is unsigned: this
+is local integrity evidence only, not release provenance or deployment proof.
+No production data, infrastructure, models or physical workers were modified.
+
+Exact continuation: start after the milestone-22 commit (`git log -1` for its
+hash). First test subscriber dead-letter capacity and recovery after a third
+dispatch crash; retain the distinction between unacknowledged and unprocessed.
+Add reviewed dead-letter replay/inspection without bypassing task approval.
+Then address mesh terminal-job retention while retaining idempotency keys and
+completion receipts, so delivery archival can support workloads beyond the
+256-job lifetime cap. Design actual journal segment/checkpoint retention with
+typed-state replay equivalence and backup recovery before deleting any history.
+Expand memory retrieval held-out fixtures, traversal and incremental indexing;
+current full-projection verification favors correctness over performance.
+Transactional multi-host storage remains pending provider/runtime design and
+explicit migration gates. No user approval is needed for disposable local tests.
+
+Operational limits: delivery is explicit with fixed mesh and behavior consumers;
+mesh outbox retains 256 active records plus at most 16 archives. Journal history
+is unchanged and not compacted. Worker persistence is opt-in. Rejected receipts
+remain pending until explicit authenticated resolution; no automatic discard or
+remote resume. Worker resolution history caps at 64; subscription dead letters
+cap at 64. Memory indexes are opt-in and explicitly rebuilt after new records.
 See `docs/PHASE10_RECOVERY.md` for commands, proof boundaries and recovery limits.
 All work used isolated state; no production writes or deployment occurred.

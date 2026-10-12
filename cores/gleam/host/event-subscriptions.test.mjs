@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync, readFileSync, utimesSync, unlinkSync } from "node:fs";
-import { spawnSync } from "node:child_process";
+import { spawnSync, spawn } from "node:child_process";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { birth, recordSignal, backup } from "./runtime.mjs";
@@ -18,6 +18,36 @@ function fixture(t) {
   birth(dir); installRules(dir, [rule]); recordSignal("discovery", 1, { directory: dir });
   return dir;
 }
+
+test("competing consumer processes cannot create duplicate behavior tasks", async t => {
+  const dir = fixture(t);
+  const run = () => new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, ["--input-type=module", "-e", `
+      import { dispatchBehaviorEvent } from './event-subscriptions.mjs';
+      for (let i = 0; i < 20; i++) {
+        try { console.log(JSON.stringify(dispatchBehaviorEvent(process.env.TEST_DATA, 1000))); break; }
+        catch (error) {
+          if (!/lock/i.test(error.message) || i === 19) throw error;
+          await new Promise(resolve => setTimeout(resolve, 20));
+        }
+      }
+    `], { cwd: new URL('.', import.meta.url), env: { ...process.env, TEST_DATA: dir }, stdio: ["ignore", "pipe", "pipe"] });
+    let output = "", errors = "";
+    const deadline = setTimeout(() => { child.kill("SIGKILL"); reject(Error("Consumer deadline exceeded")); }, 10000);
+    child.stdout.on("data", chunk => { output += chunk; });
+    child.stderr.on("data", chunk => { errors += chunk; });
+    child.once("error", error => { clearTimeout(deadline); reject(error); });
+    child.once("close", code => {
+      clearTimeout(deadline);
+      if (code !== 0) reject(Error(errors));
+      else { try { resolve(JSON.parse(output)); } catch (error) { reject(error); } }
+    });
+  });
+  const results = await Promise.all([run(), run()]);
+  assert.equal(results.filter(result => result.acknowledged).length, 1);
+  assert.equal(tasks(dir).length, 1);
+  assert.equal(subscriptionStatus(dir).offset, 1);
+});
 
 test("persistent consumer offsets preserve approval, replay and backup continuity", t => {
   const dir = fixture(t);
@@ -38,6 +68,7 @@ test("persistent consumer offsets preserve approval, replay and backup continuit
 
 test("consumer retries enforce exact backoff and dead-letter poison events", t => {
   const dir = fixture(t);
+  assert.throws(() => dispatchBehaviorEvent(dir, Number.MAX_SAFE_INTEGER), /Invalid/);
   writeFileSync(join(dir, "behavior-rules.json"), 'null');
   assert.equal(dispatchBehaviorEvent(dir, 1000).failed, true);
   assert.equal(dispatchBehaviorEvent(dir, 1999).skipped, "backpressure");

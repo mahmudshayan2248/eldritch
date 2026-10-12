@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, readFileSync, writeFileSync, utimesSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { birth, recordSignal, backup } from "./runtime.mjs";
@@ -9,6 +10,40 @@ import { rebuildMemoryIndex, retrieveMemory, memoryIndexStatus } from "./memory-
 import { installRules, schedule, execute, tasks } from "./behavior-runtime.mjs";
 import { verifySnapshot } from "./backup-integrity.mjs";
 import { changeInterlock } from "./resilience-state.mjs";
+
+for (const phase of ["before", "after"]) {
+  test(`memory index SIGKILL ${phase} rename requires a verified generation`, t => {
+    const dir = mkdtempSync(join(tmpdir(), "eldritch-index-crash-"));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    birth(dir); rebuildMemoryIndex(dir);
+    const file = join(dir, "memory-index.json");
+    const before = readFileSync(file, "utf8");
+    storeRecord(dir, normalizeObservation({ name: "Fixture", url: "https://example.org/feed" },
+      { id: "1", title: "Crash recovery", summary: "sourced observation" }), "eldritch-fixture", 1);
+    const child = spawnSync(process.execPath, ["--input-type=module", "-e", `
+      import fs from 'node:fs';
+      import { syncBuiltinESMExports } from 'node:module';
+      const rename = fs.renameSync;
+      fs.renameSync = (from, to) => {
+        if (to.endsWith('/memory-index.json') && '${phase}' === 'before') process.kill(process.pid, 'SIGKILL');
+        rename(from, to);
+        if (to.endsWith('/memory-index.json')) process.kill(process.pid, 'SIGKILL');
+      };
+      syncBuiltinESMExports();
+      const { rebuildMemoryIndex } = await import('./memory-index.mjs');
+      rebuildMemoryIndex(process.env.TEST_DATA);
+    `], { cwd: new URL('.', import.meta.url), env: { ...process.env, TEST_DATA: dir }, timeout: 10000 });
+    assert.equal(child.signal, "SIGKILL", child.stderr.toString());
+    if (phase === "before") {
+      assert.equal(readFileSync(file, "utf8"), before);
+      assert.throws(() => memoryIndexStatus(dir), /stale/);
+    } else assert.equal(memoryIndexStatus(dir).documents, 1);
+    const old = new Date(Date.now() - 31000);
+    utimesSync(join(dir, "runtime.lock"), old, old);
+    rebuildMemoryIndex(dir);
+    assert.equal(retrieveMemory(dir, "crash").length, 1);
+  });
+}
 
 test("verified memory retrieval links sourced revisions and enriches behavior summaries", t => {
   const dir = mkdtempSync(join(tmpdir(), "eldritch-memory-index-"));
