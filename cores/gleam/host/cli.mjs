@@ -4,6 +4,11 @@ import { timingSafeEqual } from "node:crypto";
 import {
   birth, status, events, tick, recordSignal, evolve, backup,
 } from "./runtime.mjs";
+import { cycle } from "./cycle.mjs";
+import { listSources, registerSource, setSourceEnabled } from "./perception.mjs";
+import { dataDirectory } from "./store.mjs";
+import { listRecords, findRecords, memoryStats } from "./memory.mjs";
+import { exportFile, importFile } from "./replication.mjs";
 
 function output(value) {
   console.log(JSON.stringify(value, null, 2));
@@ -99,22 +104,27 @@ export function serve() {
   return server;
 }
 
-export function main(argv = process.argv.slice(2)) {
+export async function main(argv = process.argv.slice(2)) {
   const command = argv[0] || "status";
   switch (command) {
     case "init": return output(birth());
     case "status": return output(status());
     case "events": return output(events(undefined, Number(argv[1] || 30)));
     case "tick": return output(tick());
+    case "cycle": return output(await cycle());
     case "run": {
       const interval = Number(process.env.ELDRITCH_NATIVE_POLL_MS || 5000);
       if (!Number.isSafeInteger(interval) || interval < 1000 || interval > 60000) {
         throw new Error("Poll interval must be between 1 and 60 seconds");
       }
       birth();
-      tick();
-      setInterval(() => {
-        try { tick(); } catch (error) { console.error(error.message); }
+      await cycle();
+      let busy = false;
+      setInterval(async () => {
+        if (busy) return;
+        busy = true;
+        try { await cycle(); } catch (error) { console.error(error.message); }
+        finally { busy = false; }
       }, interval);
       return output({ running: true, pollMs: interval });
     }
@@ -124,6 +134,44 @@ export function main(argv = process.argv.slice(2)) {
       return output(recordSignal(kind, magnitude));
     }
     case "experiment": return output(evolve(Number(argv[1] || 13)));
+    case "sources": {
+      const action = argv[1] || "list";
+      const dir = dataDirectory();
+      birth(dir);
+      if (action === "list") return output(listSources(dir));
+      if (action === "add") {
+        if (!argv[2] || !argv[3]) throw new Error("Usage: sources add NAME HTTPS_URL [jsonfeed|github-releases] [INTERVAL_MIN]");
+        return output(registerSource(
+          dir, argv[2], argv[3], argv[4] || "jsonfeed",
+          Number(argv[5] || 15) * 60_000,
+        ));
+      }
+      if (action === "enable" || action === "disable") {
+        if (!argv[2]) throw new Error("Source ID is required");
+        return output(setSourceEnabled(dir, argv[2], action === "enable"));
+      }
+      throw new Error("Unknown sources action");
+    }
+    case "memory": {
+      const dir = dataDirectory();
+      birth(dir);
+      const action = argv[1] || "stats";
+      if (action === "stats") return output(memoryStats(dir));
+      if (action === "list") return output(listRecords(dir, Number(argv[2] || 20)));
+      if (action === "find") {
+        if (!argv[2]) throw new Error("Search phrase is required");
+        return output(findRecords(dir, argv[2], 30));
+      }
+      throw new Error("Unknown memory action");
+    }
+    case "sync": {
+      const dir = dataDirectory();
+      birth(dir);
+      if (!argv[2]) throw new Error("Usage: sync export|import PATH (ELDRITCH_SYNC_KEY required)");
+      if (argv[1] === "export") return output(exportFile(dir, argv[2]));
+      if (argv[1] === "import") return output(importFile(dir, argv[2]));
+      throw new Error("Unknown sync action");
+    }
     case "backup": {
       if (!argv[1]) throw new Error("Backup destination is required");
       return output(backup(argv[1]));
@@ -134,9 +182,8 @@ export function main(argv = process.argv.slice(2)) {
 }
 
 if (process.argv[1] && import.meta.url === new URL("file://" + process.argv[1]).href) {
-  try { main(); }
-  catch (error) {
+  main().catch((error) => {
     console.error("ELDRITCH error:", error.message);
     process.exitCode = 2;
-  }
+  });
 }
