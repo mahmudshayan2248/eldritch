@@ -137,3 +137,37 @@ Batches contain up to 100 records and export a `nextCursor` for additional
 pages. This is not real-time distributed consensus.
 
 See the [full Phase 2 guide](../../docs/PHASE2_PERCEPTION_HOSTINGER.md).
+
+
+## Phase 4 — Evolution laboratory
+
+The typed Gleam mutation core powers a deterministic, **opt-in** Node
+experiment laboratory. No unreviewed production configuration changes,
+generated source code, local AI, or network-writing experiments occur.
+
+On `feature/phase4-evolution`:
+
+~~~bash
+gleam build --target javascript
+node --test host/*.test.mjs
+node host/cli.mjs lab status
+node host/cli.mjs lab run 13 16
+node host/cli.mjs lab list
+node host/cli.mjs lab verify EXPERIMENT_ID
+node host/cli.mjs lab stage EXPERIMENT_ID
+node host/cli.mjs lab shadow EXPERIMENT_ID
+node host/cli.mjs lab approve EXPERIMENT_ID I_APPROVE_PROMOTION
+node host/cli.mjs lab promote EXPERIMENT_ID PROMOTE_NOW
+node host/cli.mjs lab audit
+node host/cli.mjs lab rollback ROLLBACK_NOW
+~~~
+
+Experiments are deterministic and rerunnable against fixed synthetic
+training/held-out datasets; this does **not** validate real-world quality.
+The shadow forecast is a read-only workload estimate, not a live canary.
+Anomaly threshold currently influences only the simulator; approved
+observation intervals and attention budgets influence running code.
+Audit, experiment reports, active revision and rollback snapshots live
+in the private `evolution-control.json` file.
+
+[Full operating runbook](../../docs/PHASE4_EVOLUTION.md)
