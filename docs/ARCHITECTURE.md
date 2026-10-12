@@ -6,7 +6,7 @@ small enough for a developer laptop and uses Python's standard library.
 
 ## Execution graph
 
-\`\`\`text
+```text
                        operator CLI / token-protected API
                                     |
                                  Runtime
@@ -30,7 +30,7 @@ small enough for a developer laptop and uses Python's standard library.
                      Rules engine
                          |
                        Graph
-\`\`\`
+```
 
 ## Persistent data
 
