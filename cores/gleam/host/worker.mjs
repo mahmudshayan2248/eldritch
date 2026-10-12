@@ -66,9 +66,23 @@ export async function workOnce(options = {}) {
     }, fetchImpl);
     return { claimed: true, completed: false, error: String(error.message).slice(0, 160) };
   }
-  const receipt = await send(config, "complete", {
+  const completion = {
     jobId: job.id, leaseId: job.leaseId, fence: job.fence, result: output,
-  }, fetchImpl);
+  };
+  let receipt;
+  // Only retry ambiguous transport failures. Reuse the exact fenced receipt
+  // and result; authorization/interlock/schema failures are never retried.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      receipt = await send(config, "complete", completion, fetchImpl);
+      break;
+    } catch (error) {
+      if (attempt === 1 || !["TypeError", "TimeoutError", "AbortError"].includes(error.name)) {
+        throw error;
+      }
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+  }
   validateCompletion(receipt, job.id);
   return {
     claimed: true, completed: true, workerId: config.workerId,

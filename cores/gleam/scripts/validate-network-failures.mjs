@@ -94,7 +94,6 @@ function startProxy(targetUrl, control) {
       // Drop the request before it reaches the coordinator. This simulates a
       // worker disconnect during processing, leaving the committed lease live.
       if (path.endsWith("/complete") && control.dropCompleteFor.has(workerId)) {
-        control.dropCompleteFor.delete(workerId);
         response.destroy();
         return;
       }
@@ -105,6 +104,11 @@ function startProxy(targetUrl, control) {
         signal: AbortSignal.timeout(5_000),
       });
       const body = await target.arrayBuffer();
+      if (path.endsWith("/complete") && control.dropCompleteResponseOnce) {
+        control.dropCompleteResponseOnce = false;
+        response.destroy();
+        return;
+      }
       if (path.endsWith("/claim")) {
         const value = JSON.parse(Buffer.from(body).toString("utf8"));
         if (value.data?.job) control.receipts.set(workerId, value.data.job);
@@ -225,6 +229,7 @@ export async function runNetworkFailureDrill() {
     control.dropCompleteFor.add("worker-a");
     await runWorker(data, proxy.url, "worker-a", workerA.token, true);
     const oldReceipt = control.receipts.get("worker-a");
+    control.dropCompleteFor.delete("worker-a");
     await waitForLeaseExpiry();
     if (sweepExpired(data).expired !== 1) throw Error("worker lease did not expire");
     await new Promise(resolveWait => setTimeout(resolveWait, BACKOFF_MS * 4));
@@ -280,6 +285,7 @@ export async function runNetworkFailureDrill() {
     for (let attempt = 0; attempt < 3; attempt++) {
       control.dropCompleteFor.add("worker-a");
       await runWorker(data, proxy.url, "worker-a", workerA.token, true);
+      control.dropCompleteFor.delete("worker-a");
       await waitForLeaseExpiry();
       sweepExpired(data);
       await new Promise(resolveWait => setTimeout(resolveWait, BACKOFF_MS * 4));
@@ -293,6 +299,15 @@ export async function runNetworkFailureDrill() {
         listJobs(data).find(job => job.id === dead.job.id).attempts !== 3) {
       throw Error("dead-letter job was offered after maximum attempts");
     }
+    const acknowledged = submitJob(data,
+      { type: "text_analysis", text: "lost completion acknowledgement" }, "failure:ack");
+    control.dropCompleteResponseOnce = true;
+    const ackWorker = await runWorker(data, proxy.url, "worker-b", workerB.token);
+    const ackState = listJobs(data).find(job => job.id === acknowledged.job.id);
+    if (!ackWorker.stdout.includes("duplicate: true") || ackState.attempts !== 1 ||
+        ackState.state !== "done" || control.dropCompleteResponseOnce) {
+      throw Error("completion acknowledgement recovery failed");
+    }
     return {
       mode: "local-loopback-failure-injection",
       passed: true,
@@ -300,6 +315,7 @@ export async function runNetworkFailureDrill() {
       independentWorkerProcesses: true,
       claimResponseLost: true,
       originalLeaseRecovered: true,
+      completionAcknowledgementRecovered: true,
       expiredLeaseReassigned: true,
       staleCompletionRejected: true,
       coordinatorRestartRecovered: true,

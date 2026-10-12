@@ -74,3 +74,13 @@ before implementing event delivery. Keep all tests in temporary directories.
 
 Real Hostinger, external HTTPS, physical Windows worker and power-loss recovery
 remain unverified. No deployment or remote infrastructure work is authorized.
+
+## Resume from 0234628
+
+Baseline rerun: Gleam JavaScript 21 passed, Node 89 passed.
+Milestone 5: worker retries ambiguous completion transport failures once after
+100ms using the exact receipt/result; HTTP/interlock/schema errors are not
+retried. Separate-process proxy drill drops a committed completion response
+and proves duplicate acknowledgement with one job attempt. Standalone drill
+passed. Retry requests do not survive a worker process crash; durable worker
+outbox remains future work.
