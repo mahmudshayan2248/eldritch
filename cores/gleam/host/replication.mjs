@@ -20,14 +20,15 @@ function signature(data) {
   return createHmac("sha256", syncSecret()).update(JSON.stringify(data)).digest("hex");
 }
 
-export function createBundle(directory = dataDirectory(), maxRecords = MAX_EXPORT) {
+export function createBundle(directory = dataDirectory(), maxRecords = MAX_EXPORT, afterHash = "") {
   const identity = readIdentity(directory);
-  const records = listRecords(directory, Math.min(MAX_EXPORT, Math.max(0, maxRecords)));
+  const records = listRecords(directory, Math.min(MAX_EXPORT, Math.max(0, maxRecords)), afterHash);
   const payload = {
     protocol: "eldritch-memory/1",
     sender: identity.id,
     exportedAt: Date.now(),
     records,
+    cursor: records.length ? records[records.length - 1].hash : afterHash,
   };
   return { payload, signature: signature(payload) };
 }
@@ -69,11 +70,12 @@ export function importBundle(directory, bundle) {
   });
 }
 
-export function exportFile(directory, filepath) {
-  const bundle = createBundle(directory);
+export function exportFile(directory, filepath, afterHash = "") {
+  const bundle = createBundle(directory, MAX_EXPORT, afterHash);
   writeFileSync(filepath, JSON.stringify(bundle, null, 2) + "\n",
                 { encoding: "utf8", flag: "wx", mode: 0o600 });
-  return { file: filepath, records: bundle.payload.records.length };
+  return { file: filepath, records: bundle.payload.records.length,
+           nextCursor: bundle.payload.cursor };
 }
 
 export function importFile(directory, filepath) {
