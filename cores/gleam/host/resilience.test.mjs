@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, readFileSync, writeFileSync, unlinkSync, existsSync } from "node:fs";
+import { mkdtempSync, rmSync, readFileSync, writeFileSync, unlinkSync, existsSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { birth, status, tick, recordSignal, backup } from "./runtime.mjs";
@@ -20,6 +20,8 @@ import { memoryStats } from "./memory.mjs";
 import { installRules, schedule, execute } from "./behavior-runtime.mjs";
 import { classifyIntelligence } from "./intelligence-control.mjs";
 import { verifySnapshot } from "./backup-integrity.mjs";
+import { preparePersistence, verifyPersistence } from "./deployment-persistence.mjs";
+import { createReleaseManifest } from "./release-manifest.mjs";
 
 const T = 1_800_000_000_000;
 function fixture(t) {
@@ -157,8 +159,23 @@ test("doctor and operator-attested Hostinger preflight fail closed by default", 
   assert.equal(normal.passed, false);
   assert.equal(normal.actualRemoteDeploymentVerified, false);
   assert.equal(normal.attestationOnly, true);
+  const release = mkdtempSync(join(tmpdir(), "eldritch-preflight-release-"));
+  t.after(() => rmSync(release, { recursive: true, force: true }));
+  mkdirSync(join(release, "host"), { recursive: true });
+  mkdirSync(join(release, "build", "dev", "javascript", "eldritch_native"),
+    { recursive: true });
+  writeFileSync(join(release, "package.json"), '{"version":"0.8.0"}');
+  writeFileSync(join(release, "host", "cli.mjs"), "export const test = true;");
+  writeFileSync(join(release, "host", "worker.mjs"), "export const test = true;");
+  writeFileSync(join(release, "build", "dev", "javascript",
+    "eldritch_native", "eldritch_native.mjs"), "export const test = true;");
+  createReleaseManifest(release);
+  const localNow = Date.now();
+  preparePersistence(dir, { now: localNow, pid: 999_001 });
+  verifyPersistence(dir, { now: localNow + 1, pid: 999_002 });
   const env = {
     ELDRITCH_NATIVE_DATA: dir,
+    ELDRITCH_RELEASE_ROOT: release,
     ELDRITCH_NATIVE_TOKEN: "f".repeat(64),
     ELDRITCH_NATIVE_WEB_MODE: "1",
     ELDRITCH_NATIVE_HOST: "0.0.0.0",
