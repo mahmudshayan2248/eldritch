@@ -318,3 +318,43 @@ gates have documented results. The rollout and state restoration
 remain operator-controlled and deliberately nonautomatic.
 
 See [Phase 8 deployment validation](docs/PHASE8_DEPLOYMENT.md).
+
+
+## 15. Phase 9 — Remote Canary and Evidence (2026-10-12)
+
+A new `feature/phase9-canary` branch builds on the tested Phase 8
+deployment-readiness tools. It adds one purposely READ-ONLY control-plane
+probe for a real HTTPS coordinator owned by the operator.
+
+Implemented scope:
+- fixed maximum eight safe HTTP requests with short timeouts,
+  small response budgets and no redirects;
+- independently pinned expected HTTPS hostname and organism identity;
+- anonymous-admin denial and valid-admin read-only status tests;
+- safety-aware readiness and single-coordinator diagnostics;
+- scoped worker credential validation via the new read-only
+  `/api/v1/mesh/auth-check` route without taking or completing jobs;
+- explicit verification that worker credentials cannot access admin
+  routes; and
+- optional bounded local evidence history, with private storage,
+  schema-restricted measurements, and a tamper-detecting hash chain.
+
+The canary only runs when explicitly invoked with private environment
+credentials. It never changes the target, starts a runtime, installs a
+model, runs jobs, deploys a release, or upgrades `main`.
+
+**Scope of evidence:** passing isolated GitHub Actions tests proves the
+probe and its permission boundaries worked against an isolated Node
+runtime. Real HTTPS evidence requires running the canary from the
+operator's computer against an actually deployed coordinator. Even a
+successful remote canary is not evidence of long-term Hostinger uptime,
+filesystem durability across provider redeployment, correct cron
+behavior, or physical Windows Mac mini recovery.
+
+**Release blockers remain unchanged:** actual hosting validation,
+a real remote worker test, controlled outage drill, off-host backups,
+and operator-reviewed release/rollback. For more than one coordinating
+process authority, transactional cross-host storage and durable
+fencing are still needed.
+
+See [Phase 9 canary operator guide](docs/PHASE9_CANARY.md).
