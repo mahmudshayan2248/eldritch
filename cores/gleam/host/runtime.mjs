@@ -3,6 +3,7 @@ import { mkdirSync, copyFileSync, cpSync, existsSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import { randomUUID } from "node:crypto";
 import { memoryStats } from "./memory.mjs";
+import { createManifest } from "./backup-integrity.mjs";
 import * as organism from "../build/dev/javascript/eldritch_native/eldritch_native.mjs";
 import * as clock from "../build/dev/javascript/eldritch_native/eldritch_native/clock.mjs";
 import * as evolution from "../build/dev/javascript/eldritch_native/eldritch_native/evolution.mjs";
@@ -176,6 +177,8 @@ export function backup(destination, directory = dataDirectory()) {
         recursive: true, force: false, errorOnExist: true,
       });
     }
-    return { destination: target, files, memoryIncluded: existsSync(join(directory, "memory")) };
+    const integrity = createManifest(target);
+    return { destination: target, files,
+      memoryIncluded: existsSync(join(directory, "memory")), integrity };
   });
 }
