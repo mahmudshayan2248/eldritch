@@ -144,3 +144,10 @@ Replay after submit/ack interruption does not duplicate jobs. Backup includes
 the outbox; emergency blocks capture and acknowledgement. Focused test passed.
 This initial consumer delivers bounded event metadata to text-analysis jobs;
 capacity is 256 retained deliveries, with no automatic deletion or archival.
+Milestone 12 commit: `355366f`.
+Milestone 13: opt-in absolute `ELDRITCH_WORKER_DATA` stores one validated
+completion before send, bound to coordinator URL/worker ID without credentials.
+Restart replays pending completion before claiming new work; acknowledgement
+clears it atomically. Transport/denial failures retain it. Separate real worker
+SIGKILL before and after HTTP commit recovers with one assignment and one
+completion counter. Focused worker protocol/crash tests: 6 passed.

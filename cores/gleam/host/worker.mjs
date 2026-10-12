@@ -4,6 +4,7 @@
 import { executeWork, validateWork } from "./mesh-work.mjs";
 import { readCoordinatorJSON, waitForPoll } from "./worker-transport.mjs";
 import { validateClaim, validateCompletion } from "./worker-protocol.mjs";
+import { readCompletion, saveCompletion, acknowledgeCompletion } from "./worker-outbox.mjs";
 
 function settings(options = {}) {
   const rawUrl = options.url || process.env.ELDRITCH_COORDINATOR_URL;
@@ -51,6 +52,14 @@ async function send(config, endpoint, payload, fetchImpl) {
 export async function workOnce(options = {}) {
   const config = settings(options);
   const fetchImpl = options.fetchImpl || globalThis.fetch;
+  const receiptDirectory = options.receiptDirectory || process.env.ELDRITCH_WORKER_DATA;
+  const pending = receiptDirectory ? readCompletion(receiptDirectory, config) : null;
+  if (pending) {
+    const receipt = await complete(config, pending.job, pending.result, fetchImpl);
+    acknowledgeCompletion(receiptDirectory, config, pending);
+    return { claimed: false, completed: true, recovered: true, workerId: config.workerId,
+      jobId: pending.job.id, duplicate: receipt.duplicate, type: specType(pending.job.spec) };
+  }
   await send(config, "heartbeat", {}, fetchImpl);
   const claim = await send(config, "claim", {}, fetchImpl);
   const job = validateClaim(claim);
@@ -66,6 +75,17 @@ export async function workOnce(options = {}) {
     }, fetchImpl);
     return { claimed: true, completed: false, error: String(error.message).slice(0, 160) };
   }
+  const persisted = { job, result: output };
+  if (receiptDirectory) saveCompletion(receiptDirectory, config, persisted);
+  const receipt = await complete(config, job, output, fetchImpl);
+  if (receiptDirectory) acknowledgeCompletion(receiptDirectory, config, persisted);
+  return {
+    claimed: true, completed: true, workerId: config.workerId,
+    jobId: job.id, duplicate: receipt.duplicate, type: specType(job.spec),
+  };
+}
+
+async function complete(config, job, output, fetchImpl) {
   const completion = {
     jobId: job.id, leaseId: job.leaseId, fence: job.fence, result: output,
   };
@@ -84,11 +104,7 @@ export async function workOnce(options = {}) {
     }
   }
   validateCompletion(receipt, job.id);
-  return {
-    claimed: true, completed: true, workerId: config.workerId,
-    jobId: job.id, duplicate: Boolean(receipt?.duplicate),
-    type: specType(job.spec),
-  };
+  return receipt;
 }
 
 function specType(spec) {
@@ -110,7 +126,7 @@ export async function runWorker(options = {}) {
     while (!controller.signal.aborted) {
       try {
         const result = await workOnce(options);
-        if (result.claimed) console.log(JSON.stringify(result));
+        if (result.claimed || result.recovered) console.log(JSON.stringify(result));
       } catch (error) {
         console.error("ELDRITCH worker:", String(error.message).slice(0, 200));
       }
