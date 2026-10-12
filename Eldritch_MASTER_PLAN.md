@@ -185,7 +185,7 @@ below are **prototype code and CI results**, not production deployment:
 | 3 — Behavior | Declarative rules, priorities, dependencies, bounded local actions, approvals | External workflows require transactional side-effect controls |
 | 4 — Evolution | Gleam numeric mutations, synthetic evaluation, held-out gates, shadow estimates, manual staged promotion and rollback | Real-world validation; anomaly-threshold live integration |
 | 5 — Expansion | Scoped worker credentials, durable single-coordinator queue, leased/fenced jobs, retries, offline fallback, snapshot integrity tests | Connect the physical Mac mini, verify Hostinger deployment and persistence; move to a transactional backend for any multi-coordinator cluster |
-| 6 — Intelligence | Not started; intentionally optional | Quantify a task where code-only methods demonstrably fail |
+| 6 — Intelligence | Code-first classifier and typed Gleam escalation policy; optional loopback-only Ollama adapter, measured benchmark gate, model quotas, circuit breaker, audit and code fallback | Install/test a real locally chosen model; independently verify improvement on representative held-out samples |
 
 Development branches inherit previous feature work. The latest Phase 5
 prototype is in `feature/phase5-distribution`, forked from
@@ -204,3 +204,29 @@ Detailed operations and test notes:
 [Phase 3](docs/PHASE3_BEHAVIOR.md) ·
 [Phase 4](docs/PHASE4_EVOLUTION.md) ·
 [Phase 5](docs/PHASE5_DISTRIBUTION.md).
+
+
+## 12. Phase 6 implementation update — 2026-10-12
+
+The `feature/phase6-intelligence` branch extends the verified Phases 1–5.
+The existing model-independent system remains authoritative; no model is
+required or enabled. Pure Gleam `intelligence.gleam` implements a typed
+escalation decision and is tested on JavaScript and Erlang/OTP targets.
+A Node adapter provides a deterministic code classifier and an explicitly
+configured **localhost-only** Ollama JSON-label classifier.
+
+The evidence gate measures fixed training and holdout accuracy, requires
+non-regression and held-out improvement, enforces a daily inference limit,
+rejects untrusted output, tracks bounded usage, and falls back to code
+after outages and invalid responses. Human approval is required to enable.
+No private memory is automatically transmitted to any AI service.
+
+**Verified in CI with mocked model responses only.** Real hardware, model
+installation, empirical performance, Hostinger persistence, cross-device
+worker onboarding, and production networking remain unverified.
+
+This completes **Phase 6 adapter implementation**, but it does not
+satisfy the end-to-end real-world acceptance gate. Follow the operator
+instructions in [Phase 6](docs/PHASE6_INTELLIGENCE.md). Future phases
+should prioritize live deployment hardening and measured capability
+improvements rather than uncontrolled model expansion.
