@@ -84,3 +84,10 @@ retried. Separate-process proxy drill drops a committed completion response
 and proves duplicate acknowledgement with one job attempt. Standalone drill
 passed. Retry requests do not survive a worker process crash; durable worker
 outbox remains future work.
+
+Milestone 5 commit: `aa84c3b`.
+Milestone 6: ledger persistence binds `meshRequired` to identity after the
+ledger write succeeds; missing bound ledgers fail closed instead of resetting.
+Legacy identities remain readable and bind on the next successful mutation.
+Focused mesh/integrity/protocol suite: 15 passed. Identity bytes are preserved
+on rejected recovery attempts; corrupt JSON is rejected. No live state changed.

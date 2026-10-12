@@ -4,7 +4,7 @@
 import { mkdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { randomBytes, randomUUID, createHash, timingSafeEqual } from "node:crypto";
-import { dataDirectory, readJsonFile, writeAtomicJSON, withExclusive } from "./store.mjs";
+import { dataDirectory, readJsonFile, writeAtomicJSON, withExclusive, readIdentity } from "./store.mjs";
 import { validateWork, verifyResult, workFingerprint } from "./mesh-work.mjs";
 import { assertRunning } from "./resilience-state.mjs";
 import { validatePersistedJob } from "./mesh-integrity.mjs";
@@ -67,7 +67,12 @@ function checkAudit(entries) {
 
 function load(dir) {
   const file = location(dir);
-  if (!existsSync(file)) return defaults();
+  if (!existsSync(file)) {
+    if (existsSync(join(dir, "identity.json")) && readIdentity(dir).meshRequired === true) {
+      throw Error("Required mesh ledger missing; restore a verified backup");
+    }
+    return defaults();
+  }
   const data = readJsonFile(file, "Distributed mesh ledger");
   if (data?.schema !== 1 || !Array.isArray(data.jobs) ||
       !Array.isArray(data.workers) || data.jobs.length > MAX_JOBS ||
@@ -102,6 +107,15 @@ function load(dir) {
 
 function save(dir, state) {
   writeAtomicJSON(location(dir), state);
+  // Commit the ledger before requiring it. A crash between these writes leaves
+  // a valid legacy ledger; reversing the order could strand a fresh identity.
+  const identityFile = join(dir, "identity.json");
+  if (existsSync(identityFile)) {
+    const identity = readIdentity(dir);
+    if (identity.meshRequired !== true) {
+      writeAtomicJSON(identityFile, { ...identity, meshRequired: true });
+    }
+  }
 }
 
 function mutate(dir, action) {

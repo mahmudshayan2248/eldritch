@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, readFileSync, writeFileSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { birth } from "./runtime.mjs";
@@ -37,4 +37,25 @@ test("persisted lease corruption is diagnosed before another mutation", t => {
   done.jobs[0].receipt.fence++;
   writeFileSync(path, JSON.stringify(done));
   assert.throws(() => meshStatus(dir), /receipt/);
+});
+
+test("a bound identity refuses to recreate a lost ledger and preserves identity", t => {
+  const dir = mkdtempSync(join(tmpdir(), "eldritch-missing-mesh-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const original = birth(dir).id;
+  assert.equal(meshStatus(dir).workersTotal, 0);
+  provisionWorker(dir, "worker-one");
+  const identity = readFileSync(join(dir, "identity.json"), "utf8");
+  assert.equal(JSON.parse(identity).meshRequired, true);
+  const path = join(dir, "mesh-state.json");
+  const saved = readFileSync(path, "utf8");
+  unlinkSync(path);
+  assert.throws(() => meshStatus(dir), /Required mesh ledger missing/);
+  assert.throws(() => provisionWorker(dir, "worker-two"), /Required mesh ledger missing/);
+  assert.equal(readFileSync(join(dir, "identity.json"), "utf8"), identity);
+  writeFileSync(path, saved);
+  assert.equal(meshStatus(dir).workersTotal, 1);
+  assert.equal(birth(dir).id, original);
+  writeFileSync(path, "corrupt");
+  assert.throws(() => meshStatus(dir), /corrupt/);
 });
