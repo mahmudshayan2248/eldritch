@@ -1,5 +1,34 @@
 # ELDRITCH
 
+## Experimental native core — Gleam + Erlang/OTP
+
+**Working branch:** `feature/gleam-beam-core` · **Original Python Genesis:** preserved on `main`.
+
+ELDRITCH now has a **typed Gleam organism core** that compiles for both JavaScript and
+Erlang/BEAM. The same state machine powers a persistent Node.js host and a supervised
+Erlang worker. **No LLM, GPU, or paid API is required for this prototype.**
+
+- [Native Gleam source and run commands](cores/gleam/README.md)
+- [Architecture Decision Record — Gleam dual-runtime](docs/ADR-0001-GLEAM-CORE.md)
+- [Dual-target CI](.github/workflows/native-gleam.yml)
+
+**Start locally:**
+
+~~~bash
+cd cores/gleam
+gleam test --target javascript
+gleam test --target erlang
+gleam build --target javascript
+node host/cli.mjs init
+node host/cli.mjs tick
+node host/cli.mjs status
+~~~
+
+Hostinger deployment is **not yet enabled or verified**; the Node host is
+localhost-only and uses bounded single-node JSONL persistence.
+
+---
+
 > A code-first, persistent, adaptive digital entity.
 
 **Project status:** Phase 1 — Genesis (functional local prototype)
