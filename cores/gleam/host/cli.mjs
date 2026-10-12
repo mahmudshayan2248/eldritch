@@ -15,15 +15,42 @@ import * as mesh from "./mesh-state.mjs";
 import * as intelligence from "./intelligence-control.mjs";
 import { localWorkOnce } from "./mesh-local.mjs";
 import { verifySnapshot } from "./backup-integrity.mjs";
+import { interlockStatus, interlockAudit } from "./resilience-state.mjs";
+import { engageInterlock, resumeInterlock } from "./resilience-actions.mjs";
+import { doctor, hostingPreflight } from "./resilience-doctor.mjs";
+import { metricsStatus, recordCycle } from "./operational-metrics.mjs";
 import { readFileSync } from "node:fs";
 
 async function operationalCycle(directory = dataDirectory()) {
-  const observed = await cycle({ directory });
-  const queued = behavior.schedule(directory);
-  const approvedBudget = laboratory.activeConfig(directory).genome.attentionBudget;
-  const executed = behavior.execute(directory, approvedBudget);
-  return { observed, queued, executed, evolutionRevision:
-    laboratory.activeConfig(directory).revision };
+  const safety = interlockStatus(directory);
+  if (!safety.workAllowed) return {
+    skipped: true, reason: "operator-" + safety.mode,
+    safetyRevision: safety.revision,
+  };
+  const started = Date.now();
+  try {
+    const observed = await cycle({ directory });
+    const queued = behavior.schedule(directory);
+    const approvedBudget = laboratory.activeConfig(directory).genome.attentionBudget;
+    const executed = behavior.execute(directory, approvedBudget);
+    const work = Number(observed.heartbeat.due) + observed.sourcesDue +
+      queued.created + executed.executed;
+    if (work > 0) recordCycle(directory, {
+      ok: true, sources: observed.sourcesDue, planned: queued.created,
+      executed: executed.executed,
+      durationMs: Math.min(600_000, Date.now() - started),
+    });
+    return { observed, queued, executed, evolutionRevision:
+      laboratory.activeConfig(directory).revision };
+  } catch (error) {
+    // Do not continuously write failures every five seconds while stopped.
+    if (interlockStatus(directory).workAllowed) {
+      recordCycle(directory, {
+        ok: false, durationMs: Math.min(600_000, Date.now() - started),
+      });
+    }
+    throw error;
+  }
 }
 
 function output(value) {
@@ -83,6 +110,12 @@ export function serve() {
     throw new Error("Managed web mode requires a strong control-plane token");
   }
   birth();
+  if (!loopback) {
+    const readiness = hostingPreflight(dataDirectory());
+    if (!readiness.passed) {
+      throw Error("Hosted preflight failed; private storage, TLS, credentials and single-writer attestations required");
+    }
+  }
   const server = http.createServer(async (request, response) => {
     try {
       const url = new URL(request.url, "http://localhost");
@@ -137,6 +170,34 @@ export function serve() {
       }
       if (!verify(token, request.headers.authorization)) {
         return respond(response, 401, { error: "Valid bearer token required" });
+      }
+      if (request.method === "GET" && url.pathname === "/api/v1/ops/status") {
+        return respond(response, 200, { data: interlockStatus() });
+      }
+      if (request.method === "GET" && url.pathname === "/api/v1/ops/doctor") {
+        return respond(response, 200, { data: doctor() });
+      }
+      if (request.method === "GET" && url.pathname === "/api/v1/ops/metrics") {
+        return respond(response, 200, { data: metricsStatus() });
+      }
+      if (request.method === "GET" && url.pathname === "/api/v1/ops/preflight") {
+        return respond(response, 200, { data: hostingPreflight() });
+      }
+      if (request.method === "GET" && url.pathname === "/api/v1/ops/ready") {
+        const ready = doctor();
+        return respond(response, ready.readyForWork ? 200 : 503, {
+          ready: ready.readyForWork, mode: ready.mode, criticalCount: ready.criticalCount,
+        });
+      }
+      if (request.method === "POST" && url.pathname === "/api/v1/ops/stop") {
+        const body = await parseBody(request);
+        if (!["paused", "emergency"].includes(body.mode)) {
+          throw Error("Only pause/emergency is supported by the remote stop endpoint");
+        }
+        return respond(response, 200, {
+          data: engageInterlock(dataDirectory(), body.mode,
+            body.acknowledgement, "authenticated-remote-operator"),
+        });
       }
       if (request.method === "GET" && url.pathname === "/api/v1/status") {
         return respond(response, 200, { data: status() });
@@ -194,14 +255,19 @@ export function serve() {
       }
       return respond(response, 404, { error: "Endpoint not found" });
     } catch (error) {
-      return respond(response, 400, { error: String(error.message) });
+      const stopped = /^ELDRITCH (paused|emergency):/.test(String(error.message));
+      return respond(response, stopped ? 423 : 400, {
+        error: String(error.message).slice(0, 160),
+      });
     }
   });
   server.listen(port, bind, () => {
     console.log("ELDRITCH native API listening on " + bind + ":" + port);
   });
   const timer = setInterval(() => {
-    try { tick(); } catch (error) { console.error("tick failed:", error.message); }
+    try {
+      if (interlockStatus().workAllowed) tick();
+    } catch (error) { console.error("tick failed:", error.message); }
   }, 5_000);
   server.on("close", () => clearInterval(timer));
   return server;
@@ -210,6 +276,23 @@ export function serve() {
 export async function main(argv = process.argv.slice(2)) {
   const command = argv[0] || "status";
   switch (command) {
+    case "ops": {
+      const dir = dataDirectory();
+      birth(dir);
+      const action = argv[1] || "status";
+      if (action === "status") return output(interlockStatus(dir));
+      if (action === "doctor") return output(doctor(dir));
+      if (action === "metrics") return output(metricsStatus(dir));
+      if (action === "preflight") return output(hostingPreflight(dir));
+      if (action === "audit") return output(interlockAudit(dir));
+      if (action === "pause") return output(
+        engageInterlock(dir, "paused", argv[2]));
+      if (action === "emergency") return output(
+        engageInterlock(dir, "emergency", argv[2]));
+      if (action === "resume") return output(
+        resumeInterlock(dir, argv[2]));
+      throw Error("Usage: ops status|doctor|metrics|preflight|audit|pause|emergency|resume");
+    }
     case "init": return output(birth());
     case "status": return output(status());
     case "events": return output(events(undefined, Number(argv[1] || 30)));
