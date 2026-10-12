@@ -84,7 +84,7 @@ test("staging, explicit approval, promotion and rollback are enforced", (t) => {
   const original = activeConfig(dir);
   const exp = runExperiment(dir, 13, 16);
   assert.throws(() => approveExperiment(dir, exp.id, "I_APPROVE_PROMOTION"),
-    /stage/i);
+    /shadow/i);
   assert.throws(() => promoteExperiment(dir, exp.id, "PROMOTE_NOW"),
     /approved/i);
   const stage = stageExperiment(dir, exp.id);
