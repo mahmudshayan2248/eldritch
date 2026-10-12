@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { randomBytes, randomUUID, createHash, timingSafeEqual } from "node:crypto";
 import { dataDirectory, readJsonFile, writeAtomicJSON, withExclusive } from "./store.mjs";
 import { validateWork, verifyResult, workFingerprint } from "./mesh-work.mjs";
+import { assertRunning } from "./resilience-state.mjs";
 
 const MAX_WORKERS = 16;
 const MAX_JOBS = 256;
@@ -159,6 +160,7 @@ export function provisionWorker(dir = dataDirectory(), id, now = Date.now()) {
   }
   const secret = randomBytes(32).toString("hex");
   const worker = mutate(dir, (state) => {
+    assertRunning(dir, "provisionWorker");
     if (state.workers.length >= MAX_WORKERS) throw new Error("Worker limit reached");
     if (state.workers.some(x => x.id === id)) throw new Error("Worker already exists");
     const entry = {
@@ -204,6 +206,7 @@ export function submitJob(dir = dataDirectory(), rawSpec, key = null, now = Date
     throw new Error("Invalid job idempotency key");
   }
   return mutate(dir, (state) => {
+    assertRunning(dir, "submitJob");
     const existing = state.jobs.find(j => j.key === idempotencyKey);
     if (existing) {
       if (existing.specFingerprint !== fingerprint) {
@@ -274,6 +277,7 @@ export function heartbeatWorker(dir, id, now = Date.now()) {
 export function claimJob(dir, id, now = Date.now()) {
   timestamp(now);
   return mutate(dir, (state) => {
+    assertRunning(dir, "claimJob");
     const worker = requireWorker(state, id);
     worker.lastSeenMs = Math.max(worker.lastSeenMs, now);
     sweepInPlace(state, now);
@@ -324,6 +328,7 @@ function leaseMatches(state, workerId, jobId, leaseId, fence, now) {
 export function renewLease(dir, workerId, jobId, leaseId, fence, now = Date.now()) {
   timestamp(now);
   return mutate(dir, (state) => {
+    assertRunning(dir, "renewLease");
     const job = leaseMatches(state, workerId, jobId, leaseId, fence, now);
     job.lease.expiresAt = now + LEASE_MS;
     job.updatedAt = now;
@@ -335,6 +340,7 @@ export function renewLease(dir, workerId, jobId, leaseId, fence, now = Date.now(
 export function finishJob(dir, workerId, jobId, leaseId, fence, result, now = Date.now()) {
   timestamp(now);
   return mutate(dir, (state) => {
+    assertRunning(dir, "finishJob");
     const worker = requireWorker(state, workerId);
     const job = state.jobs.find(j => j.id === jobId);
     if (!job) throw new Error("Unknown job");
@@ -363,6 +369,7 @@ export function failJob(dir, workerId, jobId, leaseId, fence,
   reason = "worker-error", now = Date.now()) {
   timestamp(now);
   return mutate(dir, (state) => {
+    assertRunning(dir, "failJob");
     const job = leaseMatches(state, workerId, jobId, leaseId, fence, now);
     revoke(state, job, now, String(reason).slice(0, 120));
     return { job: safeJob(job) };
@@ -418,4 +425,29 @@ export function auditEntries(dir = dataDirectory(), count = 50) {
     throw new Error("Invalid mesh audit limit");
   }
   return load(dir).audit.slice(-count);
+}
+
+
+// Fence active worker receipts on pause/emergency before allowing resumption.
+// No new claims are created while the safety interlock is engaged.
+export function revokeActiveLeases(
+  dir = dataDirectory(),
+  reason = "operator-safety-interlock",
+  now = Date.now(),
+) {
+  timestamp(now);
+  if (reason !== "operator-safety-interlock") {
+    throw new Error("Only operator interlock revocation is supported");
+  }
+  return mutate(dir, (state) => {
+    let revoked = 0;
+    for (const job of state.jobs) {
+      if (job.state === "leased") {
+        revoke(state, job, now, reason);
+        revoked++;
+      }
+    }
+    if (revoked) audit(state, "operator-revoke-leases", now, { revoked });
+    return { revoked };
+  });
 }
