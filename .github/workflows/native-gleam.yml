@@ -41,3 +41,14 @@ jobs:
         run: gleam check --target ${{ matrix.target }}
       - name: Execute core regression tests
         run: gleam test --target ${{ matrix.target }}
+      - name: Test Node runtime adapter
+        if: matrix.target == 'javascript'
+        run: node --test host/runtime.test.mjs
+      - name: Native CLI smoke test
+        if: matrix.target == 'javascript'
+        run: |
+          export ELDRITCH_NATIVE_DATA="$RUNNER_TEMP/eldritch-native-smoke"
+          node host/cli.mjs init
+          node host/cli.mjs tick
+          node host/cli.mjs status
+          node host/cli.mjs experiment 42
