@@ -130,3 +130,10 @@ Milestone 10: bounded read-only `mesh archives [NUMBER]` inspection verifies
 all retained chains and requires historical/active archive anchors. Inspection
 does not mutate bytes; invalid archive numbers and limits fail. Archive suite
 4 passed. Existing archival formats remain readable.
+Milestone 10 commit: `a483a89`.
+Milestone 11: resilience audit archival retains emergency/paused mode and
+monotonic total revision, verifies bounded retained history and archive anchor,
+and frees active audit slots while preserving the reserved emergency slot.
+CLI: `ops archive-audit ARCHIVE_RESILIENCE_AUDIT`, `ops archives`.
+Regression covers explicit acknowledgement, backup recovery, manual resume,
+multiple archives and fail-closed corruption. No live state migrated.

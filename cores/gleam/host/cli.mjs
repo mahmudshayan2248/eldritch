@@ -20,7 +20,7 @@ import { verifyRelease } from "./release-manifest.mjs";
 import { probeCanary } from "./production-canary.mjs";
 import { recordCanaryEvidence, verifyCanaryEvidence } from "./canary-evidence.mjs";
 import { restoreDrill } from "./restore-drill.mjs";
-import { interlockStatus, interlockAudit } from "./resilience-state.mjs";
+import { interlockStatus, interlockAudit, archiveResilienceAudit, resilienceArchives } from "./resilience-state.mjs";
 import { engageInterlock, resumeInterlock } from "./resilience-actions.mjs";
 import { doctor, hostingPreflight } from "./resilience-doctor.mjs";
 import { metricsStatus, recordCycle } from "./operational-metrics.mjs";
@@ -329,6 +329,8 @@ export async function main(argv = process.argv.slice(2)) {
       if (action === "metrics") return output(metricsStatus(dir));
       if (action === "preflight") return output(hostingPreflight(dir));
       if (action === "audit") return output(interlockAudit(dir));
+      if (action === "archive-audit") return output(archiveResilienceAudit(dir, argv[2]));
+      if (action === "archives") return output(resilienceArchives(dir));
       if (action === "persistence") {
         const sub = argv[2] || "status";
         if (sub === "status") return output(persistenceStatus(dir));

@@ -45,18 +45,39 @@ function checkAudit(entries) {
 function validate(doc) {
   if (!doc || doc.schema !== 1 || !STATES.has(doc.mode) ||
       !Number.isSafeInteger(doc.revision) || doc.revision < 0 ||
-      doc.revision > MAX_AUDIT ||
       typeof doc.reason !== "string" || doc.reason.length > 128 ||
       (doc.changedAt !== null &&
         (!Number.isSafeInteger(doc.changedAt) || doc.changedAt < 0))) {
     throw new Error("Resilience state corrupt or unsupported");
   }
   checkAudit(doc.audit);
-  if (doc.audit.length !== doc.revision) {
+  const archives = doc.auditArchives ?? [];
+  if (!Array.isArray(archives) || archives.length > 16) throw Error("Invalid resilience archives");
+  let previous = "0".repeat(64);
+  let archived = 0;
+  for (const [index, archive] of archives.entries()) {
+    const { digest, ...body } = archive;
+    if (body.number !== index + 1 || body.previous !== previous || sha(body) !== digest ||
+        !STATES.has(body.mode) || body.mode === "running" ||
+        body.revision !== archived + body.entries?.length) {
+      throw Error("Resilience archive integrity mismatch");
+    }
+    checkAudit(body.entries);
+    if (body.entries.length && body.entries.at(-1).to !== body.mode) {
+      throw Error("Resilience archived mode mismatch");
+    }
+    archived += body.entries.length;
+    previous = digest;
+  }
+  if ((doc.archiveHead ?? "0".repeat(64)) !== previous) throw Error("Resilience archive anchor mismatch");
+  if (doc.audit.length + archived !== doc.revision) {
     throw new Error("Resilience revision/audit mismatch");
   }
-  if (doc.revision > 0 && doc.audit.at(-1).to !== doc.mode) {
+  if (doc.audit.length > 0 && doc.audit.at(-1).to !== doc.mode) {
     throw new Error("Resilience transition history mismatch");
+  }
+  if (!doc.audit.length && archives.length && archives.at(-1).mode !== doc.mode) {
+    throw Error("Resilience archived transition mismatch");
   }
   return doc;
 }
@@ -136,4 +157,30 @@ export function changeInterlock(
 
 export function interlockAudit(directory = dataDirectory()) {
   return readInterlock(directory).audit.slice(-50);
+}
+
+export function archiveResilienceAudit(directory = dataDirectory(), acknowledgement, now = Date.now()) {
+  if (acknowledgement !== "ARCHIVE_RESILIENCE_AUDIT") throw Error("Explicit ARCHIVE_RESILIENCE_AUDIT required");
+  if (!Number.isSafeInteger(now) || now < 0) throw Error("Invalid archive timestamp");
+  return withExclusive(directory, () => {
+    const state = readInterlock(directory);
+    if (state.mode === "running") throw Error("Stop ELDRITCH before resilience archival");
+    const archives = state.auditArchives ?? [];
+    if (archives.length >= 16) throw Error("Resilience archive capacity reached");
+    if (!state.audit.length) return { archived: 0, revision: state.revision };
+    const body = { number: archives.length + 1, at: now, mode: state.mode,
+      revision: state.revision, previous: state.archiveHead ?? "0".repeat(64), entries: state.audit };
+    const archive = { ...body, digest: sha(body) };
+    const next = { ...state, audit: [], auditArchives: [...archives, archive], archiveHead: archive.digest };
+    validate(next);
+    writeAtomicJSON(filepath(directory), next);
+    return { archived: body.entries.length, revision: state.revision, mode: state.mode, digest: archive.digest };
+  });
+}
+
+export function resilienceArchives(directory = dataDirectory()) {
+  const state = readInterlock(directory);
+  return { verified: true, revision: state.revision, mode: state.mode,
+    archives: (state.auditArchives ?? []).map(({ number, at, mode, revision, digest, entries }) =>
+      ({ number, at, mode, revision, digest, entries: entries.length })) };
 }
