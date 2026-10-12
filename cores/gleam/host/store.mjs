@@ -140,3 +140,11 @@ export function withExclusive(directory, fn) {
   try { return fn(); }
   finally { if (existsSync(file)) unlinkSync(file); }
 }
+
+export function readJsonFile(file, label = "JSON file") {
+  return parse(readFileSync(file, "utf8"), label);
+}
+
+export function writeAtomicJSON(file, object) {
+  atomicJSON(file, object);
+}
