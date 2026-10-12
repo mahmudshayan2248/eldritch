@@ -1,0 +1,15 @@
+{
+  "name": "eldritch-native-host",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "ELDRITCH's Node adapter for a Gleam-compiled core",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test host/*.test.mjs",
+    "start": "node host/cli.mjs serve",
+    "cycle": "node host/cli.mjs cycle",
+    "dev": "node host/cli.mjs run",
+    "package:hostinger": "node scripts/prepare-hostinger.mjs"
+  }
+}
