@@ -52,14 +52,19 @@ function parseBody(request) {
 
 export function serve() {
   const bind = process.env.ELDRITCH_NATIVE_HOST || "127.0.0.1";
-  if (bind !== "127.0.0.1" && bind !== "::1" && bind !== "localhost") {
-    throw new Error("Remote HTTP binding is disabled in the Genesis prototype");
+  const webMode = process.env.ELDRITCH_NATIVE_WEB_MODE === "1";
+  const loopback = ["127.0.0.1", "::1", "localhost"].includes(bind);
+  if (!loopback && !(webMode && bind === "0.0.0.0")) {
+    throw new Error("External binding requires explicit managed-web mode");
   }
-  const port = Number(process.env.ELDRITCH_NATIVE_PORT || 8766);
+  const port = Number(process.env.PORT || process.env.ELDRITCH_NATIVE_PORT || 8766);
   if (!Number.isSafeInteger(port) || port < 1 || port > 65535) {
     throw new Error("Invalid control-plane port");
   }
   const token = process.env.ELDRITCH_NATIVE_TOKEN || "";
+  if (!loopback && token.length < 32) {
+    throw new Error("Managed web mode requires a strong control-plane token");
+  }
   birth();
   const server = http.createServer(async (request, response) => {
     try {
@@ -77,8 +82,22 @@ export function serve() {
         const limit = Number(url.searchParams.get("limit") || 30);
         return respond(response, 200, { data: events(undefined, limit) });
       }
+      if (request.method === "GET" && url.pathname === "/api/v1/sources") {
+        return respond(response, 200, { data: listSources(dataDirectory()) });
+      }
+      if (request.method === "GET" && url.pathname === "/api/v1/memory") {
+        const limit = Number(url.searchParams.get("limit") || 30);
+        return respond(response, 200, { data: listRecords(dataDirectory(), limit) });
+      }
+      if (request.method === "GET" && url.pathname === "/api/v1/search") {
+        const query = url.searchParams.get("q") || "";
+        return respond(response, 200, { data: findRecords(dataDirectory(), query) });
+      }
       if (request.method === "POST" && url.pathname === "/api/v1/tick") {
         return respond(response, 200, { data: tick() });
+      }
+      if (request.method === "POST" && url.pathname === "/api/v1/cycle") {
+        return respond(response, 200, { data: await cycle() });
       }
       if (request.method === "POST" && url.pathname === "/api/v1/events") {
         const body = await parseBody(request);
