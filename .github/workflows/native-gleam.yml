@@ -52,3 +52,9 @@ jobs:
           node host/cli.mjs tick
           node host/cli.mjs status
           node host/cli.mjs experiment 42
+      - name: Compile and exercise OTP supervisor
+        if: matrix.target == 'erlang'
+        run: |
+          mkdir -p build/native-otp
+          erlc -o build/native-otp beam/*.erl
+          erl -noshell -pa build/dev/erlang/*/ebin -pa build/native-otp -s eldritch_smoke main -s init stop
