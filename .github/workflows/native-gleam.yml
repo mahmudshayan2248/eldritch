@@ -2,7 +2,7 @@ name: Native Gleam Dual Runtime
 
 on:
   push:
-    branches: [feature/gleam-beam-core, feature/phase4-evolution]
+    branches: [feature/gleam-beam-core, feature/phase4-evolution, feature/phase5-distribution]
     paths:
       - "cores/gleam/**"
       - ".github/workflows/native-gleam.yml"
@@ -56,6 +56,10 @@ jobs:
           node dist/hostinger/host/cli.mjs lab status
           node dist/hostinger/host/cli.mjs lab run 13 16
           node dist/hostinger/host/cli.mjs lab list
+          node dist/hostinger/host/cli.mjs mesh status
+          node dist/hostinger/host/cli.mjs mesh provision ci-worker
+          node dist/hostinger/host/cli.mjs mesh enqueue-numbers demo-profile 1,2,3,4
+          node dist/hostinger/host/cli.mjs mesh jobs
       - name: Native CLI smoke test
         if: matrix.target == 'javascript'
         run: |
@@ -70,6 +74,10 @@ jobs:
           node host/cli.mjs lab status
           node host/cli.mjs lab run 13 16
           node host/cli.mjs lab list
+          node host/cli.mjs mesh status
+          node host/cli.mjs mesh provision native-smoke
+          node host/cli.mjs mesh enqueue-text auto 'A bounded safe local analysis workload'
+          node host/cli.mjs mesh jobs
       - name: Compile and exercise OTP supervisor
         if: matrix.target == 'erlang'
         run: |
