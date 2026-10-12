@@ -60,7 +60,7 @@ test("fixed synthetic scenarios replay exactly and enforce held-out gates", () =
   assert.equal(first.best.gate.accepted, true);
   assert.ok(first.best.gate.trainingGain > 0);
   assert.ok(first.best.gate.holdoutGain >= 0);
-  assert.throws(() => explore(parent, 1, 17), /bounds/i);
+  assert.throws(() => explore(parent, 1, 17), /bounded limits/i);
 });
 
 test("experiments are persistent and duplicate requests are idempotent", (t) => {
