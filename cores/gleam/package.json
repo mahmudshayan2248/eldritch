@@ -1,9 +1,9 @@
 {
   "name": "eldritch-native-host",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
-  "description": "ELDRITCH Gleam core, safe distributed worker mesh, optional AI and resilient operator controls",
+  "description": "ELDRITCH typed Gleam core, safe worker mesh and deployment-readiness verification",
   "engines": {
     "node": ">=20"
   },
@@ -23,6 +23,10 @@
     "ops:status": "node host/cli.mjs ops status",
     "ops:doctor": "node host/cli.mjs ops doctor",
     "ops:metrics": "node host/cli.mjs ops metrics",
-    "ops:preflight": "node host/cli.mjs ops preflight"
+    "ops:preflight": "node host/cli.mjs ops preflight",
+    "deployment:topology": "node scripts/validate-topology.mjs",
+    "deployment:package": "node scripts/prepare-hostinger.mjs",
+    "deployment:release-verify": "node host/cli.mjs ops release verify ./dist/hostinger",
+    "deployment:persistence": "node host/cli.mjs ops persistence status"
   }
 }
