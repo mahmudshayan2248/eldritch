@@ -5,6 +5,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { status as organismStatus } from "./runtime.mjs";
+import { readInterlock, assertRunning } from "./resilience-state.mjs";
 import * as typedGate from "../build/dev/javascript/eldritch_native/eldritch_native/intelligence.mjs";
 import { dataDirectory, readJsonFile, writeAtomicJSON, withExclusive } from "./store.mjs";
 import {
@@ -112,6 +113,7 @@ function refreshDay(state, now) {
 
 function reserveCall(directory, now) {
   return locked(directory, state => {
+    assertRunning(directory, "local-model-inference");
     refreshDay(state, now);
     if (state.usedToday >= state.dailyLimit) {
       return { admitted: false, reason: "daily-model-budget-exhausted" };
@@ -197,6 +199,7 @@ export function configureLocalModel(directory, name, port = 11434) {
   validateModelName(name);
   validatePort(port);
   return locked(directory, state => {
+    assertRunning(directory, "configure-local-ai");
     if (state.enabled) throw Error("Disable the local model before changing it");
     if (state.benchmarkLease) throw Error("A benchmark is in progress");
     state.model = name;
@@ -216,6 +219,7 @@ export async function benchmarkLocal(directory, {
   // Persist a single-owner benchmark lease BEFORE connecting to the model.
   // A failed or interrupted evaluation revokes any previous promotion evidence.
   const initial = locked(directory, state => {
+    assertRunning(directory, "start-model-benchmark");
     if (state.enabled) throw Error("Disable AI before running a new benchmark");
     if (!state.model) throw Error("Configure an explicitly installed local model first");
     if (state.benchmarkLease && state.benchmarkLease.expiresAt > now) {
@@ -280,6 +284,7 @@ export async function benchmarkLocal(directory, {
       "no-measurable-heldout-gain-or-regression",
   };
   return locked(directory, state => {
+    assertRunning(directory, "finish-model-benchmark");
     if (state.enabled || state.model !== initial.model || state.port !== initial.port ||
         state.benchmarkLease?.id !== ticket ||
         state.benchmarkLease.expiresAt < now) {
@@ -312,6 +317,7 @@ export function enableLocalModel(directory, acknowledgement, now = Date.now()) {
     throw Error("Explicit I_APPROVE_LOCAL_AI acknowledgement is required");
   }
   return locked(directory, state => {
+    assertRunning(directory, "enable-local-ai");
     if (state.benchmarkLease || !state.model || !benchmarkStillValid(state, now)) {
       throw Error("Recent passing measured benchmark required before enabling local AI");
     }
@@ -341,6 +347,12 @@ export async function classifyIntelligence(text, {
   validateText(text);
   const baseline = classifyCode(text);
   const state = readState(directory);
+  const safety = readInterlock(directory);
+  if (safety.mode !== "running") return {
+    label: baseline.label, provider: "rules",
+    confidence: baseline.confidence, fallback: true,
+    reason: "operator-interlock", modelInvoked: false,
+  };
   const quotaLeft = state.quotaDay === utcDay(now) ?
     state.dailyLimit - state.usedToday : state.dailyLimit;
   const quarantined = organismStatus(directory).quarantine;
@@ -372,6 +384,11 @@ export async function classifyIntelligence(text, {
       model: reservation.model, port: reservation.port,
       fetchImpl, timeoutMs,
     });
+    // If emergency stop occurred while awaiting the local model, discard its output.
+    if (readInterlock(directory).mode !== "running") return {
+      label: baseline.label, provider: "rules", confidence: baseline.confidence,
+      fallback: true, reason: "operator-interlock", modelInvoked: true,
+    };
     noteSuccess(directory);
     return {
       label: inferred.label, provider: inferred.provider,
