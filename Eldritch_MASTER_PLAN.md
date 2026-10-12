@@ -270,3 +270,51 @@ authority. No real-world capability gain from optional local AI is
 established.
 
 [Read the operator runbook](docs/PHASE7_RESILIENCE.md).
+
+
+## 14. Phase 8 Deployment Readiness — 2026-10-12
+
+The latest experimental branch `feature/phase8-deployment` inherits
+the Phases 1–7 prototype. It adds verifiable SHA-256 release manifests,
+separate-process private-storage challenge/verification, isolated
+snapshot restore rehearsals, a real loopback HTTP simulation of
+coordinator restart and distinct worker completion, and an upgraded
+fail-closed hosted preflight.
+
+The preflight requires:
+- an absolute private data directory;
+- a verified storage-challenge receipt across different process IDs;
+- the executing code directory to match a verified release inventory;
+- healthy internal state and adequate disk;
+- an operator-configured strong admin token and correct managed-web mode;
+- separately attested persistent hosting storage, TLS termination,
+  cron restrictions and single-writer data access.
+
+These checks are necessary release-candidate conditions, NOT conclusive
+proof of live Hostinger suitability. A challenge verified by separate
+CLI processes is not equivalent to observing a real provider restart
+or redeployment.
+
+**CI acceptance:** both Gleam targets, all Node test files, packaged
+app smoke, backup restoration, and the independent-process restart
+drill must pass before treating the branch as a validated candidate.
+
+**Release blockers (physical execution still required):**
+- fresh clone and tests on the real MacBook;
+- real Hostinger storage persistence after both app restart and a
+  redeployment, with independent human observation;
+- HTTPS and per-worker-token access checks over the actual external
+  route;
+- real Mac mini onboarding, disconnect, reconnect and stale-lease
+  tests through its Windows host;
+- off-host backup and verified restore rehearsal;
+- no overlapping coordinator instances or use of shared JSON files
+  across disjoint machines;
+- measurement of real response latency and resource usage under the
+  actual hosting account limits.
+
+Do not deploy or merge the experimental branch to `main` until these
+gates have documented results. The rollout and state restoration
+remain operator-controlled and deliberately nonautomatic.
+
+See [Phase 8 deployment validation](docs/PHASE8_DEPLOYMENT.md).
