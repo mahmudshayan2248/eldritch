@@ -33,7 +33,7 @@ function atomicJSON(file, object) {
       folder = openSync(dirname(file), "r");
       fsyncSync(folder);
     } catch (error) {
-      if (!["EINVAL", "ENOTSUP", "EISDIR", "EPERM", "EACCES"].includes(error.code)) {
+      if (!["EINVAL", "ENOTSUP", "EOPNOTSUPP", "EBADF", "EISDIR", "EPERM", "EACCES"].includes(error.code)) {
         throw error;
       }
     } finally {
