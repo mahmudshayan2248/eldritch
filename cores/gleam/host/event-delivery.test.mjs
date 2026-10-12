@@ -5,7 +5,40 @@ import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { birth, recordSignal, backup } from "./runtime.mjs";
-import { captureEvents, deliverEvents, deliveryStatus } from "./event-delivery.mjs";
+import { captureEvents, deliverEvents, deliveryStatus, archiveDeliveries, inspectDeliveryArchives } from "./event-delivery.mjs";
+import { appendJournal } from "./store.mjs";
+
+test("delivery checkpoints preserve replay and reject historical content corruption", t => {
+  const dir = mkdtempSync(join(tmpdir(), "eldritch-event-retention-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  birth(dir);
+  recordSignal("discovery", 1, { directory: dir });
+  captureEvents(dir);
+  assert.equal(archiveDeliveries(dir, "ARCHIVE_EVENT_DELIVERIES").archived, 0);
+  deliverEvents(dir);
+  assert.equal(archiveDeliveries(dir, "ARCHIVE_EVENT_DELIVERIES").checkpoint, 1);
+  recordSignal("discovery", 2, { directory: dir });
+  assert.equal(deliverEvents(dir).acknowledged, 1);
+  assert.equal(listJobs(dir).length, 2);
+  assert.equal(inspectDeliveryArchives(dir).verified, true);
+  const file = join(dir, "event-outbox.json");
+  const state = JSON.parse(readFileSync(file, "utf8"));
+  state.archives[0].records[0].eventHash = "0".repeat(64);
+  writeFileSync(file, JSON.stringify(state));
+  assert.throws(() => deliveryStatus(dir), /integrity/);
+});
+
+test("capture applies backpressure without losing uncaptured journal events", t => {
+  const dir = mkdtempSync(join(tmpdir(), "eldritch-event-pressure-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  birth(dir);
+  for (let seq = 1; seq <= 300; seq++) appendJournal(dir,
+    { seq, id: `fixture-${seq}`, kind: "discovery", magnitude: 1, at: 1, key: null });
+  assert.equal(captureEvents(dir).captured, 256);
+  assert.equal(captureEvents(dir).captured, 0);
+  assert.equal(deliveryStatus(dir).backlog, 44);
+  assert.equal(archiveDeliveries(dir, "ARCHIVE_EVENT_DELIVERIES").archived, 0);
+});
 import { listJobs } from "./mesh-state.mjs";
 import { changeInterlock } from "./resilience-state.mjs";
 import { doctor } from "./resilience-doctor.mjs";

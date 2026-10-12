@@ -76,3 +76,12 @@ fixture locks to exercise the existing 30-second stale-owner recovery without
 long sleeps. Production lock behavior and write functions have no crash switches.
 These checks establish local process recovery; they cannot certify a hosting
 provider's storage semantics or survival of physical disk failure.
+# Delivery retention
+
+`delivery archive ARCHIVE_EVENT_DELIVERIES` archives only the contiguous
+acknowledged prefix. `delivery archives` verifies hashes and checkpoint
+continuity against the unchanged journal. Capture retains at most 256 active
+records, reports uncaptured backlog, and resumes from the durable cursor.
+Sixteen embedded archives are retained; exhaustion fails without deleting
+history. This bounds delivery metadata, not the journal or mesh job ledger.
+

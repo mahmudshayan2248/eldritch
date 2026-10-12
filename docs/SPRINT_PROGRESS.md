@@ -176,8 +176,17 @@ rename preserves emergency mode, revision and readable old/new generations.
 Sixteen-archive capacity rejection preserves exact bytes. Focused suite: 4 passed.
 Crash evidence is process termination, not physical power-loss certification.
 
-Cumulative added implementation/test lines are approximately 1,100 since
-`40f8e51`, excluding documentation. The 10,000-line target is incomplete.
+Milestone 17 commit: `4863c37`.
+Milestone 18: identity-bound delivery checkpoints archive acknowledged prefixes
+atomically, verify historical event content and contiguous replay, and apply
+backpressure without dropping journal events. Legacy outboxes remain readable.
+CLI: `delivery archive ARCHIVE_EVENT_DELIVERIES`, `delivery archives`.
+Full Node suite: 109 passed; topology drill passed; Gleam JavaScript: 21 passed.
+The journal itself is never pruned. Archives retain at most 16 x 256 records;
+mesh job retention remains a separate capacity limit requiring future work.
+
+Exact cumulative added/deleted source and test counts will be recorded after
+the next receipt-recovery milestone. The 10,000-line target is incomplete.
 
 Exact next work: resilience archive capacity/crash-boundary tests; event outbox
 retention/archive and stronger immutable event-content binding; a safe explicit

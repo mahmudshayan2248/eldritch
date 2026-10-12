@@ -25,7 +25,7 @@ import { engageInterlock, resumeInterlock } from "./resilience-actions.mjs";
 import { doctor, hostingPreflight } from "./resilience-doctor.mjs";
 import { metricsStatus, recordCycle } from "./operational-metrics.mjs";
 import { readFileSync } from "node:fs";
-import { deliverEvents, deliveryStatus } from "./event-delivery.mjs";
+import { deliverEvents, deliveryStatus, archiveDeliveries, inspectDeliveryArchives } from "./event-delivery.mjs";
 
 async function operationalCycle(directory = dataDirectory()) {
   const safety = interlockStatus(directory);
@@ -294,8 +294,10 @@ export async function main(argv = process.argv.slice(2)) {
       const dir = dataDirectory();
       birth(dir);
       if (argv[0] === "delivery" && argv[1] === "run") return output(deliverEvents(dir, Number(argv[2] ?? 16)));
+      if (argv[1] === "archive") return output(archiveDeliveries(dir, argv[2]));
+      if (argv[1] === "archives") return output(inspectDeliveryArchives(dir));
       if (!argv[1] || argv[1] === "status") return output(deliveryStatus(dir));
-      throw Error("Usage: delivery status|run [LIMIT]");
+      throw Error("Usage: delivery status|run [LIMIT]|archive ARCHIVE_EVENT_DELIVERIES|archives");
     }
     case "canary": {
       if (argv[1] === "history") {
