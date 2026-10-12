@@ -142,6 +142,7 @@ function noteFailure(directory, now) {
 
 function noteSuccess(directory) {
   return locked(directory, state => {
+    assertRunning(directory, "accept-local-model-result");
     state.consecutiveFailures = 0;
     state.circuitOpenUntil = 0;
     return true;
@@ -371,7 +372,17 @@ export async function classifyIntelligence(text, {
       modelInvoked: false,
     };
   }
-  const reservation = reserveCall(directory, now);
+  let reservation;
+  try {
+    reservation = reserveCall(directory, now);
+  } catch (error) {
+    if (readInterlock(directory).mode === "running") throw error;
+    return {
+      label: baseline.label, provider: "rules",
+      confidence: baseline.confidence, fallback: true,
+      reason: "operator-interlock", modelInvoked: false,
+    };
+  }
   if (!reservation.admitted) {
     return {
       label: baseline.label, provider: "rules",
@@ -399,6 +410,10 @@ export async function classifyIntelligence(text, {
       decisionAuthority: "classification-only",
     };
   } catch (error) {
+    if (readInterlock(directory).mode !== "running") return {
+      label: baseline.label, provider: "rules", confidence: baseline.confidence,
+      fallback: true, modelInvoked: true, reason: "operator-interlock",
+    };
     noteFailure(directory, now);
     return {
       label: baseline.label, provider: "rules",
