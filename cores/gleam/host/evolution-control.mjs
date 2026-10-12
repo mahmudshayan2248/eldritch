@@ -5,6 +5,8 @@ import { existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { dataDirectory, readJsonFile, writeAtomicJSON, withExclusive } from "./store.mjs";
+import { listSources } from "./perception.mjs";
+import { rules as activeRules, tasks as pendingTasks } from "./behavior-runtime.mjs";
 import {
   initialGenome, validateGenome, fingerprintGenome,
   explore, evaluateGenome, acceptance, EVALUATOR_VERSION, DATASET_HASH,
@@ -129,6 +131,56 @@ function freshBase(state, experiment) {
   }
 }
 
+function deploymentContext(directory) {
+  const sources = listSources(directory).filter((s) => s.enabled)
+    .map((s) => ({ id: s.id, intervalMs: s.intervalMs }))
+    .sort((a, b) => a.id.localeCompare(b.id));
+  const ruleSet = activeRules(directory);
+  const taskCount = pendingTasks(directory).length;
+  return { sources, rules: ruleSet, taskCount,
+    fingerprint: sha256(JSON.stringify({ sources, rules: ruleSet, taskCount })) };
+}
+
+// Shadow execution is a READ-ONLY resource forecast, not an actual field trial.
+function forecast(directory, baseline, candidate) {
+  const context = deploymentContext(directory);
+  const perDay = (genome) => context.sources.reduce((sum, s) =>
+    sum + Math.ceil(86_400_000 / Math.max(s.intervalMs, genome.observationMs)), 0);
+  const baselineRequests = perDay(baseline);
+  const candidateRequests = perDay(candidate);
+  const ratio = baselineRequests === 0 ? 1 : candidateRequests / baselineRequests;
+  const bounded =
+    candidateRequests <= 10_000 && ratio <= 1.1 &&
+    candidate.attentionBudget <= 100;
+  return {
+    contextFingerprint: context.fingerprint,
+    enabledSources: context.sources.length,
+    ruleCount: context.rules.length,
+    queuedTasks: context.taskCount,
+    baselineEstimatedDailyRequests: baselineRequests,
+    candidateEstimatedDailyRequests: candidateRequests,
+    requestIncreaseRatio: Math.round(ratio * 1000) / 1000,
+    candidateTaskBudget: candidate.attentionBudget,
+    accepted: bounded,
+    estimated: true,
+  };
+}
+
+function requireFreshShadow(directory, experiment) {
+  const report = experiment.shadowReport;
+  if (!report?.accepted || report.estimated !== true) {
+    throw new Error("Passing shadow forecast is required before approval");
+  }
+  if (experiment.shadowedAt === null ||
+      Date.now() - experiment.shadowedAt > 86_400_000 ||
+      Date.now() < experiment.shadowedAt) {
+    throw new Error("Shadow forecast expired; rerun on current configuration");
+  }
+  if (report.contextFingerprint !== deploymentContext(directory).fingerprint) {
+    throw new Error("Workload changed since shadow forecast; rerun experiment");
+  }
+}
+
 function eligible(state, experiment) {
   freshBase(state, experiment);
   const regenerated = rebuildExperiment(experiment);
@@ -151,7 +203,7 @@ export function labStatus(directory = dataDirectory()) {
     experimentCount: state.experiments.length,
     proposed: state.experiments.filter((item) => item.state === "proposed").length,
     staged: state.experiments.filter((item) =>
-      item.state === "staged" || item.state === "approved").length,
+      ["staged", "shadowed", "approved"].includes(item.state)).length,
     rollbackDepth: state.history.length,
     auditCount: state.audit.length,
     evaluator: EVALUATOR_VERSION,
@@ -199,7 +251,8 @@ export function runExperiment(directory, seed, count = 8) {
       bestFingerprint: simulation.best?.fingerprint ?? null,
       state: simulation.best ? "proposed" : "rejected",
       simulation,
-      stagedAt: null, approvedAt: null, promotedAt: null,
+      stagedAt: null, shadowedAt: null, shadowReport: null,
+      approvedAt: null, promotedAt: null,
     };
     state.experiments.push(exp);
     journal(state, "experiment", id, {
@@ -227,7 +280,7 @@ export function stageExperiment(directory, id) {
     const state = readState(directory);
     const item = findExperiment(state, id);
     if (item.state !== "proposed") throw new Error("Only proposed experiments may be staged");
-    if (state.experiments.some((e) => e.state === "staged" || e.state === "approved")) {
+    if (state.experiments.some((e) => ["staged", "shadowed", "approved"].includes(e.state))) {
       throw new Error("A different experiment is already staged");
     }
     const best = eligible(state, item);
@@ -239,6 +292,29 @@ export function stageExperiment(directory, id) {
   });
 }
 
+export function shadowExperiment(directory, id) {
+  return withExclusive(directory, () => {
+    const state = readState(directory);
+    const item = findExperiment(state, id);
+    if (item.state !== "staged" && item.state !== "shadowed") {
+      throw new Error("Stage the experiment before shadow evaluation");
+    }
+    const best = eligible(state, item);
+    const report = forecast(directory, state.active.genome, best.genome);
+    if (!report.accepted) throw new Error("Shadow forecast exceeded resource limits");
+    item.state = "shadowed";
+    item.shadowedAt = Date.now();
+    item.shadowReport = report;
+    journal(state, "shadow", id, {
+      baselineEstimatedDailyRequests: report.baselineEstimatedDailyRequests,
+      candidateEstimatedDailyRequests: report.candidateEstimatedDailyRequests,
+      contextFingerprint: report.contextFingerprint,
+    });
+    save(directory, state);
+    return { id, state: item.state, activeUnchanged: true, report };
+  });
+}
+
 export function approveExperiment(directory, id, acknowledgement) {
   if (acknowledgement !== "I_APPROVE_PROMOTION") {
     throw new Error("Explicit local operator acknowledgement required: I_APPROVE_PROMOTION");
@@ -246,8 +322,9 @@ export function approveExperiment(directory, id, acknowledgement) {
   return withExclusive(directory, () => {
     const state = readState(directory);
     const item = findExperiment(state, id);
-    if (item.state !== "staged") throw new Error("Stage the experiment before approving");
+    if (item.state !== "shadowed") throw new Error("Run a shadow forecast before approving");
     eligible(state, item);
+    requireFreshShadow(directory, item);
     item.state = "approved";
     item.approvedAt = Date.now();
     journal(state, "approve", id, { acknowledgement: true });
@@ -268,6 +345,7 @@ export function promoteExperiment(directory, id, acknowledgement) {
       throw new Error("Rollback history is full: archive required");
     }
     const best = eligible(state, item);
+    requireFreshShadow(directory, item);
     const previous = state.active;
     state.history.push({ ...previous });
     state.active = {
@@ -308,7 +386,7 @@ export function rollbackConfig(directory, acknowledgement) {
     };
     // An approval cannot remain armed across a configuration revision change.
     for (const item of state.experiments) {
-      if (item.state === "staged" || item.state === "approved") {
+      if (["staged", "shadowed", "approved"].includes(item.state)) {
         item.state = "superseded";
       }
     }
