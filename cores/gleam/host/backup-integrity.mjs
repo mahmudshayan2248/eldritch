@@ -11,7 +11,7 @@ import { writeAtomicJSON, readJsonFile, readIdentity, readJournal, readRhythms }
 const ROOT_FILES = new Set([
   "identity.json", "chronicle.jsonl", "rhythms.json",
   "approved-sources.json", "behavior-rules.json", "behavior-tasks.json",
-  "evolution-control.json", "mesh-state.json",
+  "evolution-control.json", "mesh-state.json", "intelligence-state.json",
 ]);
 const MAX_FILES = 10_016;
 const MAX_TOTAL_BYTES = 128 * 1024 * 1024;
