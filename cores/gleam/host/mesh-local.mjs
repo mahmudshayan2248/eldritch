@@ -4,8 +4,8 @@ import { dataDirectory } from "./store.mjs";
 import { claimJob, finishJob, failJob } from "./mesh-state.mjs";
 import { executeWork } from "./mesh-work.mjs";
 
-export function localWorkOnce(directory = dataDirectory(), workerId = "host-local") {
-  const claimed = claimJob(directory, workerId);
+export function localWorkOnce(directory = dataDirectory(), workerId = "host-local", now = Date.now()) {
+  const claimed = claimJob(directory, workerId, now);
   if (!claimed.job) {
     return { claimed: false, workerId };
   }
@@ -13,7 +13,7 @@ export function localWorkOnce(directory = dataDirectory(), workerId = "host-loca
   try {
     const result = executeWork(job.spec);
     const receipt = finishJob(directory, workerId, job.id,
-      job.leaseId, job.fence, result);
+      job.leaseId, job.fence, result, now);
     return {
       claimed: true, completed: true, workerId, jobId: job.id,
       duplicate: receipt.duplicate,
@@ -21,7 +21,7 @@ export function localWorkOnce(directory = dataDirectory(), workerId = "host-loca
   } catch (error) {
     try {
       failJob(directory, workerId, job.id,
-        job.leaseId, job.fence, "local-executor-failed");
+        job.leaseId, job.fence, "local-executor-failed", now);
     } catch {
       // A lost/expired lease is already handled by the coordinator recovery path.
     }
