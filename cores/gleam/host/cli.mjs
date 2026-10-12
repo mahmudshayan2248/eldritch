@@ -17,6 +17,7 @@ import { localWorkOnce } from "./mesh-local.mjs";
 import { verifySnapshot } from "./backup-integrity.mjs";
 import { persistenceStatus, preparePersistence, verifyPersistence } from "./deployment-persistence.mjs";
 import { verifyRelease } from "./release-manifest.mjs";
+import { probeCanary } from "./production-canary.mjs";
 import { restoreDrill } from "./restore-drill.mjs";
 import { interlockStatus, interlockAudit } from "./resilience-state.mjs";
 import { engageInterlock, resumeInterlock } from "./resilience-actions.mjs";
@@ -287,6 +288,28 @@ export function serve() {
 export async function main(argv = process.argv.slice(2)) {
   const command = argv[0] || "status";
   switch (command) {
+    case "canary": {
+      if (argv[1] !== "run") {
+        throw Error("Usage: canary run (configure ELDRITCH_CANARY_* environment first)");
+      }
+      // CLI only, never exposed via the authenticated HTTP API.
+      // Running the probe does not initialize or write ELDRITCH data.
+      const workerId = process.env.ELDRITCH_CANARY_WORKER_ID;
+      const workerToken = process.env.ELDRITCH_CANARY_WORKER_TOKEN;
+      const report = await probeCanary({
+        url: process.env.ELDRITCH_CANARY_URL,
+        expectedHost: process.env.ELDRITCH_CANARY_EXPECTED_HOST,
+        expectedIdentity: process.env.ELDRITCH_CANARY_EXPECTED_IDENTITY,
+        adminToken: process.env.ELDRITCH_CANARY_ADMIN_TOKEN,
+        ...(workerId || workerToken ? { workerId, workerToken } : {}),
+        // In the CLI, HTTP is never allowed even for local loopback.
+        // Run the integration test for isolated loopback coverage.
+        allowLoopback: false,
+      });
+      output(report);
+      if (!report.passed) process.exitCode = 2;
+      return;
+    }
     case "ops": {
       const dir = dataDirectory();
       birth(dir);
