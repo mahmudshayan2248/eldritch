@@ -23,6 +23,9 @@ a continuously running multi-host cluster.**
   bounded coordinator-side audit records and queue health counters.
 - A Node 20+ worker client that can operate on Windows, macOS, or Linux,
   using HTTPS except for loopback-only local development.
+- Claim retries are reconnect-safe: while a worker's lease is live, a
+  repeated claim returns the same lease receipt instead of assigning a second
+  job. This covers a response lost after commit without weakening fencing.
 - A short-lived coordinator-local fallback executor for scheduled hosting
   when the Mac mini is offline.
 - Verified SHA-256 snapshot manifests and read-only restore-drill checks.

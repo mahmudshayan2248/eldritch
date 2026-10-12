@@ -281,6 +281,22 @@ export function claimJob(dir, id, now = Date.now()) {
     const worker = requireWorker(state, id);
     worker.lastSeenMs = Math.max(worker.lastSeenMs, now);
     sweepInPlace(state, now);
+    // A worker cannot tell whether a response was lost after the coordinator
+    // committed the claim. Return its still-live lease on a repeated claim so
+    // reconnects are idempotent and cannot acquire a second active job.
+    const active = state.jobs.find(job =>
+      job.state === "leased" && job.lease?.workerId === id);
+    if (active) {
+      return {
+        coordinatorMs: now,
+        job: {
+          id: active.id, key: active.key, spec: active.spec,
+          leaseId: active.lease.leaseId,
+          fence: active.lease.fence, expiresAt: active.lease.expiresAt,
+          retry: true,
+        },
+      };
+    }
     const pending = state.jobs.filter(job => job.state === "pending" &&
       job.readyAt <= now).sort((a, b) =>
       a.readyAt - b.readyAt || a.createdAt - b.createdAt ||

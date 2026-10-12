@@ -76,6 +76,9 @@ test("idempotent enqueue, fenced exclusive lease, duplicate completion and verif
   /different content/);
   const claimed = claimJob(dir, "worker-one", T + 5).job;
   assert.ok(claimed.leaseId);
+  const repeatedClaim = claimJob(dir, "worker-one", T + 6).job;
+  assert.deepEqual(repeatedClaim, { ...claimed, retry: true });
+  assert.equal(listJobs(dir)[0].attempts, 1);
   assert.equal(claimJob(dir, "worker-two", T + 10).job, null);
   assert.equal(claimed.fence, 1);
   const correct = executeWork(claimed.spec);
