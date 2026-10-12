@@ -296,13 +296,14 @@ export function shadowExperiment(directory, id) {
   return withExclusive(directory, () => {
     const state = readState(directory);
     const item = findExperiment(state, id);
-    if (item.state !== "staged" && item.state !== "shadowed") {
+    if (!["staged", "shadowed", "approved"].includes(item.state)) {
       throw new Error("Stage the experiment before shadow evaluation");
     }
     const best = eligible(state, item);
     const report = forecast(directory, state.active.genome, best.genome);
     if (!report.accepted) throw new Error("Shadow forecast exceeded resource limits");
     item.state = "shadowed";
+    item.approvedAt = null;
     item.shadowedAt = Date.now();
     item.shadowReport = report;
     journal(state, "shadow", id, {
@@ -312,6 +313,21 @@ export function shadowExperiment(directory, id) {
     });
     save(directory, state);
     return { id, state: item.state, activeUnchanged: true, report };
+  });
+}
+
+export function cancelExperiment(directory, id) {
+  return withExclusive(directory, () => {
+    const state = readState(directory);
+    const item = findExperiment(state, id);
+    if (!["proposed", "staged", "shadowed", "approved"].includes(item.state)) {
+      throw new Error("Experiment is not cancellable");
+    }
+    item.state = "cancelled";
+    item.approvedAt = null;
+    journal(state, "cancel", id, null);
+    save(directory, state);
+    return { id, state: item.state, activeUnchanged: true };
   });
 }
 
