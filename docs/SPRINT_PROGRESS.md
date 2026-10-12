@@ -117,3 +117,11 @@ passed, topology drill passed, package/release verification passed. Erlang
 runtime unavailable locally. Approximate cumulative implementation/test
 additions since sprint base `40f8e51`: 500 lines; the 10,000-line target remains
 outstanding. No dependency installations, live-state mutations or deployments.
+
+## Resume after 7f6a726
+
+Milestone 9 adds full 2048-entry mesh audit capacity recovery, the 16-archive
+limit with rejected-write byte preservation, and separate Node process SIGKILL
+immediately before/after the real atomic rename. These process tests verify
+that the old or new generation is readable; they do not prove physical disk
+power-loss durability. Crash instrumentation exists only in the test child.
