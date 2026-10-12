@@ -14,6 +14,8 @@ import { labStatus } from "./evolution-control.mjs";
 import { intelligenceStatus } from "./intelligence-control.mjs";
 import { rules, tasks } from "./behavior-runtime.mjs";
 import { metricsStatus } from "./operational-metrics.mjs";
+import { persistenceStatus } from "./deployment-persistence.mjs";
+import { verifyRelease } from "./release-manifest.mjs";
 
 const LOW_DISK = 100 * 1024 * 1024;
 const HIGH_RSS = 512 * 1024 * 1024;
@@ -76,6 +78,7 @@ export function doctor(directory = dataDirectory(), now = Date.now()) {
     }),
     check("worker-mesh", () => meshStatus(directory, now)),
     check("operational-metrics", () => metricsStatus(directory)),
+    check("deployment-persistence-proof", () => persistenceStatus(directory), { critical: false }),
     check("intelligence", () => {
       const state = intelligenceStatus(directory, now);
       return { enabled: state.enabled, remainingCallsToday: state.remainingCallsToday };
@@ -117,6 +120,22 @@ export function hostingPreflight(
   const token = env.ELDRITCH_NATIVE_TOKEN;
   const diagnostics = doctor(directory);
   const attest = (key) => env[key] === "1";
+  // A witnessed cross-process marker and an intact release are both required.
+  // Neither can prove the human performed an actual Hostinger redeployment.
+  let measuredPersistence = false;
+  try {
+    measuredPersistence = persistenceStatus(directory).verified;
+  } catch {
+    measuredPersistence = false;
+  }
+  let releaseVerified = false;
+  try {
+    releaseVerified = typeof env.ELDRITCH_RELEASE_ROOT === "string" &&
+      isAbsolute(env.ELDRITCH_RELEASE_ROOT) &&
+      verifyRelease(env.ELDRITCH_RELEASE_ROOT).valid;
+  } catch {
+    releaseVerified = false;
+  }
   const checks = [
     expectation("explicit-absolute-persistent-path",
       typeof rawPath === "string" && isAbsolute(rawPath) && normalized === resolve(directory)),
@@ -127,6 +146,10 @@ export function hostingPreflight(
     expectation("managed-web-mode-explicit", env.ELDRITCH_NATIVE_WEB_MODE === "1"),
     expectation("managed-host-binding", env.ELDRITCH_NATIVE_HOST === "0.0.0.0"),
     expectation("local-storage-diagnostics", diagnostics.ok),
+    expectation("measured-cross-process-storage-challenge",
+      measuredPersistence, "process-continuity-evidence"),
+    expectation("verified-release-inventory",
+      releaseVerified, "artifact-checksum"),
     expectation("provider-storage-persistence-attested",
       attest("ELDRITCH_HOSTING_PERSISTENCE_VERIFIED"), "operator-attestation"),
     expectation("provider-tls-termination-attested",
@@ -142,6 +165,6 @@ export function hostingPreflight(
     actualRemoteDeploymentVerified: false,
     attestationOnly: true,
     checks,
-    note: "No real Hostinger-side checks are performed. Attestation flags cannot prove durability, TLS or concurrency.",
+    note: "Cross-process proof and release hashes are local evidence. Operator attestations do not independently prove Hostinger persistence, TLS, concurrency, or actual deployment.",
   };
 }
