@@ -18,6 +18,7 @@ import { metricsStatus } from "./operational-metrics.mjs";
 import { persistenceStatus } from "./deployment-persistence.mjs";
 import { verifyRelease } from "./release-manifest.mjs";
 import { deliveryStatus } from "./event-delivery.mjs";
+import { subscriptionStatus } from "./event-subscriptions.mjs";
 
 const LOW_DISK = 100 * 1024 * 1024;
 const HIGH_RSS = 512 * 1024 * 1024;
@@ -68,6 +69,7 @@ export function doctor(directory = dataDirectory(), now = Date.now()) {
     }),
     check("resilience-interlock", () => interlockStatus(directory)),
     check("memory", () => memoryStats(directory)),
+    check("event-subscriptions", () => subscriptionStatus(directory)),
     check("approved-sources", () => ({
       total: listSources(directory).length,
       enabled: listSources(directory).filter(x => x.enabled).length,

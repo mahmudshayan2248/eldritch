@@ -85,6 +85,19 @@ records, reports uncaptured backlog, and resumes from the durable cursor.
 Sixteen embedded archives are retained; exhaustion fails without deleting
 history. This bounds delivery metadata, not the journal or mesh job ledger.
 
+## Durable behavior subscription
+
+`subscriptions run` dispatches one journal event to installed behavior rules;
+`subscriptions status` inspects offsets, backlog and dead letters. Dispatch is
+explicit and local, not an unauthenticated HTTP action. A durable 30-second
+dispatch lease fences concurrent acknowledgements. Crashed dispatches replay
+idempotent planning. Failures retry at 1s and 2s backoff, then enter a bounded
+64-event dead-letter ledger. No task execution or approval bypass occurs.
+Task-capacity exhaustion rejects the whole admission instead of truncating
+dependencies. Exhausted dead-letter capacity blocks progress without deletion.
+This version supports the allowlisted behavior consumer only, not arbitrary
+subscriber plugins or network webhooks. Journal retention remains unchanged.
+
 ## Explicit worker receipt resolution
 
 `node host/worker.mjs resolve RESOLVE_WORKER_RECEIPT` uses the configured

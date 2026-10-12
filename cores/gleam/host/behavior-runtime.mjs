@@ -9,8 +9,11 @@ const read=(file,fallback)=>existsSync(file)?readJsonFile(file,"Behavior ledger"
 export function rules(d){return validateRules(read(rulesFile(d),[]));}
 export function tasks(d){const value=read(tasksFile(d),[]);if(!Array.isArray(value)||value.length>256)throw Error("Invalid task ledger");return value;}
 export function installRules(d,values){const checked=validateRules(values);return withExclusive(d,()=>{assertRunning(d,"install-rules");writeAtomicJSON(rulesFile(d),checked);return checked;});}
-export function schedule(d){return withExclusive(d,()=>{assertRunning(d,"schedule-tasks");
- const previous=tasks(d),generated=plan(rules(d),readJournal(d),previous,256-previous.length);
+export function schedule(d,through=null){return withExclusive(d,()=>{assertRunning(d,"schedule-tasks");
+ if(through!==null&&(!Number.isSafeInteger(through)||through<1))throw Error("Invalid behavior event offset");
+ const previous=tasks(d),events=readJournal(d).filter(e=>through===null||e.seq===through);
+ const generated=plan(rules(d),events,previous,256);
+ if(previous.length+generated.length>256)throw Error("Behavior task capacity reached");
  const next=[...previous,...generated];if(generated.length)writeAtomicJSON(tasksFile(d),next);
  return {created:generated.length,total:next.length,awaitingApproval:next.filter(x=>x.state==="awaiting_approval").length};
 });}

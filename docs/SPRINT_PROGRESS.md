@@ -194,6 +194,14 @@ worker resolution, bounded hash-chained resolution evidence. Active/unknown
 receipts cannot be discarded, stale results remain fenced, stopped inspection
 cannot resume work. Exact expiration/reassignment and fresh-process recovery,
 HTTP authorization and accepted-receipt read-only tests pass (3 new tests).
+Milestone 19 commit: `05f51fd`; full Node suite 112 passed.
+Milestone 20: persistent behavior consumer with authenticated local-operator CLI,
+durable offsets, content fingerprints, fenced dispatch leases, acknowledgement,
+bounded retry/backoff/dead letters and capacity backpressure. Planning one event
+at a time preserves approvals and idempotent task keys; task-capacity exhaustion
+now rejects atomically instead of silently admitting a partial dependency set.
+Backup and doctor integration included. Focused behavior/consumer suite: 7 passed.
+Separate child SIGKILL before/after ack commit preserves one planned task.
 
 Exact next work: resilience archive capacity/crash-boundary tests; event outbox
 retention/archive and stronger immutable event-content binding; a safe explicit
