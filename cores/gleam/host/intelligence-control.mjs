@@ -3,7 +3,7 @@
 // No raw input texts or local-model responses are saved.
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { status as organismStatus } from "./runtime.mjs";
 import * as typedGate from "../build/dev/javascript/eldritch_native/eldritch_native/intelligence.mjs";
 import { dataDirectory, readJsonFile, writeAtomicJSON, withExclusive } from "./store.mjs";
@@ -32,6 +32,7 @@ function defaults() {
     consecutiveFailures: 0,
     circuitOpenUntil: 0,
     lastBenchmark: null,
+    benchmarkLease: null,
     audit: [],
   };
 }
@@ -67,6 +68,10 @@ function readState(directory) {
       state.usedToday < 0 || state.usedToday > MAX_CALLS_DAY ||
       !Number.isSafeInteger(state.dailyLimit) ||
       state.dailyLimit < 1 || state.dailyLimit > MAX_CALLS_DAY ||
+      (state.benchmarkLease !== null &&
+        (!state.benchmarkLease ||
+         typeof state.benchmarkLease.id !== "string" ||
+         !Number.isSafeInteger(state.benchmarkLease.expiresAt))) ||
       !Number.isSafeInteger(state.consecutiveFailures) ||
       state.consecutiveFailures < 0 || state.consecutiveFailures > 3 ||
       !Number.isSafeInteger(state.circuitOpenUntil) ||
@@ -193,6 +198,7 @@ export function configureLocalModel(directory, name, port = 11434) {
   validatePort(port);
   return locked(directory, state => {
     if (state.enabled) throw Error("Disable the local model before changing it");
+    if (state.benchmarkLease) throw Error("A benchmark is in progress");
     state.model = name;
     state.port = Number(port);
     state.lastBenchmark = null;
@@ -206,11 +212,22 @@ export function configureLocalModel(directory, name, port = 11434) {
 export async function benchmarkLocal(directory, {
   fetchImpl = globalThis.fetch, now = Date.now(), timeoutMs = 4000,
 } = {}) {
-  const initial = readState(directory);
-  if (initial.enabled) throw Error("Disable AI before running a new benchmark");
-  if (!initial.model) throw Error("Configure an explicitly installed local model first");
+  const ticket = randomUUID();
+  // Persist a single-owner benchmark lease BEFORE connecting to the model.
+  // A failed or interrupted evaluation revokes any previous promotion evidence.
+  const initial = locked(directory, state => {
+    if (state.enabled) throw Error("Disable AI before running a new benchmark");
+    if (!state.model) throw Error("Configure an explicitly installed local model first");
+    if (state.benchmarkLease && state.benchmarkLease.expiresAt > now) {
+      throw Error("A local benchmark is already in progress");
+    }
+    state.lastBenchmark = null;
+    state.benchmarkLease = { id: ticket, expiresAt: now + 300_000 };
+    history(state, "benchmark-start", { model: state.model }, now);
+    return { model: state.model, port: state.port };
+  });
+  try {
   const benchmark = benchmarkCode();
-  const output = { train: { ...benchmark.train }, holdout: { ...benchmark.holdout } };
   let remoteCalls = 0, failedCalls = 0, elapsedTotal = 0;
   const runPartition = async (name, data) => {
     let correct = 0;
@@ -263,9 +280,12 @@ export async function benchmarkLocal(directory, {
       "no-measurable-heldout-gain-or-regression",
   };
   return locked(directory, state => {
-    if (state.enabled || state.model !== initial.model || state.port !== initial.port) {
-      throw Error("Model configuration changed during benchmark; no approval granted");
+    if (state.enabled || state.model !== initial.model || state.port !== initial.port ||
+        state.benchmarkLease?.id !== ticket ||
+        state.benchmarkLease.expiresAt < now) {
+      throw Error("Model configuration or benchmark lease changed; no approval granted");
     }
+    state.benchmarkLease = null;
     state.lastBenchmark = report;
     history(state, "benchmark-local-model", {
       model: report.model, passed, holdoutBaseline: benchmark.holdout.correct,
@@ -273,6 +293,18 @@ export async function benchmarkLocal(directory, {
     }, now);
     return report;
   });
+  } catch (error) {
+    locked(directory, state => {
+      if (state.benchmarkLease?.id === ticket) {
+        state.benchmarkLease = null;
+        state.lastBenchmark = null;
+        history(state, "benchmark-failed", {
+          model: initial.model, reason: "evaluation-aborted",
+        }, now);
+      }
+    });
+    throw error;
+  }
 }
 
 export function enableLocalModel(directory, acknowledgement, now = Date.now()) {
@@ -280,7 +312,7 @@ export function enableLocalModel(directory, acknowledgement, now = Date.now()) {
     throw Error("Explicit I_APPROVE_LOCAL_AI acknowledgement is required");
   }
   return locked(directory, state => {
-    if (!state.model || !benchmarkStillValid(state, now)) {
+    if (state.benchmarkLease || !state.model || !benchmarkStillValid(state, now)) {
       throw Error("Recent passing measured benchmark required before enabling local AI");
     }
     state.enabled = true;
@@ -294,6 +326,7 @@ export function enableLocalModel(directory, acknowledgement, now = Date.now()) {
 export function disableLocalModel(directory = dataDirectory(), now = Date.now()) {
   return locked(directory, state => {
     state.enabled = false;
+    state.benchmarkLease = null;
     state.circuitOpenUntil = 0;
     state.consecutiveFailures = 0;
     history(state, "disable-local-ai", null, now);
