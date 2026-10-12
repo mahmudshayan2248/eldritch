@@ -9,7 +9,8 @@ import { tmpdir } from "node:os";
 import { randomBytes } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { birth, status } from "../host/runtime.mjs";
+import { birth } from "../host/runtime.mjs";
+import { readIdentity } from "../host/store.mjs";
 import { provisionWorker, submitJob, listJobs, sweepExpired } from "../host/mesh-state.mjs";
 import { executeWork } from "../host/mesh-work.mjs";
 import { engageInterlock, resumeInterlock } from "../host/resilience-actions.mjs";
@@ -276,7 +277,7 @@ export async function runNetworkFailureDrill() {
         coordinator.pid === previousPid ||
         interruptedReceipt.leaseId !== restartedReceipt.leaseId ||
         interruptedReceipt.fence !== restartedReceipt.fence ||
-        status(data).identity !== identity) {
+        readIdentity(data).id !== identity) {
       throw Error("coordinator restart did not recover identity and durable lease");
     }
 
@@ -346,7 +347,7 @@ export async function runNetworkFailureDrill() {
       staleCompletionRejected: true,
       coordinatorRestartRecovered: true,
       deadLetterAfterAttempts: deadState.attempts,
-      identityPreserved: status(data).identity === identity,
+      identityPreserved: readIdentity(data).id === identity,
       realHostingerValidated: false,
       physicalMacMiniValidated: false,
     };

@@ -1,12 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, readFileSync, writeFileSync, utimesSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { birth, recordSignal, backup } from "./runtime.mjs";
 import { captureEvents, deliverEvents, deliveryStatus } from "./event-delivery.mjs";
 import { listJobs } from "./mesh-state.mjs";
 import { changeInterlock } from "./resilience-state.mjs";
+import { doctor } from "./resilience-doctor.mjs";
 
 test("journal outbox replay acknowledges exact idempotent mesh submissions", t => {
   const dir = mkdtempSync(join(tmpdir(), "eldritch-delivery-"));
@@ -27,6 +29,44 @@ test("journal outbox replay acknowledges exact idempotent mesh submissions", t =
   assert.equal(deliveryStatus(dir).acknowledged, 1);
   backup(copy, dir);
   assert.deepEqual(deliveryStatus(copy), deliveryStatus(dir));
+  assert.equal(doctor(dir).checks.find(row => row.name === "event-delivery").ok, true);
+  const original = readFileSync(file, "utf8");
+  writeFileSync(file, 'null');
+  assert.equal(doctor(dir).checks.find(row => row.name === "event-delivery").ok, false);
+  writeFileSync(file, original);
   changeInterlock(dir, "emergency", "EMERGENCY_STOP_ELDRITCH");
   assert.throws(() => deliverEvents(dir), /emergency/);
 });
+
+for (const phase of ['before', 'after']) {
+  test(`event acknowledgement SIGKILL ${phase} rename replays without duplicate delivery`, t => {
+    const dir = mkdtempSync(join(tmpdir(), 'eldritch-event-crash-'));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    birth(dir);
+    recordSignal('discovery', 1, { directory: dir });
+    const killed = spawnSync(process.execPath, ['--input-type=module', '-e', `
+      import fs from 'node:fs';
+      import { syncBuiltinESMExports } from 'node:module';
+      let writes = 0;
+      const rename = fs.renameSync;
+      fs.renameSync = (from, to) => {
+        const ack = to.endsWith('/event-outbox.json') && ++writes === 2;
+        if (ack && '${phase}' === 'before') process.kill(process.pid, 'SIGKILL');
+        rename(from, to);
+        if (ack) process.kill(process.pid, 'SIGKILL');
+      };
+      syncBuiltinESMExports();
+      const { deliverEvents } = await import('./event-delivery.mjs');
+      deliverEvents(process.env.TEST_DATA);
+    `], { cwd: new URL('.', import.meta.url), env: { ...process.env, TEST_DATA: dir }, timeout: 10000 });
+    assert.equal(killed.signal, 'SIGKILL');
+    assert.equal(listJobs(dir).length, 1);
+    // The process is confirmed dead. Age only this fixture lock so production
+    // stale-owner recovery can run without a 30-second wall-clock test delay.
+    const old = new Date(Date.now() - 31000);
+    utimesSync(join(dir, 'runtime.lock'), old, old);
+    deliverEvents(dir);
+    assert.equal(listJobs(dir).length, 1);
+    assert.equal(deliveryStatus(dir).acknowledged, 1);
+  });
+}

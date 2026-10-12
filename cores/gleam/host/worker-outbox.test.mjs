@@ -48,7 +48,11 @@ for (const phase of ['before', 'after']) {
       await workOnce({ fetchImpl: async (url, options) => {
         if (url.endsWith('/complete') && '${phase}' === 'before') process.kill(process.pid, 'SIGKILL');
         const response = await fetch(url, options);
-        if (url.endsWith('/complete')) { await response.arrayBuffer(); process.kill(process.pid, 'SIGKILL'); }
+        if (url.endsWith('/complete')) {
+          await response.arrayBuffer();
+          await new Promise(resolve => setTimeout(resolve, 150));
+          process.kill(process.pid, 'SIGKILL');
+        }
         return response;
       }});
     `], env);

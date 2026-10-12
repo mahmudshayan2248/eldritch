@@ -151,3 +151,11 @@ Restart replays pending completion before claiming new work; acknowledgement
 clears it atomically. Transport/denial failures retain it. Separate real worker
 SIGKILL before and after HTTP commit recovers with one assignment and one
 completion counter. Focused worker protocol/crash tests: 6 passed.
+Milestone 13 commit: `b6bddd7`.
+Milestone 14: real event-delivery child SIGKILL before/after acknowledgement
+rename, replay with one mesh job, plus delayed completion response before
+worker death. Doctor now checks the event outbox. The full suite exposed a
+legacy harness race: `status()` attempted a write lock during coordinator
+heartbeat. Replaced its identity assertions with `readIdentity()`; lock
+enforcement remains unchanged. Full suite then passed 101 tests; topology and
+package verification passed. Focused event/mesh health checks: 14 passed.

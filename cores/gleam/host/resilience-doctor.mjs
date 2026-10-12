@@ -17,6 +17,7 @@ import { rules, tasks } from "./behavior-runtime.mjs";
 import { metricsStatus } from "./operational-metrics.mjs";
 import { persistenceStatus } from "./deployment-persistence.mjs";
 import { verifyRelease } from "./release-manifest.mjs";
+import { deliveryStatus } from "./event-delivery.mjs";
 
 const LOW_DISK = 100 * 1024 * 1024;
 const HIGH_RSS = 512 * 1024 * 1024;
@@ -78,6 +79,7 @@ export function doctor(directory = dataDirectory(), now = Date.now()) {
       return { revision: state.active.revision, proposals: state.proposed };
     }),
     check("worker-mesh", () => meshStatus(directory, now)),
+    check("event-delivery", () => deliveryStatus(directory)),
     check("operational-metrics", () => metricsStatus(directory)),
     check("deployment-persistence-proof", () => persistenceStatus(directory), { critical: false }),
     check("intelligence", () => {
