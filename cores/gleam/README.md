@@ -266,3 +266,39 @@ This is classification-only, not an autonomous LLM agent. There is no
 remote inference HTTP route or model-powered worker job protocol.
 
 [Complete Phase 6 security and benchmark guide](../../docs/PHASE6_INTELLIGENCE.md)
+
+
+## Phase 7 — Safety interlock and operational diagnostics
+
+Use this branch for the full Phases 1–7 prototype.
+Phase 7 adds a durable emergency-stop mode, worker lease fencing,
+manual-only recovery, read-only diagnostics, low-overhead cycle counters,
+authenticated HTTP readiness, private-state backups and a hosted
+startup preflight.
+
+~~~bash
+gleam build --target javascript
+node --test host/*.test.mjs
+node host/cli.mjs init
+node host/cli.mjs ops doctor
+node host/cli.mjs ops status
+node host/cli.mjs ops metrics
+node host/cli.mjs ops preflight
+node host/cli.mjs ops pause PAUSE_ELDRITCH
+node host/cli.mjs cycle
+node host/cli.mjs ops resume RESUME_ELDRITCH
+~~~
+
+For urgent shutdown of autonomous activity:
+
+~~~bash
+node host/cli.mjs ops emergency EMERGENCY_STOP_ELDRITCH
+node host/cli.mjs ops audit
+~~~
+
+The interlock is persistent and the existing identity is upgraded to
+require the safety-state document. If it is lost, **startup fails closed**
+rather than silently restarting in running mode. The emergency state
+is not a process kill, network firewall, or multi-host consensus.
+
+[Detailed Phase 7 operating instructions](../../docs/PHASE7_RESILIENCE.md)
