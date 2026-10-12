@@ -262,7 +262,7 @@ export function serve() {
     }
   });
   server.listen(port, bind, () => {
-    console.log("ELDRITCH native API listening on " + bind + ":" + port);
+    console.log("ELDRITCH native API listening on " + bind + ":" + server.address().port);
   });
   const timer = setInterval(() => {
     try {
