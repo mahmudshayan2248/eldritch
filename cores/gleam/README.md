@@ -89,3 +89,51 @@ Hostinger shared-hosting suitability, background-process lifetime,
 cron limitations, and storage durability must be verified before launch.
 
 See [ADR-0001](../../docs/ADR-0001-GLEAM-CORE.md) for architecture.
+
+## Phase 2: authorized perception and durable memory
+
+Phase 2 adds opt-in JSON Feed and GitHub release observations, sourced
+content-addressed memory, idempotent change recording, authenticated offline
+memory bundles, and a tested package for Hostinger's managed Node.js apps.
+
+**Stop the old `node host/cli.mjs run` process with Ctrl+C before pulling
+the updated branch.** Then rebuild Gleam JavaScript and resume.
+
+~~~bash
+gleam build --target javascript
+node --test host/*.test.mjs
+node host/cli.mjs sources add "Gleam releases" \
+  https://api.github.com/repos/gleam-lang/gleam/releases github-releases 15
+node host/cli.mjs sources list
+node host/cli.mjs sources enable SOURCE_ID
+node host/cli.mjs cycle
+node host/cli.mjs memory list
+node host/cli.mjs memory find Gleam
+node host/cli.mjs run
+~~~
+
+### Hostinger packaging and cron mode
+
+~~~bash
+node scripts/prepare-hostinger.mjs
+node host/cli.mjs cycle
+~~~
+
+The build candidate is written to `dist/hostinger/`. It has passed a
+Node.js runtime smoke test on GitHub Actions but **has not been deployed**
+to Hostinger. Verify persistent storage and job execution independently.
+
+### Offline memory sharing
+
+Set `ELDRITCH_SYNC_KEY` to the same securely shared secret of at least
+32 characters on authorized nodes, then export or import a signed bundle:
+
+~~~bash
+node host/cli.mjs sync export ./memory-bundle-01.json
+node host/cli.mjs sync import ./memory-bundle-01.json
+~~~
+
+Batches contain up to 100 records and export a `nextCursor` for additional
+pages. This is not real-time distributed consensus.
+
+See the [full Phase 2 guide](../../docs/PHASE2_PERCEPTION_HOSTINGER.md).
