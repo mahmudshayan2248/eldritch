@@ -10,7 +10,7 @@ pub type Genome {
 }
 
 pub fn seed() -> Genome {
-  Genome(observation_ms: 60_000, anomaly_threshold: 80, attention_budget: 20)
+  Genome(observation_ms: 600_000, anomaly_threshold: 80, attention_budget: 20)
 }
 
 fn clamp(value: Int, low: Int, high: Int) -> Int {
@@ -36,7 +36,7 @@ pub fn mutate(genome: Genome, random_seed: Int) -> Genome {
   Genome(
     observation_ms: clamp(
       genome.observation_ms + observation_shift,
-      10_000,
+      300_000,
       3_600_000,
     ),
     anomaly_threshold: clamp(
@@ -60,4 +60,14 @@ pub fn fitness(genome: Genome, events_detected: Int, computation_cost: Int) -> I
     False -> 0
   }
   accuracy - waste - latency
+}
+
+/// Construct a validated host-supplied genome. The host enforces its policy bounds.
+/// This is a plain parameter record: it cannot contain executable code.
+pub fn from_values(observation_ms: Int, anomaly_threshold: Int, attention_budget: Int) -> Genome {
+  Genome(
+    observation_ms: observation_ms,
+    anomaly_threshold: anomaly_threshold,
+    attention_budget: attention_budget,
+  )
 }
