@@ -171,3 +171,55 @@ Audit, experiment reports, active revision and rollback snapshots live
 in the private `evolution-control.json` file.
 
 [Full operating runbook](../../docs/PHASE4_EVOLUTION.md)
+
+
+## Phase 5 — Authenticated distributed workers
+
+**Single coordinator, multi-worker delivery.** Jobs live in a private
+`mesh-state.json` queue under an atomic state lock. Remote Node workers
+authenticate using independent 256-bit tokens and claim leased, fenced
+bounded analysis jobs. Work is at least once, results are checked at
+the coordinator, and expired leases can be retried by another node.
+
+~~~bash
+gleam build --target javascript
+node --test host/*.test.mjs
+node host/cli.mjs mesh provision mac-mini-01
+node host/cli.mjs mesh enqueue-text "demo:first" "Approved text to analyze"
+node host/cli.mjs mesh status
+node host/cli.mjs mesh jobs
+~~~
+
+To test entirely on this Mac, start the loopback coordinator in a second
+Terminal with a strong `ELDRITCH_NATIVE_TOKEN`:
+
+~~~bash
+node host/cli.mjs serve
+~~~
+
+Then set `ELDRITCH_COORDINATOR_URL`, `ELDRITCH_WORKER_ID`, and
+`ELDRITCH_WORKER_TOKEN` in a separate Terminal and run:
+
+~~~bash
+node host/worker.mjs once
+~~~
+
+For a trusted coordinator-local cron fallback:
+
+~~~bash
+node host/cli.mjs mesh provision host-local
+node host/cli.mjs mesh local-once host-local
+~~~
+
+Verified snapshots:
+
+~~~bash
+node host/cli.mjs backup ./snapshot-new
+node host/cli.mjs backup verify ./snapshot-new
+~~~
+
+Do not treat file-based locking as a cross-host transactional guarantee.
+The physical Windows Mac mini and Hostinger are **not connected yet**.
+No live cloud deployment is implied.
+
+[Full Phase 5 operations guide](../../docs/PHASE5_DISTRIBUTION.md)
