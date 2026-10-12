@@ -97,3 +97,23 @@ Milestone 7: exact expiry/backoff boundaries (10 mesh tests passed) and real
 process emergency reconnect, blocked completion, resume fencing and new-worker
 recovery (standalone network drill passed). The original stop receipt never
 becomes valid after resume.
+
+Milestone 7 commit: `5263710`.
+Milestone 8: explicit paused mesh audit archival, capped at 16 retained archives
+within the atomic ledger, hash/anchor verification, unchanged job/idempotency
+records, and backup/recovery regression. Focused archival test passed. Full
+suite verification follows. Resilience audit archival is still outstanding;
+the mesh implementation does not clear or bypass that safety audit capacity.
+
+Continuation: add archival capacity/crash regression coverage and read-only
+archive inspection; then resilience audit archival with emergency-slot and
+recovery invariants. Missing-ledger binding is implemented. Completion retry
+is bounded but in-memory; a durable worker outbox requires explicit storage
+design. Event delivery, temporal reasoning and transactional backend remain
+pending. No external infrastructure has been accessed.
+
+Final verification for milestone 8: Node 92 passed, Gleam JavaScript 21
+passed, topology drill passed, package/release verification passed. Erlang
+runtime unavailable locally. Approximate cumulative implementation/test
+additions since sprint base `40f8e51`: 500 lines; the 10,000-line target remains
+outstanding. No dependency installations, live-state mutations or deployments.

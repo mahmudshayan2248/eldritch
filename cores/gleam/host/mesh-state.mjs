@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { randomBytes, randomUUID, createHash, timingSafeEqual } from "node:crypto";
 import { dataDirectory, readJsonFile, writeAtomicJSON, withExclusive, readIdentity } from "./store.mjs";
 import { validateWork, verifyResult, workFingerprint } from "./mesh-work.mjs";
-import { assertRunning } from "./resilience-state.mjs";
+import { assertRunning, interlockStatus } from "./resilience-state.mjs";
 import { validatePersistedJob } from "./mesh-integrity.mjs";
 
 const MAX_WORKERS = 16;
@@ -83,6 +83,21 @@ function load(dir) {
     throw new Error("Mesh ledger schema, size, or uniqueness failure");
   }
   checkAudit(data.audit);
+  const archives = data.auditArchives ?? [];
+  if (!Array.isArray(archives) || archives.length > 16) throw Error("Invalid mesh audit archives");
+  let previousArchive = "0".repeat(64);
+  for (const [index, archive] of archives.entries()) {
+    const { hash, ...body } = archive;
+    if (body.number !== index + 1 || body.previous !== previousArchive ||
+        hash !== digest(JSON.stringify(body))) throw Error("Mesh archive integrity mismatch");
+    checkAudit(body.entries);
+    previousArchive = hash;
+  }
+  if (data.audit[0]?.action === "audit-archive" &&
+      (data.audit[0].details?.hash !== archives.at(-1)?.hash ||
+       data.audit[0].details?.archive !== archives.length)) {
+    throw Error("Mesh active audit archive anchor mismatch");
+  }
   for (const w of data.workers) {
     if (!WORKER_ID.test(w.id || "") ||
         !/^[0-9a-f]{64}$/.test(w.tokenHash || "") ||
@@ -479,6 +494,27 @@ export function auditEntries(dir = dataDirectory(), count = 50) {
     throw new Error("Invalid mesh audit limit");
   }
   return load(dir).audit.slice(-count);
+}
+
+// Retain the complete old audit inside the SAME atomic document. This avoids
+// a multi-file crash window and keeps existing backup/restore coverage.
+export function archiveMeshAudit(dir = dataDirectory(), acknowledgement, now = Date.now()) {
+  timestamp(now);
+  if (acknowledgement !== "ARCHIVE_MESH_AUDIT") throw Error("Explicit ARCHIVE_MESH_AUDIT required");
+  return mutate(dir, state => {
+    if (interlockStatus(dir).workAllowed) throw Error("Pause ELDRITCH before archiving mesh audit");
+    if (state.jobs.some(job => job.state === "leased")) throw Error("Active leases prevent archival");
+    const archives = state.auditArchives ?? [];
+    if (archives.length >= 16) throw Error("Mesh archive capacity reached; verified offline recovery required");
+    if (!state.audit.length) return { archived: 0, archives: archives.length };
+    const body = { number: archives.length + 1, at: now,
+      previous: archives.at(-1)?.hash ?? "0".repeat(64), entries: state.audit };
+    const archive = { ...body, hash: digest(JSON.stringify(body)) };
+    state.auditArchives = [...archives, archive];
+    state.audit = [];
+    audit(state, "audit-archive", now, { archive: archive.number, hash: archive.hash });
+    return { archived: body.entries.length, archives: state.auditArchives.length, hash: archive.hash };
+  });
 }
 
 

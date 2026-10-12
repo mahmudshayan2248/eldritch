@@ -269,6 +269,30 @@ storage and consider signed manifests for later versions.
 
 ## Recovery and limitations
 
+After a successful mesh mutation, identity records `meshRequired: true`.
+A missing ledger then fails closed; restore the identity and ledger together
+from a verified snapshot. Existing unbound identities bind on their next
+successful mutation. Corrupt ledgers are never silently replaced.
+
+For mesh audit capacity recovery, pause first, then run:
+
+```bash
+node host/cli.mjs mesh archive-audit ARCHIVE_MESH_AUDIT
+```
+
+The operation retains the old audit inside `mesh-state.json`, hash chains the
+archives and links the new active audit to the latest archive. Jobs, worker
+credentials, results and idempotency keys remain present. Existing snapshot
+and restore procedures include the complete document. At most 16 archives
+are retained; further archival fails closed. This does not archive the
+separate resilience audit or free job capacity. Local hashes detect corruption
+but cannot authenticate against someone able to rewrite all state and hashes.
+
+Workers retry ambiguous completion transport failure once after 100ms with
+the same receipt/result. A committed completion returns `duplicate: true`.
+HTTP denials and invalid acknowledgements are not retried. A worker process
+crash still loses its in-memory receipt; durable worker outbox is outstanding.
+
 - Job lease: 60 seconds; max attempts: 3; exponential retry delay
   2, 4, then 8 seconds (up to a configured ceiling).
 - Jobs are **at least once**, not exactly once. Fencing and coordinator
