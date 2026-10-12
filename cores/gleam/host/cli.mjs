@@ -12,6 +12,7 @@ import { exportFile, importFile } from "./replication.mjs";
 import * as behavior from "./behavior-runtime.mjs";
 import * as laboratory from "./evolution-control.mjs";
 import * as mesh from "./mesh-state.mjs";
+import { verifySnapshot } from "./backup-integrity.mjs";
 import { readFileSync } from "node:fs";
 
 async function operationalCycle(directory = dataDirectory()) {
@@ -353,6 +354,10 @@ export async function main(argv = process.argv.slice(2)) {
       throw new Error("Unknown sync action");
     }
     case "backup": {
+      if (argv[1] === "verify") {
+        if (!argv[2]) throw new Error("Usage: backup verify SNAPSHOT_DIRECTORY");
+        return output(verifySnapshot(argv[2]));
+      }
       if (!argv[1]) throw new Error("Backup destination is required");
       return output(backup(argv[1]));
     }
