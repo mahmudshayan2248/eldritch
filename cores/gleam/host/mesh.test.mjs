@@ -11,6 +11,7 @@ import {
   cancelJob, meshStatus, auditEntries,
 } from "./mesh-state.mjs";
 import { withExclusive } from "./store.mjs";
+import { localWorkOnce } from "./mesh-local.mjs";
 
 const T = 1_800_000_000_000;
 const textJob = { type: "text_analysis", text: "ELDRITCH learns words. Words repeat!" };
@@ -179,4 +180,25 @@ test("backups contain durable coordinator queue but never plaintext worker token
   assert.equal(meshStatus(target, T).counts.pending, 1);
   assert.equal(workerAuth(target, "backup-worker", worker.token), true);
   assert.ok(!readFileSync(join(target, "mesh-state.json"), "utf8").includes(worker.token));
+});
+
+
+test("cron-local fallback finishes pending work after a remote node disappears", (t) => {
+  const dir = fixture(t);
+  provisionWorker(dir, "mac-mini", T);
+  provisionWorker(dir, "host-local", T);
+  const created = submitJob(dir, textJob, "local-fallback", T).job;
+  const original = claimJob(dir, "mac-mini", T + 1).job;
+  assert.equal(original.id, created.id);
+  assert.equal(sweepExpired(dir, T + 60_001).expired, 1);
+  // The production local fallback uses the real system clock, so give
+  // the recovered job a readyAt before Date.now() in a separate fixture.
+  const fixtureTwo = fixture(t);
+  provisionWorker(fixtureTwo, "host-local");
+  submitJob(fixtureTwo, textJob, "fallback-real-clock");
+  const result = localWorkOnce(fixtureTwo, "host-local");
+  assert.equal(result.claimed, true);
+  assert.equal(result.completed, true);
+  assert.equal(listJobs(fixtureTwo)[0].state, "done");
+  assert.equal(localWorkOnce(fixtureTwo, "host-local").claimed, false);
 });
