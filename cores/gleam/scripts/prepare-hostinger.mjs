@@ -5,6 +5,7 @@ import {
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createReleaseManifest, verifyRelease } from "../host/release-manifest.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const build = join(root, "build", "dev", "javascript");
@@ -25,13 +26,19 @@ writeFileSync(join(output, ".env.example"), [
   "ELDRITCH_NATIVE_HOST=127.0.0.1",
   "ELDRITCH_NATIVE_TOKEN=",
   "ELDRITCH_NATIVE_POLL_MS=5000",
+  "ELDRITCH_RELEASE_ROOT=/absolute/path/to/deployed/eldritch-node-app",
   "ELDRITCH_HOSTING_PERSISTENCE_VERIFIED=0",
   "ELDRITCH_HOSTING_TLS_VERIFIED=0",
   "ELDRITCH_HOSTING_SINGLE_WRITER_VERIFIED=0",
   "ELDRITCH_HOSTING_CRON_VERIFIED=0",
   "",
 ].join("\n"), { mode: 0o600 });
+const report = createReleaseManifest(output, {
+  sourceCommit: process.env.GITHUB_SHA || "unrecorded",
+});
+verifyRelease(output);
 console.log("Deployment candidate created at:", output);
+console.log("Verified release content hash:", report.contentHash);
 console.log("Contains compiled Gleam JavaScript, host adapter, and package.json.");
 console.log("SECURITY: external binding is disabled and the admin token is empty in the example.");
 console.log("Run node host/cli.mjs ops preflight and verify all hosting constraints before web-mode opt-in.");
