@@ -1,5 +1,35 @@
 # ELDRITCH
 
+## Phase 6 — Code-First Intelligence (optional)
+
+**Implemented on `feature/phase6-intelligence` as an opt-in prototype,
+not deployed.** ELDRITCH now measures a deterministic classifier's
+capability gaps, routes only uncertain classifications through a typed
+Gleam policy, and supports an optional, loopback-only local Ollama model.
+
+The AI adapter is **disabled by default**. Models cannot execute code,
+control permissions, modify repositories, or approve production changes.
+Every model must demonstrate a measurable improvement over rules on a
+separate holdout before an operator can explicitly enable it.
+
+~~~bash
+cd cores/gleam
+gleam build --target javascript
+node --test host/*.test.mjs
+node host/cli.mjs ai status
+node host/cli.mjs ai gap
+node host/cli.mjs ai classify "Laboratory enzymes and molecules"
+~~~
+
+These commands use **no model or GPU** unless the operator separately
+configures, benchmarks and enables a local model. Existing perception,
+behavior, evolution and worker-mesh operations remain code-only.
+
+[Phase 6 architecture, model opt-in and benchmark guide](docs/PHASE6_INTELLIGENCE.md)
+
+---
+
+
 ## Phase 5 — Distributed Nervous System (candidate)
 
 **New branch:** `feature/phase5-distribution` inherits all Phases 1–4.
