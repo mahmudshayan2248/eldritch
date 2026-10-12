@@ -98,7 +98,8 @@ function recordFile(base, hash) {
   return join(directoryFor(base), hash + ".json");
 }
 
-export function listRecords(base, limit = 200) {
+export function listRecords(base, limit = 200, afterHash = "") {
+  if (afterHash && !HEX.test(afterHash)) throw new Error("Invalid memory cursor");
   const directory = directoryFor(base);
   mkdirSync(directory, { recursive: true, mode: 0o700 });
   const names = readdirSync(directory).filter((name) => HEX.test(name.slice(0, -5)) &&
@@ -106,7 +107,8 @@ export function listRecords(base, limit = 200) {
   if (names.length > MAX_RECORDS) {
     throw new Error("Memory capacity limit reached; archival is required");
   }
-  return names.sort().slice(0, Math.max(0, Math.min(limit, MAX_RECORDS)))
+  return names.sort().filter((name) => !afterHash || name.slice(0, 64) > afterHash)
+    .slice(0, Math.max(0, Math.min(limit, MAX_RECORDS)))
     .map((name) => validateRecord(JSON.parse(readFileSync(join(directory, name), "utf8"))));
 }
 
