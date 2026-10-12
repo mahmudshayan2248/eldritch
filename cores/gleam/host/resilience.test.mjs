@@ -184,16 +184,16 @@ test("doctor and operator-attested Hostinger preflight fail closed by default", 
     ELDRITCH_HOSTING_SINGLE_WRITER_VERIFIED: "1",
     ELDRITCH_HOSTING_CRON_VERIFIED: "1",
   };
-  const attested = hostingPreflight(dir, env);
+  const attested = hostingPreflight(dir, env, { runningReleaseRoot: release });
   assert.equal(attested.passed, true);
   assert.equal(attested.actualRemoteDeploymentVerified, false);
   assert.ok(!JSON.stringify(attested).includes(env.ELDRITCH_NATIVE_TOKEN));
   assert.equal(hostingPreflight(dir, {
     ...env, ELDRITCH_NATIVE_DATA: "/var/www/public_html/eldritch",
-  }).passed, false);
+  }, { runningReleaseRoot: release }).passed, false);
   assert.equal(hostingPreflight(dir, {
     ...env, ELDRITCH_HOSTING_TLS_VERIFIED: "0",
-  }).passed, false);
+  }, { runningReleaseRoot: release }).passed, false);
 });
 
 test("bounded privacy-preserving cycle metrics survive restarts and verified backups", t => {
