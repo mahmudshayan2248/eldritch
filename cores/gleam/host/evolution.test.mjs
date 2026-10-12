@@ -11,7 +11,8 @@ import {
 } from "./evolution-lab.mjs";
 import {
   activeConfig, labStatus, listExperiments, experimentDetail,
-  runExperiment, verifyExperiment, stageExperiment, shadowExperiment, approveExperiment,
+  runExperiment, verifyExperiment, stageExperiment, shadowExperiment,
+  cancelExperiment, approveExperiment,
   promoteExperiment, rollbackConfig, auditTrail,
 } from "./evolution-control.mjs";
 import { birth, backup, status } from "./runtime.mjs";
@@ -19,6 +20,7 @@ import {
   registerSource, setSourceEnabled, listSources,
 } from "./perception.mjs";
 import { cycle } from "./cycle.mjs";
+import { installRules } from "./behavior-runtime.mjs";
 
 function fixture(t) {
   const dir = mkdtempSync(join(tmpdir(), "eldritch-lab-"));
@@ -178,4 +180,61 @@ test("backup captures the complete evolution control state", (t) => {
   assert.ok(existsSync(join(dest, "evolution-control.json")));
   assert.equal(labStatus(dest).experimentCount, 1);
   assert.equal(status(dest).identity, status(dir).identity);
+});
+
+
+test("workload changes invalidate approval until a new shadow forecast", (t) => {
+  const dir = fixture(t);
+  const exp = runExperiment(dir, 13, 16);
+  stageExperiment(dir, exp.id);
+  shadowExperiment(dir, exp.id);
+  installRules(dir, [{
+    id: "review", on: "discovery", action: "review",
+    priority: 50, cost: 2, dependsOn: [], approval: true,
+  }]);
+  assert.throws(() => approveExperiment(dir, exp.id, "I_APPROVE_PROMOTION"),
+    /workload changed/i);
+  shadowExperiment(dir, exp.id);
+  approveExperiment(dir, exp.id, "I_APPROVE_PROMOTION");
+  installRules(dir, []);
+  assert.throws(() => promoteExperiment(dir, exp.id, "PROMOTE_NOW"),
+    /workload changed/i);
+  const repeated = shadowExperiment(dir, exp.id);
+  assert.equal(repeated.activeUnchanged, true);
+  assert.equal(experimentDetail(dir, exp.id).approvedAt, null);
+  assert.throws(() => promoteExperiment(dir, exp.id, "PROMOTE_NOW"), /approved/i);
+  approveExperiment(dir, exp.id, "I_APPROVE_PROMOTION");
+  assert.equal(promoteExperiment(dir, exp.id, "PROMOTE_NOW").active.revision, 1);
+});
+
+test("cancellation disarms staging and never changes the active config", (t) => {
+  const dir = fixture(t);
+  const initial = activeConfig(dir);
+  const exp = runExperiment(dir, 13, 16);
+  stageExperiment(dir, exp.id);
+  shadowExperiment(dir, exp.id);
+  assert.equal(cancelExperiment(dir, exp.id).state, "cancelled");
+  assert.deepEqual(activeConfig(dir), initial);
+  assert.equal(labStatus(dir).staged, 0);
+  assert.throws(() => approveExperiment(dir, exp.id, "I_APPROVE_PROMOTION"),
+    /shadow/i);
+  assert.throws(() => cancelExperiment(dir, exp.id), /not cancellable/i);
+});
+
+test("the promoted observation floor is applied during actual due-source reservation", async (t) => {
+  const dir = fixture(t);
+  const exp = runExperiment(dir, 13, 16);
+  stageExperiment(dir, exp.id);
+  shadowExperiment(dir, exp.id);
+  approveExperiment(dir, exp.id, "I_APPROVE_PROMOTION");
+  const promoted = promoteExperiment(dir, exp.id, "PROMOTE_NOW").active;
+  const src = registerSource(
+    dir, "Test", "https://example.org/science.json", "jsonfeed", 300_000);
+  setSourceEnabled(dir, src.id, true);
+  const now = Date.now() + 1000;
+  const result = await cycle({ directory: dir, now,
+    fetcher: async () => ({ modified: false }) });
+  assert.equal(result.observationIntervalFloorMs, promoted.genome.observationMs);
+  assert.equal(listSources(dir)[0].nextDueMs,
+    now + Math.max(300_000, promoted.genome.observationMs));
 });
