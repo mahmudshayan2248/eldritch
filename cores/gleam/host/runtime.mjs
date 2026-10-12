@@ -1,0 +1,159 @@
+// Thin host runtime for compiled Gleam. No AI and no dynamic code execution.
+import { mkdirSync, readFileSync, writeFileSync, copyFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { randomUUID } from "node:crypto";
+import * as organism from "../build/dev/javascript/eldritch_native/eldritch_native.mjs";
+import * as clock from "../build/dev/javascript/eldritch_native/eldritch_native/clock.mjs";
+import * as evolution from "../build/dev/javascript/eldritch_native/eldritch_native/evolution.mjs";
+import {
+  dataDirectory, initialize, readIdentity, readJournal,
+  appendJournal, readRhythms, writeRhythms, withExclusive,
+} from "./store.mjs";
+
+const VALID_SIGNALS = new Set(["heartbeat", "discovery", "alarm", "recover", "shutdown"]);
+const MAX_MAGNITUDE = 100;
+
+function ensure(directory) {
+  mkdirSync(directory, { recursive: true, mode: 0o700 });
+  return withExclusive(directory, () => initialize(directory));
+}
+
+export function birth(directory = dataDirectory()) {
+  return ensure(directory);
+}
+
+export function replay(directory = dataDirectory()) {
+  ensure(directory);
+  const id = readIdentity(directory).id;
+  const events = readJournal(directory);
+  let state = organism.birth(id);
+  for (const event of events) {
+    state = organism.apply_event(state, event.kind, event.magnitude);
+  }
+  return { id, state, events };
+}
+
+function appendSignal(directory, events, kind, magnitude, at, key = null) {
+  if (!VALID_SIGNALS.has(kind)) throw new Error("Unsupported ELDRITCH signal");
+  if (!Number.isSafeInteger(magnitude) || magnitude < 0 || magnitude > MAX_MAGNITUDE) {
+    throw new Error("Signal magnitude must be an integer from 0 to 100");
+  }
+  if (key && events.some((event) => event.key === key)) {
+    return { duplicate: true, event: events.find((event) => event.key === key) };
+  }
+  const event = {
+    seq: events.length + 1, id: randomUUID(), at, kind, magnitude, key,
+  };
+  appendJournal(directory, event);
+  return { duplicate: false, event };
+}
+
+export function recordSignal(kind, magnitude = 1, options = {}) {
+  const directory = options.directory || dataDirectory();
+  ensure(directory);
+  return withExclusive(directory, () => {
+    // The host applies the typed Gleam permission policy before persistence.
+    const policyName = kind === "discovery" ? "observe" : "heartbeat";
+    if (!organism.permit_command(policyName, false) || !VALID_SIGNALS.has(kind)) {
+      throw new Error("Event blocked by the Gleam ward");
+    }
+    const events = readJournal(directory);
+    const result = appendSignal(
+      directory, events, kind, magnitude, Date.now(), options.key || null,
+    );
+    return { ...result, status: project(directory) };
+  });
+}
+
+function project(directory) {
+  const id = readIdentity(directory).id;
+  const events = readJournal(directory);
+  let state = organism.birth(id);
+  for (const event of events) {
+    state = organism.apply_event(state, event.kind, event.magnitude);
+  }
+  return {
+    identity: id,
+    line: organism.status_line(state),
+    quarantine: organism.is_quarantined(state),
+    eventCount: events.length,
+    latestSequence: events.length,
+    nextHeartbeat: readRhythms(directory).heartbeat.nextDueMs,
+  };
+}
+
+export function status(directory = dataDirectory()) {
+  ensure(directory);
+  return project(directory);
+}
+
+export function events(directory = dataDirectory(), limit = 50) {
+  ensure(directory);
+  return readJournal(directory).slice(-Math.min(200, Math.max(1, limit)));
+}
+
+export function tick(directory = dataDirectory(), now = Date.now()) {
+  ensure(directory);
+  return withExclusive(directory, () => {
+    const rhythms = readRhythms(directory);
+    const heartbeat = rhythms.heartbeat;
+    const current = clock.create("heartbeat", heartbeat.nextDueMs, heartbeat.everyMs);
+    const scheduled = heartbeat.enabled && clock.due(current, now);
+    let emitted = null;
+    if (scheduled) {
+      const events = readJournal(directory);
+      const id = "rhythm:heartbeat:" + heartbeat.nextDueMs;
+      const localState = replayState(directory, events);
+      if (!organism.is_quarantined(localState)) {
+        emitted = appendSignal(directory, events, "heartbeat", 1, now, id);
+      }
+      const next = clock.advance(current, now);
+      writeRhythms(directory, {
+        ...rhythms,
+        heartbeat: { ...heartbeat, nextDueMs: next.next_due_ms },
+      });
+    }
+    return { due: scheduled, emitted, status: project(directory) };
+  });
+}
+
+function replayState(directory, events) {
+  let state = organism.birth(readIdentity(directory).id);
+  for (const event of events) {
+    state = organism.apply_event(state, event.kind, event.magnitude);
+  }
+  return state;
+}
+
+export function evolve(seed = 13) {
+  if (!Number.isSafeInteger(seed) || seed < 0 || seed > 1_000_000_000) {
+    throw new Error("Simulation seed is out of bounds");
+  }
+  const initial = evolution.seed();
+  const candidate = evolution.mutate(initial, seed);
+  return {
+    initial: {
+      observationMs: initial.observation_ms,
+      anomalyThreshold: initial.anomaly_threshold,
+      attentionBudget: initial.attention_budget,
+    },
+    candidate: {
+      observationMs: candidate.observation_ms,
+      anomalyThreshold: candidate.anomaly_threshold,
+      attentionBudget: candidate.attention_budget,
+    },
+    score: evolution.fitness(candidate, 7, 3),
+  };
+}
+
+export function backup(destination, directory = dataDirectory()) {
+  ensure(directory);
+  const target = resolve(destination);
+  return withExclusive(directory, () => {
+    mkdirSync(target, { recursive: true, mode: 0o700 });
+    for (const file of ["identity.json", "chronicle.jsonl", "rhythms.json"]) {
+      copyFileSync(join(directory, file), join(target, file));
+    }
+    return { destination: target, files: 3 };
+  });
+}
