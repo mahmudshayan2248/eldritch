@@ -10,7 +10,7 @@ import {
   findRecords, listRecords, memoryStats, normalizeObservation, storeRecord,
 } from "./memory.mjs";
 import { createBundle, importBundle, exportFile, importFile } from "./replication.mjs";
-import { withExclusive } from "./store.mjs";
+import { withExclusive, readIdentity } from "./store.mjs";
 
 const GOOD_FEED = JSON.stringify({
   version: "https://jsonfeed.org/version/1.1",
@@ -136,7 +136,7 @@ test("signed bundles sync only verified immutable records between offline nodes"
   const normalized = normalizeObservation(
     { name: "Source", url: "https://example.org/feed.json" },
     { id: "a", title: "Astrophysics", summary: "A discovery", url: "" });
-  withExclusive(one, () => storeRecord(one, normalized, birth(one).id));
+  withExclusive(one, () => storeRecord(one, normalized, readIdentity(one).id));
   const bundle = createBundle(one);
   const accepted = importBundle(two, bundle);
   assert.equal(accepted.added, 1);
@@ -161,7 +161,7 @@ test("backup includes approved sources and observations", (t) => {
   const src = source(dir);
   const item = normalizeObservation(src, {
     id: "record", title: "Persistent science", summary: "Proof", url: "" });
-  withExclusive(dir, () => storeRecord(dir, item, birth(dir).id));
+  withExclusive(dir, () => storeRecord(dir, item, readIdentity(dir).id));
   backup(dest, dir);
   assert.equal(memoryStats(dest).observations, 1);
   assert.equal(listSources(dest).length, 1);
