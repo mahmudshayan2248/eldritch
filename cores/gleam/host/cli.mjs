@@ -12,6 +12,7 @@ import { exportFile, importFile } from "./replication.mjs";
 import * as behavior from "./behavior-runtime.mjs";
 import * as laboratory from "./evolution-control.mjs";
 import * as mesh from "./mesh-state.mjs";
+import * as intelligence from "./intelligence-control.mjs";
 import { localWorkOnce } from "./mesh-local.mjs";
 import { verifySnapshot } from "./backup-integrity.mjs";
 import { readFileSync } from "node:fs";
@@ -154,6 +155,9 @@ export function serve() {
       if (request.method === "GET" && url.pathname === "/api/v1/lab/status") {
         return respond(response, 200, { data: laboratory.labStatus() });
       }
+      if (request.method === "GET" && url.pathname === "/api/v1/intelligence/status") {
+        return respond(response, 200, { data: intelligence.intelligenceStatus() });
+      }
       if (request.method === "GET" && url.pathname === "/api/v1/mesh/status") {
         return respond(response, 200, { data: mesh.meshStatus() });
       }
@@ -251,6 +255,35 @@ export async function main(argv = process.argv.slice(2)) {
         laboratory.rollbackConfig(dir, argv[2]));
       if (action === "audit") return output(laboratory.auditTrail(dir));
       throw Error("Usage: lab status|list|inspect|verify|run|stage|shadow|cancel|approve|promote|rollback|audit");
+    }
+    case "ai":
+    case "intelligence": {
+      const directory = dataDirectory();
+      birth(directory);
+      const action = argv[1] || "status";
+      if (action === "status") return output(intelligence.intelligenceStatus(directory));
+      if (action === "gap") return output(intelligence.capabilityGap());
+      if (action === "audit") return output(intelligence.intelligenceAudit(directory));
+      if (action === "configure") {
+        if (!argv[2]) throw Error("Usage: ai configure OLLAMA_MODEL [LOCAL_PORT]");
+        return output(intelligence.configureLocalModel(
+          directory, argv[2], argv[3] === undefined ? 11434 : Number(argv[3])));
+      }
+      if (action === "benchmark") {
+        if (argv[2] !== "I_APPROVE_BENCHMARK") {
+          throw Error("Explicit local benchmark permission required: I_APPROVE_BENCHMARK");
+        }
+        return output(await intelligence.benchmarkLocal(directory));
+      }
+      if (action === "enable") return output(
+        intelligence.enableLocalModel(directory, argv[2]));
+      if (action === "disable") return output(
+        intelligence.disableLocalModel(directory));
+      if (action === "classify") {
+        if (!argv[2]) throw Error("Usage: ai classify QUOTED_TEXT");
+        return output(await intelligence.classifyIntelligence(argv[2], { directory }));
+      }
+      throw Error("Usage: ai status|gap|audit|configure|benchmark|enable|disable|classify");
     }
     case "mesh": {
       const directory = dataDirectory();
