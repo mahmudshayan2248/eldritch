@@ -9,6 +9,8 @@ import { listSources, registerSource, setSourceEnabled } from "./perception.mjs"
 import { dataDirectory } from "./store.mjs";
 import { listRecords, findRecords, memoryStats } from "./memory.mjs";
 import { exportFile, importFile } from "./replication.mjs";
+import * as behavior from "./behavior-runtime.mjs";
+import { readFileSync } from "node:fs";
 
 function output(value) {
   console.log(JSON.stringify(value, null, 2));
@@ -130,7 +132,20 @@ export async function main(argv = process.argv.slice(2)) {
     case "status": return output(status());
     case "events": return output(events(undefined, Number(argv[1] || 30)));
     case "tick": return output(tick());
-    case "cycle": return output(await cycle());
+    case "cycle": { const observed = await cycle(); const queued = behavior.schedule(dataDirectory()); const executed = behavior.execute(dataDirectory()); return output({observed,queued,executed}); }
+    case "behavior": {
+      const dir=dataDirectory(); birth(dir);
+      if(argv[1]==="rules") return output(behavior.rules(dir));
+      if(argv[1]==="tasks") return output(behavior.tasks(dir));
+      if(argv[1]==="plan") return output(behavior.schedule(dir));
+      if(argv[1]==="execute") return output(behavior.execute(dir,Number(argv[2]||20)));
+      if(argv[1]==="approve") return output(behavior.approve(dir,argv[2]));
+      if(argv[1]==="install") {
+        if(!argv[2]) throw Error("Usage: behavior install PATH_TO_RULES_JSON");
+        return output(behavior.installRules(dir,JSON.parse(readFileSync(argv[2],"utf8"))));
+      }
+      throw Error("Usage: behavior rules|tasks|plan|execute|approve|install");
+    }
     case "run": {
       const interval = Number(process.env.ELDRITCH_NATIVE_POLL_MS || 5000);
       if (!Number.isSafeInteger(interval) || interval < 1000 || interval > 60000) {
