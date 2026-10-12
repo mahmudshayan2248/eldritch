@@ -1,0 +1,14 @@
+name = "eldritch_native"
+version = "0.1.0"
+gleam = ">= 1.15.0"
+target = "javascript"
+description = "ELDRITCH's typed, runtime-portable digital organism core"
+
+[javascript]
+runtime = "node"
+
+[dependencies]
+gleam_stdlib = ">= 0.68.0 and < 2.0.0"
+
+[dev_dependencies]
+gleeunit = ">= 1.0.0 and < 2.0.0"
