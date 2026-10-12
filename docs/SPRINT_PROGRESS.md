@@ -137,3 +137,10 @@ and frees active audit slots while preserving the reserved emergency slot.
 CLI: `ops archive-audit ARCHIVE_RESILIENCE_AUDIT`, `ops archives`.
 Regression covers explicit acknowledgement, backup recovery, manual resume,
 multiple archives and fail-closed corruption. No live state migrated.
+Milestone 11 commit: `85331e4`; resilience suite 10 passed.
+Milestone 12: explicit `delivery run [LIMIT]` captures journal events into an
+identity-bound persistent outbox and acknowledges idempotent mesh submissions.
+Replay after submit/ack interruption does not duplicate jobs. Backup includes
+the outbox; emergency blocks capture and acknowledgement. Focused test passed.
+This initial consumer delivers bounded event metadata to text-analysis jobs;
+capacity is 256 retained deliveries, with no automatic deletion or archival.
