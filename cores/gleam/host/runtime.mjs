@@ -1,7 +1,8 @@
 // Thin host runtime for compiled Gleam. No AI and no dynamic code execution.
-import { mkdirSync, readFileSync, writeFileSync, copyFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { mkdirSync, copyFileSync, cpSync, existsSync } from "node:fs";
+import { join, resolve, sep } from "node:path";
 import { randomUUID } from "node:crypto";
+import { memoryStats } from "./memory.mjs";
 import * as organism from "../build/dev/javascript/eldritch_native/eldritch_native.mjs";
 import * as clock from "../build/dev/javascript/eldritch_native/eldritch_native/clock.mjs";
 import * as evolution from "../build/dev/javascript/eldritch_native/eldritch_native/evolution.mjs";
@@ -84,7 +85,7 @@ function project(directory) {
 
 export function status(directory = dataDirectory()) {
   ensure(directory);
-  return project(directory);
+  return { ...project(directory), memory: memoryStats(directory) };
 }
 
 export function events(directory = dataDirectory(), limit = 50) {
@@ -101,10 +102,16 @@ export function tick(directory = dataDirectory(), now = Date.now()) {
     const scheduled = heartbeat.enabled && clock.due(current, now);
     let emitted = null;
     if (scheduled) {
-      const events = readJournal(directory);
+      let events = readJournal(directory);
       const id = "rhythm:heartbeat:" + heartbeat.nextDueMs;
       const localState = replayState(directory, events);
       if (!organism.is_quarantined(localState)) {
+        // Energy is symbolic: replenish only when needed, using replayable events.
+        if (localState.energy <= 10) {
+          appendSignal(directory, events, "recover", 30, now,
+                       "rhythm:recover:" + heartbeat.nextDueMs);
+          events = readJournal(directory);
+        }
         emitted = appendSignal(directory, events, "heartbeat", 1, now, id);
       }
       const next = clock.advance(current, now);
@@ -149,11 +156,25 @@ export function evolve(seed = 13) {
 export function backup(destination, directory = dataDirectory()) {
   ensure(directory);
   const target = resolve(destination);
+  const source = resolve(directory);
+  if (target === source || target.startsWith(source + sep)) {
+    throw new Error("Backup must be outside the live data directory");
+  }
   return withExclusive(directory, () => {
     mkdirSync(target, { recursive: true, mode: 0o700 });
-    for (const file of ["identity.json", "chronicle.jsonl", "rhythms.json"]) {
-      copyFileSync(join(directory, file), join(target, file));
+    let files = 0;
+    for (const file of ["identity.json", "chronicle.jsonl",
+                        "rhythms.json", "approved-sources.json"]) {
+      if (existsSync(join(directory, file))) {
+        copyFileSync(join(directory, file), join(target, file));
+        files++;
+      }
     }
-    return { destination: target, files: 3 };
+    if (existsSync(join(directory, "memory"))) {
+      cpSync(join(directory, "memory"), join(target, "memory"), {
+        recursive: true, force: false, errorOnExist: true,
+      });
+    }
+    return { destination: target, files, memoryIncluded: existsSync(join(directory, "memory")) };
   });
 }
