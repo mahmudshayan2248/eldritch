@@ -1,5 +1,36 @@
 # ELDRITCH
 
+## For VS Code + Codex contributors
+
+**Active Codex branch:** `codex/phase10-integration`, based on all
+nine prior feature phases. The repository remains private; `main` is
+still separate and must not be overwritten.
+
+**Read first:** [Codex repository instructions](AGENTS.md) and the
+[complete architecture, history and engineering handoff](docs/CODEX_HANDOFF.md).
+The handoff details the project vision, individual phase implementations,
+languages, real deployment blockers, safety invariants and a concrete
+next engineering backlog.
+
+~~~bash
+git clone --branch codex/phase10-integration \
+  https://github.com/mahmudshayan2248/eldritch.git ELDRITCH
+cd ELDRITCH
+open -a "Visual Studio Code" .
+~~~
+
+After opening the whole repository in VS Code, select the official
+Codex extension and ask it to read `AGENTS.md` and
+`docs/CODEX_HANDOFF.md`, run safe offline checks, and implement the
+first highest-impact verified integration improvement.
+
+**No live Hostinger deployment or physical Windows Mac mini test has
+been performed.** Codex should not invent deployment evidence, alter
+private persistent data, or merge into `main` without approval.
+
+---
+
+
 ## Phase 9 — Remote Canary and Deployment Evidence (not deployed)
 
 New branch `feature/phase9-canary` extends Phases 1–8 with a
