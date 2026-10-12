@@ -11,6 +11,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { birth, status } from "../host/runtime.mjs";
 import { provisionWorker, submitJob, listJobs, sweepExpired } from "../host/mesh-state.mjs";
+import { executeWork } from "../host/mesh-work.mjs";
 
 const project = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const MAX_OUTPUT = 16 * 1024;
@@ -141,11 +142,24 @@ async function runWorker(dir, url, workerId, token, expectFailure = false) {
       child.kill("SIGKILL");
       reject(new Error("worker exceeded execution deadline"));
     }, TIMEOUT_MS);
-    child.stdout.on("data", chunk => { stdout += chunk.toString(); });
-    child.stderr.on("data", chunk => { stderr += chunk.toString(); });
+    const append = (chunk, errorOutput) => {
+      if (errorOutput) stderr += chunk.toString();
+      else stdout += chunk.toString();
+      if (stdout.length + stderr.length > MAX_OUTPUT) child.kill("SIGKILL");
+    };
+    child.stdout.on("data", chunk => append(chunk, false));
+    child.stderr.on("data", chunk => append(chunk, true));
     child.once("error", reject);
     child.once("close", code => {
       clearTimeout(timer);
+      if (stdout.length + stderr.length > MAX_OUTPUT) {
+        reject(new Error("worker exceeded output budget"));
+        return;
+      }
+      if (expectFailure && code !== 2) {
+        reject(new Error("injected failure did not produce the expected worker error exit"));
+        return;
+      }
       if (!expectFailure && code !== 0) {
         reject(new Error("worker failed: " + stderr.slice(0, 180)));
         return;
@@ -194,9 +208,13 @@ export async function runNetworkFailureDrill() {
     // 1-2: commit the claim, then lose the first response. The next worker
     // process must recover the same live lease and complete exactly once.
     const lostClaim = await runWorker(data, proxy.url, "worker-a", workerA.token, true);
+    const originalReceipt = control.receipts.get("worker-a");
     const recovered = await runWorker(data, proxy.url, "worker-a", workerA.token);
+    const recoveredReceipt = control.receipts.get("worker-a");
     const firstState = listJobs(data).find(job => job.id === first.job.id);
     if (firstState.state !== "done" || firstState.attempts !== 1 ||
+        originalReceipt?.leaseId !== recoveredReceipt?.leaseId ||
+        originalReceipt?.fence !== recoveredReceipt?.fence ||
         !lostClaim.stderr || !recovered.stdout.includes("completed: true")) {
       throw Error("lost-claim recovery did not preserve the original lease");
     }
@@ -213,10 +231,13 @@ export async function runNetworkFailureDrill() {
     const otherWorker = await runWorker(data, proxy.url, "worker-b", workerB.token);
     const stale = await rawComplete(
       coordinator.url, "worker-a", workerA.token, oldReceipt,
-      { type: "numeric_profile", mean: 4.666667, variance: 6.222222 },
+      executeWork(oldReceipt.spec),
     );
+    const staleBody = await stale.json();
     const secondState = listJobs(data).find(job => job.id === second.job.id);
     if (stale.status !== 400 || secondState.state !== "done" ||
+        !/Stale, expired, or unauthorized lease receipt/.test(staleBody.error) ||
+        secondState.attempts !== 2 ||
         !otherWorker.stdout.includes("completed: true")) {
       throw Error("expired lease was not reassigned or stale completion was accepted: " +
         JSON.stringify({ stale: stale.status, state: secondState.state,
@@ -236,13 +257,20 @@ export async function runNetworkFailureDrill() {
       }, body: "{}",
     });
     if (!claimed.ok) throw Error("could not create interrupted lease");
+    const interruptedReceipt = (await claimed.json()).data.job;
+    const previousPid = coordinator.pid;
     await stopCoordinator(coordinator);
     coordinator = await startCoordinator(data, adminToken);
     await new Promise(resolveClose => proxy.server.close(resolveClose));
     proxy = await startProxy(coordinator.url, control);
     await runWorker(data, proxy.url, "worker-a", workerA.token);
     const thirdState = listJobs(data).find(job => job.id === third.job.id);
-    if (thirdState.state !== "done" || status(data).identity !== identity) {
+    const restartedReceipt = control.receipts.get("worker-a");
+    if (thirdState.state !== "done" || thirdState.attempts !== 1 ||
+        coordinator.pid === previousPid ||
+        interruptedReceipt.leaseId !== restartedReceipt.leaseId ||
+        interruptedReceipt.fence !== restartedReceipt.fence ||
+        status(data).identity !== identity) {
       throw Error("coordinator restart did not recover identity and durable lease");
     }
 
@@ -261,7 +289,8 @@ export async function runNetworkFailureDrill() {
       throw Error("repeated network failures did not reach bounded dead-letter state");
     }
     const noFourthAttempt = await runWorker(data, proxy.url, "worker-b", workerB.token);
-    if (noFourthAttempt.stdout.includes(dead.job.id)) {
+    if (!noFourthAttempt.stdout.includes("claimed: false") ||
+        listJobs(data).find(job => job.id === dead.job.id).attempts !== 3) {
       throw Error("dead-letter job was offered after maximum attempts");
     }
     return {

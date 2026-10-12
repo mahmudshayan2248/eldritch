@@ -46,5 +46,13 @@ verification. Existing private organism state is outside this sprint's writes.
 Next task after protocol validation: backlog item 3, then item 4. Review the
 failure harness before adding any more infrastructure acceptance claims.
 
+Milestone 2 commit: `7d17f5d`.
+Milestone 3 strengthens the existing failure drill: expected worker failures
+must exit with code 2, output is bounded, recovered lease ID/fence are compared
+directly, stale completion uses a correct result and must fail specifically
+for its receipt, restart must preserve the receipt and use a new PID, and the
+dead-letter probe must explicitly report idle with attempts unchanged.
+Standalone strengthened failure drill passed.
+
 Real Hostinger, external HTTPS, physical Windows worker and power-loss recovery
 remain unverified. No deployment or remote infrastructure work is authorized.
