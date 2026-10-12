@@ -223,3 +223,46 @@ The physical Windows Mac mini and Hostinger are **not connected yet**.
 No live cloud deployment is implied.
 
 [Full Phase 5 operations guide](../../docs/PHASE5_DISTRIBUTION.md)
+
+
+## Phase 6 — Optional local intelligence (strictly code-first)
+
+This branch retains the typed Gleam organism, event journal, perception,
+behavior, evolutionary config and fenced worker network. It additionally
+introduces an optional intelligence adapter: the deterministic classifier
+runs first; Gleam's typed escalation policy permits local-model assistance
+only for approved low-confidence classification requests.
+
+It is **OFF by default**, does not call external AI APIs, and does not
+auto-download any model. No AI is involved in scheduled autonomous work.
+
+~~~bash
+gleam build --target javascript
+node --test host/*.test.mjs
+node host/cli.mjs ai gap
+node host/cli.mjs ai status
+node host/cli.mjs ai classify "Gleam compiler and software tools"
+~~~
+
+Only after intentionally installing a compatible Ollama model on the
+same computer can you try the opt-in benchmark:
+
+~~~bash
+node host/cli.mjs ai configure YOUR_INSTALLED_OLLAMA_MODEL
+node host/cli.mjs ai benchmark I_APPROVE_BENCHMARK
+node host/cli.mjs ai status
+node host/cli.mjs ai enable I_APPROVE_LOCAL_AI
+node host/cli.mjs ai classify "Unfamiliar topic"
+node host/cli.mjs ai disable
+~~~
+
+The benchmark must improve holdout accuracy while preserving training
+accuracy; failed evaluation revokes promotion evidence. The adapter is
+hardcoded to loopback, limits text/response/tokens/timeout, tracks a daily
+quota, trips a circuit breaker after repeated failures and reverts to
+deterministic code on an invalid response or local-model outage.
+
+This is classification-only, not an autonomous LLM agent. There is no
+remote inference HTTP route or model-powered worker job protocol.
+
+[Complete Phase 6 security and benchmark guide](../../docs/PHASE6_INTELLIGENCE.md)
