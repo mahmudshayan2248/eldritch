@@ -1,5 +1,39 @@
 # ELDRITCH
 
+## Phase 2 — Perception and synchronized memory
+
+**Implemented on this branch; deployment pending.** ELDRITCH can now monitor
+explicitly approved public JSON feeds / GitHub releases, recognize and persist
+new observations, record Gleam-classified discoveries, search its growing
+source-attributed memory, and import/export HMAC-signed memory bundles
+between authorized offline nodes.
+
+It also provides a **bounded single-cycle mode** compatible with scheduled
+jobs on shared hosting, plus a tested compiled-JavaScript deployment package.
+
+~~~bash
+cd cores/gleam
+gleam build --target javascript
+node host/cli.mjs sources add "Gleam releases" https://api.github.com/repos/gleam-lang/gleam/releases github-releases 15
+node host/cli.mjs sources list
+node host/cli.mjs sources enable YOUR_SOURCE_ID
+node host/cli.mjs cycle
+node host/cli.mjs memory stats
+node host/cli.mjs memory list
+node scripts/prepare-hostinger.mjs
+~~~
+
+**No cloud deployment or live distributed database is claimed.** Memory
+exchange is currently explicit, offline, authenticated and idempotent.
+Canonical state on Hostinger needs a verified persistent storage location
+before production activation.
+
+[Phase 2 operating and Hostinger guide](docs/PHASE2_PERCEPTION_HOSTINGER.md)
+· [Native Gleam core](cores/gleam/README.md)
+
+---
+
+
 ## Experimental native core — Gleam + Erlang/OTP
 
 **Working branch:** `feature/gleam-beam-core` · **Original Python Genesis:** preserved on `main`.
