@@ -230,3 +230,43 @@ satisfy the end-to-end real-world acceptance gate. Follow the operator
 instructions in [Phase 6](docs/PHASE6_INTELLIGENCE.md). Future phases
 should prioritize live deployment hardening and measured capability
 improvements rather than uncontrolled model expansion.
+
+
+## 13. Phase 7 Operational Resilience — 2026-10-12
+
+The experimental `feature/phase7-resilience` branch inherits Phases 1–6
+and adds a persistent operator interlock, an emergency state, explicit
+pause/resume confirmations, automatic fencing of outstanding worker
+leases, a non-writing diagnostic doctor, bounded operational counters,
+and a hosted Node startup preflight. These features are verified in
+automated local and HTTP integration tests, not actual production.
+
+**Safety invariants:**
+
+- Identity persistence also requires the safety-state document. Missing
+  or corrupt interlock data causes startup/mutating operations to fail
+  rather than clearing a previously saved stop.
+- A stop persists before active worker leases are revoked. A resume
+  invalidates any remaining old leases before opening new work.
+- No new heartbeat, source sampling, observation commit, task execution,
+  staged experiment promotion, worker claim/finish or model inference
+  is accepted while work is blocked.
+- Manual inspection, backups, source deactivation, job cancellation,
+  worker disabling, and controlled recovery remain possible.
+- Externally bound coordinator startup requires explicit operator
+  attestations of persistent private storage, TLS, single-writer
+  access, cron limits and a strong secret. These attestations are
+  not evidence of actual Hostinger verification.
+- A local `doctor` report is separate from a successful physical
+  outage test, storage persistence demonstration, or network audit.
+
+**Remaining release blockers:** do not merge to `main` or deploy to
+Hostinger until a fresh-clone local startup, a physical Mac mini worker
+test, controlled coordinator power-loss/recovery, Hostinger filesystem
+persistence/cron validation, protected secrets configuration, and a
+manual restore drill have been completed and documented. Database-backed
+coordination is still required for more than one coordinator process
+authority. No real-world capability gain from optional local AI is
+established.
+
+[Read the operator runbook](docs/PHASE7_RESILIENCE.md).
