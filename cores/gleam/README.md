@@ -347,3 +347,39 @@ verified cross-process storage challenge and manual verification of
 TLS, persistence, cron and single-writer storage.
 
 [Full Phase 8 validation runbook](../../docs/PHASE8_DEPLOYMENT.md)
+
+
+## Phase 9 — Read-only HTTPS coordinator canary
+
+Test the real coordinator's admin/worker boundaries without submitting
+work or modifying remote state. The URL must be explicit HTTPS (public
+port 443), and the expected host/organism identity must be independently
+known. The CLI never permits ordinary remote HTTP.
+
+Local simulated checks:
+
+~~~bash
+gleam build --target javascript
+node --test host/*.test.mjs
+node scripts/validate-topology.mjs
+~~~
+
+To run against your own future coordinator, configure the six
+`ELDRITCH_CANARY_*` variables documented in the operator guide,
+including a separate scoped worker token, then run:
+
+~~~bash
+node host/cli.mjs canary run
+node host/cli.mjs canary history
+~~~
+
+The second command requires an optional private
+`ELDRITCH_CANARY_EVIDENCE_DIR`. Results contain no bearer tokens or
+raw server responses, and the canary does not claim tasks, mutate
+memory, download models, or deploy code.
+
+A successful result is **read-only connectivity evidence**, not
+proof that the physical Windows worker or Hostinger cron/persistence
+has been validated. Real-world validation remains a release blocker.
+
+[Phase 9 operation and security details](../../docs/PHASE9_CANARY.md)
