@@ -4,7 +4,7 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
-import { dataDirectory, readJsonFile, writeAtomicJSON, withExclusive } from "./store.mjs";
+import { dataDirectory, readJsonFile, writeAtomicJSON, withExclusive, readIdentity } from "./store.mjs";
 
 const STATES = new Set(["running", "paused", "emergency"]);
 const ACKNOWLEDGEMENTS = Object.freeze({
@@ -63,7 +63,12 @@ function validate(doc) {
 
 export function readInterlock(directory = dataDirectory()) {
   const file = filepath(directory);
-  return existsSync(file) ? validate(readJsonFile(file, "Resilience state")) : fresh();
+  if (existsSync(file)) return validate(readJsonFile(file, "Resilience state"));
+  const identityFile = join(directory, "identity.json");
+  if (existsSync(identityFile) && readIdentity(directory).resilienceRequired === true) {
+    throw new Error("Required safety interlock missing; restore from a verified backup");
+  }
+  return fresh();
 }
 
 export function interlockStatus(directory = dataDirectory()) {
