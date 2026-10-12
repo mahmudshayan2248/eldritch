@@ -401,6 +401,26 @@ function leaseMatches(state, workerId, jobId, leaseId, fence, now) {
   return job;
 }
 
+// Scoped read-only reconciliation remains available while stopped. Unknown or
+// future receipts are errors, never permission to discard worker-local evidence.
+export function inspectReceipt(dir, workerId, jobId, leaseId, fence, now = Date.now()) {
+  timestamp(now);
+  const state = load(dir);
+  requireWorker(state, workerId);
+  if (typeof jobId !== "string" || typeof leaseId !== "string" ||
+      !Number.isSafeInteger(fence) || fence < 1) throw Error("Invalid lease receipt");
+  const job = state.jobs.find(row => row.id === jobId);
+  if (!job || fence > job.fence) throw Error("Unknown lease receipt");
+  const accepted = job.state === "done" && job.receipt?.workerId === workerId &&
+    job.receipt.leaseId === leaseId && job.receipt.fence === fence;
+  const active = job.state === "leased" && job.lease?.workerId === workerId &&
+    job.lease.leaseId === leaseId && job.lease.fence === fence && job.lease.expiresAt > now;
+  // Same-fence mismatches must not reveal another worker's lease status.
+  if (!accepted && job.fence === fence && job.lease &&
+      (job.lease.workerId !== workerId || job.lease.leaseId !== leaseId)) throw Error("Unauthorized lease receipt");
+  return { jobId, fence, currentFence: job.fence, status: accepted ? "accepted" : active ? "active" : "stale" };
+}
+
 export function renewLease(dir, workerId, jobId, leaseId, fence, now = Date.now()) {
   timestamp(now);
   return mutate(dir, (state) => {

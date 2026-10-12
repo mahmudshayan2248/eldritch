@@ -85,3 +85,14 @@ records, reports uncaptured backlog, and resumes from the durable cursor.
 Sixteen embedded archives are retained; exhaustion fails without deleting
 history. This bounds delivery metadata, not the journal or mesh job ledger.
 
+## Explicit worker receipt resolution
+
+`node host/worker.mjs resolve RESOLVE_WORKER_RECEIPT` uses the configured
+worker credential and `ELDRITCH_WORKER_DATA` to query a scoped read-only
+coordinator receipt endpoint. Active receipts cannot be cleared. Accepted or
+stale receipts are cleared only after a matching response, retaining bounded
+hash-chained resolution metadata (64 records). Unknown receipts, authentication
+errors and transport failures preserve pending evidence. Inspection works while
+stopped but never resumes the organism or accepts stale results. No credentials
+or raw lease secrets are retained in resolution history.
+

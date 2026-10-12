@@ -4,7 +4,7 @@
 import { executeWork, validateWork } from "./mesh-work.mjs";
 import { readCoordinatorJSON, waitForPoll } from "./worker-transport.mjs";
 import { validateClaim, validateCompletion } from "./worker-protocol.mjs";
-import { readCompletion, saveCompletion, acknowledgeCompletion } from "./worker-outbox.mjs";
+import { readCompletion, saveCompletion, acknowledgeCompletion, resolveCompletion } from "./worker-outbox.mjs";
 
 function settings(options = {}) {
   const rawUrl = options.url || process.env.ELDRITCH_COORDINATOR_URL;
@@ -47,6 +47,19 @@ async function send(config, endpoint, payload, fetchImpl) {
   }
   if (!body || typeof body !== "object") throw Error("Invalid coordinator response");
   return body.data;
+}
+
+export async function reconcileCompletion(options = {}) {
+  if (options.acknowledgement !== "RESOLVE_WORKER_RECEIPT") throw Error("Explicit RESOLVE_WORKER_RECEIPT required");
+  const config = settings(options);
+  const dir = options.receiptDirectory || process.env.ELDRITCH_WORKER_DATA;
+  if (!dir) throw Error("Worker data directory required");
+  const pending = readCompletion(dir, config);
+  if (!pending) return { resolved: false };
+  const evidence = await send(config, "receipt-status", { jobId: pending.job.id,
+    leaseId: pending.job.leaseId, fence: pending.job.fence }, options.fetchImpl || globalThis.fetch);
+  resolveCompletion(dir, config, pending, evidence);
+  return { resolved: true, jobId: pending.job.id, status: evidence.status };
 }
 
 export async function workOnce(options = {}) {
@@ -142,8 +155,9 @@ export async function runWorker(options = {}) {
 if (process.argv[1] && import.meta.url === new URL("file://" + process.argv[1]).href) {
   const action = process.argv[2] || "once";
   (action === "once" ? workOnce().then(console.log) :
+    action === "resolve" ? reconcileCompletion({ acknowledgement: process.argv[3] }).then(console.log) :
     action === "run" ? runWorker() :
-    Promise.reject(Error("Usage: node host/worker.mjs once|run")))
+    Promise.reject(Error("Usage: node host/worker.mjs once|run|resolve RESOLVE_WORKER_RECEIPT")))
     .catch(error => {
       console.error("ELDRITCH worker error:", error.message);
       process.exitCode = 2;

@@ -188,6 +188,13 @@ mesh job retention remains a separate capacity limit requiring future work.
 Exact cumulative added/deleted source and test counts will be recorded after
 the next receipt-recovery milestone. The 10,000-line target is incomplete.
 
+Milestone 18 commit: `c309873`.
+Milestone 19: scoped authenticated read-only receipt reconciliation, explicit
+worker resolution, bounded hash-chained resolution evidence. Active/unknown
+receipts cannot be discarded, stale results remain fenced, stopped inspection
+cannot resume work. Exact expiration/reassignment and fresh-process recovery,
+HTTP authorization and accepted-receipt read-only tests pass (3 new tests).
+
 Exact next work: resilience archive capacity/crash-boundary tests; event outbox
 retention/archive and stronger immutable event-content binding; a safe explicit
 operator resolution command for stale worker receipts; subscriptions/consumer

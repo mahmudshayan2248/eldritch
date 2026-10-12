@@ -130,6 +130,7 @@ export function serve() {
         "/api/v1/mesh/heartbeat", "/api/v1/mesh/claim",
         "/api/v1/mesh/renew", "/api/v1/mesh/complete", "/api/v1/mesh/fail",
         "/api/v1/mesh/auth-check",
+        "/api/v1/mesh/receipt-status",
       ]);
       if (workerRoutes.has(url.pathname)) {
         if (request.method !== "POST") {
@@ -145,6 +146,10 @@ export function serve() {
         }
         const body = await parseBody(request);
         const directory = dataDirectory();
+        if (url.pathname.endsWith("/receipt-status")) {
+          return respond(response, 200, { data: mesh.inspectReceipt(directory, workerId,
+            body.jobId, body.leaseId, body.fence) });
+        }
         if (url.pathname.endsWith("/auth-check")) {
           // Auth check is intentionally READ-ONLY and does not claim work,
           // update heartbeat timestamps, or expose credential hashes.
