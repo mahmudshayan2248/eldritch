@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { dataDirectory, readJsonFile, writeAtomicJSON, withExclusive } from "./store.mjs";
 import { listSources } from "./perception.mjs";
+import { assertRunning } from "./resilience-state.mjs";
 import { rules as activeRules, tasks as pendingTasks } from "./behavior-runtime.mjs";
 import {
   initialGenome, validateGenome, fingerprintGenome,
@@ -227,6 +228,7 @@ export function experimentDetail(directory, id) {
 
 export function runExperiment(directory, seed, count = 8) {
   return withExclusive(directory, () => {
+    assertRunning(directory, "runExperiment");
     const state = readState(directory);
     const baseline = state.active;
     const simulation = explore(baseline.genome, seed, count);
@@ -277,6 +279,7 @@ export function verifyExperiment(directory, id) {
 
 export function stageExperiment(directory, id) {
   return withExclusive(directory, () => {
+    assertRunning(directory, "stageExperiment");
     const state = readState(directory);
     const item = findExperiment(state, id);
     if (item.state !== "proposed") throw new Error("Only proposed experiments may be staged");
@@ -294,6 +297,7 @@ export function stageExperiment(directory, id) {
 
 export function shadowExperiment(directory, id) {
   return withExclusive(directory, () => {
+    assertRunning(directory, "shadowExperiment");
     const state = readState(directory);
     const item = findExperiment(state, id);
     if (!["staged", "shadowed", "approved"].includes(item.state)) {
@@ -336,6 +340,7 @@ export function approveExperiment(directory, id, acknowledgement) {
     throw new Error("Explicit local operator acknowledgement required: I_APPROVE_PROMOTION");
   }
   return withExclusive(directory, () => {
+    assertRunning(directory, "approveExperiment");
     const state = readState(directory);
     const item = findExperiment(state, id);
     if (item.state !== "shadowed") throw new Error("Run a shadow forecast before approving");
@@ -354,6 +359,7 @@ export function promoteExperiment(directory, id, acknowledgement) {
     throw new Error("Promotion requires PROMOTE_NOW acknowledgement");
   }
   return withExclusive(directory, () => {
+    assertRunning(directory, "promoteExperiment");
     const state = readState(directory);
     const item = findExperiment(state, id);
     if (item.state !== "approved") throw new Error("Only approved experiments can be promoted");
