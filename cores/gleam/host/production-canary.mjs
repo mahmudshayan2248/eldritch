@@ -218,7 +218,8 @@ export async function probeCanary({
     remoteRequests: requestCount,
     remoteMutations: 0,
     workerAuthorizationTested: validated.hasWorker,
-    realEndpointProbed: !validated.target.local,
+    realEndpointProbed: !validated.target.local && fetchImpl === globalThis.fetch,
+    mockedTransport: fetchImpl !== globalThis.fetch,
     productionDeploymentValidated: false,
     note: "An observed HTTPS canary does not prove durable hosting, correct cron, provider outages or full production readiness.",
   };
