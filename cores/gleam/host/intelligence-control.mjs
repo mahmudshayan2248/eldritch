@@ -4,7 +4,8 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
-import { performance } from "node:perf_hooks";
+import { status as organismStatus } from "./runtime.mjs";
+import * as typedGate from "../build/dev/javascript/eldritch_native/eldritch_native/intelligence.mjs";
 import { dataDirectory, readJsonFile, writeAtomicJSON, withExclusive } from "./store.mjs";
 import {
   BENCHMARK, MIN_RULE_CONFIDENCE, classifyCode, benchmarkCode,
@@ -307,10 +308,21 @@ export async function classifyIntelligence(text, {
   validateText(text);
   const baseline = classifyCode(text);
   const state = readState(directory);
-  if (!state.enabled || baseline.confidence >= MIN_RULE_CONFIDENCE) {
+  const quotaLeft = state.quotaDay === utcDay(now) ?
+    state.dailyLimit - state.usedToday : state.dailyLimit;
+  const quarantined = organismStatus(directory).quarantine;
+  const route = typedGate.route_name(typedGate.decide(
+    baseline.confidence, MIN_RULE_CONFIDENCE,
+    state.enabled, quotaLeft, quarantined,
+  ));
+  if (route === "code") {
+    const blocked = state.enabled && baseline.confidence < MIN_RULE_CONFIDENCE;
+    const reason = !blocked ? undefined :
+      quarantined ? "entity-quarantined" : "daily-model-budget-exhausted";
     return {
       label: baseline.label, provider: "rules",
-      confidence: baseline.confidence, fallback: false,
+      confidence: baseline.confidence, fallback: blocked,
+      ...(reason ? { reason } : {}),
       modelInvoked: false,
     };
   }
