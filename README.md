@@ -1,5 +1,40 @@
 # ELDRITCH
 
+## Phase 5 — Distributed Nervous System (candidate)
+
+**New branch:** `feature/phase5-distribution` inherits all Phases 1–4.
+ELDRITCH now supports a single-coordinator durable queue, individually
+authenticated workers, fenced 60-second leases, bounded retries and
+offline recovery. A Windows/macOS/Linux Node worker can connect outward
+through authenticated HTTPS once a secure coordinator is deployed.
+
+The present worker tasks are deliberately limited to pure, bounded
+text/numeric analysis. No arbitrary code execution, public deployment or
+real Mac mini connection has occurred.
+
+~~~bash
+cd cores/gleam
+gleam build --target javascript
+node --test host/*.test.mjs
+node host/cli.mjs mesh provision mac-mini-01
+node host/cli.mjs mesh enqueue-text demo:1 "Learning from an approved observation"
+node host/cli.mjs mesh status
+node host/cli.mjs mesh jobs
+node host/cli.mjs backup ./eldritch-checkpoint
+node host/cli.mjs backup verify ./eldritch-checkpoint
+~~~
+
+For a short-lived trusted local fallback, provision `host-local` and
+run `node host/cli.mjs mesh local-once host-local`. Work is safe to
+retry after an offline worker lease expires. Production multi-host
+coordinator writes require transactional shared storage; file locks
+are only single-host safe.
+
+[Phase 5 operations, worker setup and deployment constraints](docs/PHASE5_DISTRIBUTION.md)
+
+---
+
+
 ## Phase 4 — Controlled Evolution Laboratory
 
 **Implemented on `feature/phase4-evolution`; no Hostinger deployment.** The
