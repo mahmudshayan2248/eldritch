@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, readFileSync } from "node:fs";
+import { mkdtempSync, rmSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { birth, recordSignal, backup } from "./runtime.mjs";
@@ -262,4 +262,70 @@ test("a read-only verified backup includes the private intelligence control ledg
   const verified = verifySnapshot(dest);
   assert.equal(verified.valid, true);
   assert.equal(intelligenceStatus(dest).model, MODELS);
+});
+
+
+test("a failed replacement benchmark revokes prior passing evidence", async (t) => {
+  const dir = fixture(t);
+  configureLocalModel(dir, MODELS);
+  const successful = await benchmarkLocal(dir, {
+    fetchImpl: goldenTransport().fetchImpl, now: NOW,
+  });
+  assert.equal(successful.passed, true);
+  assert.equal(intelligenceStatus(dir, NOW).recentBenchmarkPassed, true);
+  await assert.rejects(
+    () => benchmarkLocal(dir, {
+      fetchImpl: async () => { throw Error("Local provider unavailable"); },
+      now: NOW,
+    }),
+    /benchmark aborted/,
+  );
+  assert.equal(intelligenceStatus(dir, NOW).recentBenchmarkPassed, false);
+  assert.throws(() => enableLocalModel(dir, "I_APPROVE_LOCAL_AI", NOW),
+    /passing measured benchmark/);
+  assert.ok(intelligenceAudit(dir).some(e => e.action === "benchmark-failed"));
+});
+
+test("audit modifications are detected before intelligence state changes", (t) => {
+  const dir = fixture(t);
+  configureLocalModel(dir, MODELS);
+  const path = join(dir, "intelligence-state.json");
+  const original = JSON.parse(readFileSync(path, "utf8"));
+  original.audit[0].action = "malicious-change";
+  writeFileSync(path, JSON.stringify(original));
+  assert.throws(() => intelligenceStatus(dir, NOW), /audit integrity/);
+  assert.throws(() => disableLocalModel(dir, NOW), /audit integrity/);
+});
+
+test("a second concurrent benchmark is refused until the first finishes", async (t) => {
+  const dir = fixture(t);
+  configureLocalModel(dir, MODELS);
+  let release;
+  let signalFirst;
+  const sawFirst = new Promise(resolve => { signalFirst = resolve; });
+  const mock = goldenTransport().fetchImpl;
+  let calls = 0;
+  const first = benchmarkLocal(dir, {
+    now: NOW,
+    fetchImpl: async (url, options) => {
+      calls++;
+      if (calls === 1) {
+        await new Promise(resolve => {
+          release = resolve;
+          signalFirst();
+        });
+      }
+      return mock(url, options);
+    },
+  });
+  await sawFirst;
+  await assert.rejects(
+    () => benchmarkLocal(dir, {
+      fetchImpl: mock, now: NOW,
+    }),
+    /already in progress/,
+  );
+  release();
+  const completed = await first;
+  assert.equal(completed.passed, true);
 });
