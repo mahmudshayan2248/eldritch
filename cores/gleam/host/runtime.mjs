@@ -3,6 +3,7 @@ import { mkdirSync, copyFileSync, cpSync, existsSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import { randomUUID } from "node:crypto";
 import { memoryStats } from "./memory.mjs";
+import { assertRunning } from "./resilience-state.mjs";
 import { createManifest } from "./backup-integrity.mjs";
 import * as organism from "../build/dev/javascript/eldritch_native/eldritch_native.mjs";
 import * as clock from "../build/dev/javascript/eldritch_native/eldritch_native/clock.mjs";
@@ -54,6 +55,7 @@ export function recordSignal(kind, magnitude = 1, options = {}) {
   const directory = options.directory || dataDirectory();
   ensure(directory);
   return withExclusive(directory, () => {
+    assertRunning(directory, "record-organism-signal");
     // The host applies the typed Gleam permission policy before persistence.
     const policyName = kind === "discovery" ? "observe" : "heartbeat";
     if (!organism.permit_command(policyName, false) || !VALID_SIGNALS.has(kind)) {
@@ -97,6 +99,7 @@ export function events(directory = dataDirectory(), limit = 50) {
 export function tick(directory = dataDirectory(), now = Date.now()) {
   ensure(directory);
   return withExclusive(directory, () => {
+    assertRunning(directory, "heartbeat-tick");
     const rhythms = readRhythms(directory);
     const heartbeat = rhythms.heartbeat;
     const current = clock.create("heartbeat", heartbeat.nextDueMs, heartbeat.everyMs);
@@ -167,7 +170,8 @@ export function backup(destination, directory = dataDirectory()) {
     for (const file of ["identity.json", "chronicle.jsonl",
                         "rhythms.json", "approved-sources.json", "behavior-rules.json", "behavior-tasks.json",
                         "evolution-control.json", "mesh-state.json",
-                        "intelligence-state.json"]) {
+                        "intelligence-state.json", "resilience-state.json",
+                        "operational-metrics.json"]) {
       if (existsSync(join(directory, file))) {
         copyFileSync(join(directory, file), join(target, file));
         files++;
