@@ -33,9 +33,9 @@ operational control instead of installing more languages or AI models.
 - A **fail-closed Hostinger preflight** requiring explicit operator
   verification of private persistent storage, TLS, a single writer,
   scheduled execution and a strong control-plane token.
-- Signed? **No.** Safety audit records are hash chained to detect
-  accidental or unsophisticated modification; there is no independently
-  signed audit service or hardware root of trust.
+- Safety audit records are hash chained to detect accidental or
+  unsophisticated modification. There is no independently signed
+  audit service or hardware root of trust.
 - Safety state, aggregate metrics, and all prior durable core files
   remain inside verified backup snapshots.
 
@@ -109,6 +109,9 @@ power disconnect or network firewall rule.
 **Do not edit `resilience-state.json` by hand.** A missing, corrupt,
 or audit-inconsistent safety document must be recovered from an
 independently verified snapshot. There is no automatic fail-open reset.
+The bounded audit reserves its final slot for emergency stop; routine
+resumption is blocked at capacity until an audited archival procedure
+is developed. That capacity-recovery procedure is not yet implemented.
 
 ### Crash-recovery safety
 
