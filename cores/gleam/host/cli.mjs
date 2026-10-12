@@ -71,7 +71,8 @@ export function serve() {
     throw new Error("External binding requires explicit managed-web mode");
   }
   const port = Number(process.env.PORT || process.env.ELDRITCH_NATIVE_PORT || 8766);
-  if (!Number.isSafeInteger(port) || port < 1 || port > 65535) {
+  if (!Number.isSafeInteger(port) || port < 0 || port > 65535 ||
+      (port === 0 && !loopback)) {
     throw new Error("Invalid control-plane port");
   }
   const token = process.env.ELDRITCH_NATIVE_TOKEN || "";
