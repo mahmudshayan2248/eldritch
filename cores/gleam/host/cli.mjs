@@ -12,6 +12,7 @@ import { exportFile, importFile } from "./replication.mjs";
 import * as behavior from "./behavior-runtime.mjs";
 import * as laboratory from "./evolution-control.mjs";
 import * as mesh from "./mesh-state.mjs";
+import { localWorkOnce } from "./mesh-local.mjs";
 import { verifySnapshot } from "./backup-integrity.mjs";
 import { readFileSync } from "node:fs";
 
@@ -263,6 +264,7 @@ export async function main(argv = process.argv.slice(2)) {
       if (action === "provision") return output(mesh.provisionWorker(directory, argv[2]));
       if (action === "disable") return output(mesh.disableWorker(directory, argv[2]));
       if (action === "cancel") return output(mesh.cancelJob(directory, argv[2]));
+      if (action === "local-once") return output(localWorkOnce(directory, argv[2] || "host-local"));
       if (action === "enqueue-text") {
         if (!argv[3]) throw Error("Usage: mesh enqueue-text KEY TEXT");
         return output(mesh.submitJob(directory,
@@ -291,7 +293,7 @@ export async function main(argv = process.argv.slice(2)) {
           added: results.filter(result => !result.duplicate).length,
           duplicates: results.filter(result => result.duplicate).length });
       }
-      throw Error("Usage: mesh status|workers|jobs|audit|sweep|provision|disable|cancel|enqueue-text|enqueue-numbers|seed-memory");
+      throw Error("Usage: mesh status|workers|jobs|audit|sweep|provision|disable|cancel|local-once|enqueue-text|enqueue-numbers|seed-memory");
     }
     case "run": {
       const interval = Number(process.env.ELDRITCH_NATIVE_POLL_MS || 5000);
