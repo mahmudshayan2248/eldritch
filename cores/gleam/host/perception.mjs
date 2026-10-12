@@ -44,6 +44,13 @@ export function registerSource(directory, name, url, format, intervalMs = 900_00
       intervalMs < MIN_INTERVAL || intervalMs > 86_400_000) {
     throw new Error("Invalid source name, format, or interval (minimum five minutes)");
   }
+  if (format === "github-releases") {
+    const target = new URL(normalized);
+    if (target.hostname !== "api.github.com" ||
+        !/^\/repos\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/releases\/?$/.test(target.pathname)) {
+      throw new Error("GitHub release sources must use api.github.com/repos/OWNER/REPO/releases");
+    }
+  }
   return withExclusive(directory, () => {
     const doc = readRegistry(directory);
     if (doc.sources.length >= MAX_SOURCES) throw new Error("Source registry is full");
@@ -216,7 +223,7 @@ export function parseItems(source, responseText) {
       summary: readable(item?.summary ?? item?.content_text, 1200),
     }));
   } else if (source.format === "github-releases") {
-    if (!Array.isArray(document) || !new URL(source.url).hostname.endsWith("github.com")) {
+    if (!Array.isArray(document) || new URL(source.url).hostname !== "api.github.com") {
       throw new Error("GitHub release source must use a GitHub API URL");
     }
     items = document.map((item) => ({
