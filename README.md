@@ -1,5 +1,36 @@
 # ELDRITCH
 
+## Phase 9 — Remote Canary and Deployment Evidence (not deployed)
+
+New branch `feature/phase9-canary` extends Phases 1–8 with a
+**read-only, explicit HTTPS canary** to test your eventual ELDRITCH
+coordinator. It verifies process liveness, actual readiness, durable
+identity, protected admin access, scoped worker authentication and
+worker/admin privilege separation.
+
+A new read-only worker route, `POST /api/v1/mesh/auth-check`, verifies
+an existing scoped worker token **without claiming any jobs**.
+The canary sends no action-changing requests and can optionally append
+sanitized measurements to a private hash-chained evidence ledger.
+
+~~~bash
+cd cores/gleam
+gleam build --target javascript
+node --test host/*.test.mjs
+node scripts/validate-topology.mjs
+~~~
+
+These local tests do not contact Hostinger or the Windows Mac mini.
+The real HTTPS test requires your own domain, independently observed
+ELDRITCH identity, and administrator/worker credentials configured
+in your own terminal. **No endpoint or credentials have been entered
+or tested remotely yet.**
+
+[Phase 9 runbook and real-world verification checklist](docs/PHASE9_CANARY.md)
+
+---
+
+
 ## Phase 8 — Deployment Readiness (not deployed)
 
 **`feature/phase8-deployment`** inherits all earlier phases and adds
