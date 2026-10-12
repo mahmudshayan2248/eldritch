@@ -11,7 +11,7 @@ import {
 } from "./evolution-lab.mjs";
 import {
   activeConfig, labStatus, listExperiments, experimentDetail,
-  runExperiment, verifyExperiment, stageExperiment, approveExperiment,
+  runExperiment, verifyExperiment, stageExperiment, shadowExperiment, approveExperiment,
   promoteExperiment, rollbackConfig, auditTrail,
 } from "./evolution-control.mjs";
 import { birth, backup, status } from "./runtime.mjs";
@@ -92,6 +92,11 @@ test("staging, explicit approval, promotion and rollback are enforced", (t) => {
   assert.deepEqual(activeConfig(dir), original);
   assert.throws(() => stageExperiment(dir, exp.id), /proposed|staged/i);
   assert.throws(() => approveExperiment(dir, exp.id, "yes"), /acknowledgement/i);
+  assert.throws(() => approveExperiment(dir, exp.id, "I_APPROVE_PROMOTION"), /shadow/i);
+  const shadow = shadowExperiment(dir, exp.id);
+  assert.equal(shadow.activeUnchanged, true);
+  assert.equal(shadow.report.estimated, true);
+  assert.equal(shadow.report.accepted, true);
   const approved = approveExperiment(dir, exp.id, "I_APPROVE_PROMOTION");
   assert.equal(approved.activeUnchanged, true);
   assert.deepEqual(activeConfig(dir), original);
@@ -109,7 +114,7 @@ test("staging, explicit approval, promotion and rollback are enforced", (t) => {
   assert.equal(rollback.rollbackDepth, 0);
   assert.throws(() => rollbackConfig(dir, "ROLLBACK_NOW"), /previous/i);
   assert.deepEqual(auditTrail(dir).map((e) => e.operation), [
-    "experiment", "stage", "approve", "promote", "rollback",
+    "experiment", "stage", "shadow", "approve", "promote", "rollback",
   ]);
   assert.equal(verifyExperiment(dir, exp.id).reproducible, true);
 });
@@ -120,6 +125,7 @@ test("stale baseline blocks staged or approved promotion", (t) => {
   const b = runExperiment(dir, 29, 16);
   assert.equal(b.state, "proposed");
   stageExperiment(dir, a.id);
+  shadowExperiment(dir, a.id);
   approveExperiment(dir, a.id, "I_APPROVE_PROMOTION");
   promoteExperiment(dir, a.id, "PROMOTE_NOW");
   assert.throws(() => stageExperiment(dir, b.id), /stale/i);
