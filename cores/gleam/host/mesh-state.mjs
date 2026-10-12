@@ -91,12 +91,19 @@ function load(dir) {
     if (body.number !== index + 1 || body.previous !== previousArchive ||
         hash !== digest(JSON.stringify(body))) throw Error("Mesh archive integrity mismatch");
     checkAudit(body.entries);
+    if (index > 0 && (body.entries[0]?.action !== "audit-archive" ||
+        body.entries[0]?.details?.hash !== previousArchive)) {
+      throw Error("Mesh historical audit archive anchor mismatch");
+    }
     previousArchive = hash;
   }
   if (data.audit[0]?.action === "audit-archive" &&
       (data.audit[0].details?.hash !== archives.at(-1)?.hash ||
        data.audit[0].details?.archive !== archives.length)) {
     throw Error("Mesh active audit archive anchor mismatch");
+  }
+  if (archives.length && data.audit[0]?.action !== "audit-archive") {
+    throw Error("Mesh active audit archive anchor missing");
   }
   for (const w of data.workers) {
     if (!WORKER_ID.test(w.id || "") ||
@@ -494,6 +501,22 @@ export function auditEntries(dir = dataDirectory(), count = 50) {
     throw new Error("Invalid mesh audit limit");
   }
   return load(dir).audit.slice(-count);
+}
+
+export function inspectMeshArchives(dir = dataDirectory(), number = null, limit = 50) {
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 200) throw Error("Invalid archive inspection limit");
+  const state = load(dir); // Verify ALL retained history before reporting any.
+  const archives = state.auditArchives ?? [];
+  if (number === null) return {
+    verified: true, archives: archives.map(archive => ({
+      number: archive.number, at: archive.at, hash: archive.hash,
+      entries: archive.entries.length,
+    })), activeEntries: state.audit.length,
+  };
+  if (!Number.isSafeInteger(number) || number < 1) throw Error("Invalid archive number");
+  const archive = archives.find(item => item.number === number);
+  if (!archive) throw Error("Mesh archive not found");
+  return { verified: true, number, hash: archive.hash, entries: archive.entries.slice(-limit) };
 }
 
 // Retain the complete old audit inside the SAME atomic document. This avoids

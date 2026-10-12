@@ -125,3 +125,8 @@ limit with rejected-write byte preservation, and separate Node process SIGKILL
 immediately before/after the real atomic rename. These process tests verify
 that the old or new generation is readable; they do not prove physical disk
 power-loss durability. Crash instrumentation exists only in the test child.
+Milestone 9 commit: `f57de92`; archive suite 4 passed.
+Milestone 10: bounded read-only `mesh archives [NUMBER]` inspection verifies
+all retained chains and requires historical/active archive anchors. Inspection
+does not mutate bytes; invalid archive numbers and limits fail. Archive suite
+4 passed. Existing archival formats remain readable.

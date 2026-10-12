@@ -438,6 +438,8 @@ export async function main(argv = process.argv.slice(2)) {
       if (action === "jobs") return output(mesh.listJobs(directory, Number(argv[2] ?? 30)));
       if (action === "audit") return output(mesh.auditEntries(directory));
       if (action === "archive-audit") return output(mesh.archiveMeshAudit(directory, argv[2]));
+      if (action === "archives") return output(mesh.inspectMeshArchives(directory,
+        argv[2] === undefined ? null : Number(argv[2])));
       if (action === "sweep") return output(mesh.sweepExpired(directory));
       if (action === "provision") return output(mesh.provisionWorker(directory, argv[2]));
       if (action === "disable") return output(mesh.disableWorker(directory, argv[2]));
