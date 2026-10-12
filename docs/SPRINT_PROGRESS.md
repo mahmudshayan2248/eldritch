@@ -91,3 +91,9 @@ ledger write succeeds; missing bound ledgers fail closed instead of resetting.
 Legacy identities remain readable and bind on the next successful mutation.
 Focused mesh/integrity/protocol suite: 15 passed. Identity bytes are preserved
 on rejected recovery attempts; corrupt JSON is rejected. No live state changed.
+
+Milestone 6 commit: `85652d6`.
+Milestone 7: exact expiry/backoff boundaries (10 mesh tests passed) and real
+process emergency reconnect, blocked completion, resume fencing and new-worker
+recovery (standalone network drill passed). The original stop receipt never
+becomes valid after resume.

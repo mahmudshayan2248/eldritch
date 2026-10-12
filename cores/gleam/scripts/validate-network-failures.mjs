@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import { birth, status } from "../host/runtime.mjs";
 import { provisionWorker, submitJob, listJobs, sweepExpired } from "../host/mesh-state.mjs";
 import { executeWork } from "../host/mesh-work.mjs";
+import { engageInterlock, resumeInterlock } from "../host/resilience-actions.mjs";
 
 const project = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const MAX_OUTPUT = 16 * 1024;
@@ -308,6 +309,30 @@ export async function runNetworkFailureDrill() {
         ackState.state !== "done" || control.dropCompleteResponseOnce) {
       throw Error("completion acknowledgement recovery failed");
     }
+    const stoppedJob = submitJob(data,
+      { type: "text_analysis", text: "stop reconnect" }, "failure:stop");
+    control.dropCompleteFor.add("worker-a");
+    await runWorker(data, proxy.url, "worker-a", workerA.token, true);
+    control.dropCompleteFor.delete("worker-a");
+    const stoppedReceipt = control.receipts.get("worker-a");
+    engageInterlock(data, "emergency", "EMERGENCY_STOP_ELDRITCH");
+    const blocked = await runWorker(data, proxy.url, "worker-a", workerA.token, true);
+    if (!blocked.stderr.includes("423")) throw Error("reconnecting worker bypassed stop");
+    const stoppedComplete = await rawComplete(coordinator.url, "worker-a", workerA.token,
+      stoppedReceipt, executeWork(stoppedReceipt.spec));
+    if (stoppedComplete.status !== 423) throw Error("stopped completion was not blocked");
+    await stoppedComplete.arrayBuffer();
+    resumeInterlock(data, "RESUME_ELDRITCH");
+    const resumedComplete = await rawComplete(coordinator.url, "worker-a", workerA.token,
+      stoppedReceipt, executeWork(stoppedReceipt.spec));
+    if (resumedComplete.status !== 400) throw Error("resume revived stopped receipt");
+    await resumedComplete.arrayBuffer();
+    const pendingStop = listJobs(data).find(job => job.id === stoppedJob.job.id);
+    await new Promise(resolve => setTimeout(resolve, Math.max(0, pendingStop.readyAt - Date.now()) + 20));
+    await runWorker(data, proxy.url, "worker-b", workerB.token);
+    if (listJobs(data).find(job => job.id === stoppedJob.job.id).state !== "done") {
+      throw Error("resumed job could not recover with a new lease");
+    }
     return {
       mode: "local-loopback-failure-injection",
       passed: true,
@@ -316,6 +341,7 @@ export async function runNetworkFailureDrill() {
       claimResponseLost: true,
       originalLeaseRecovered: true,
       completionAcknowledgementRecovered: true,
+      emergencyReconnectFenced: true,
       expiredLeaseReassigned: true,
       staleCompletionRejected: true,
       coordinatorRestartRecovered: true,

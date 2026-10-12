@@ -15,6 +15,30 @@ import { localWorkOnce } from "./mesh-local.mjs";
 
 const T = 1_800_000_000_000;
 const textJob = { type: "text_analysis", text: "ELDRITCH learns words. Words repeat!" };
+test("lease expiry and exponential retry deadlines enforce exact boundaries", t => {
+  const dir = fixture(t);
+  provisionWorker(dir, "worker-one", T);
+  submitJob(dir, textJob, "exact-boundaries", T);
+  let now = T;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const lease = claimJob(dir, "worker-one", now).job;
+    assert.ok(lease);
+    assert.equal(sweepExpired(dir, lease.expiresAt - 1).expired, 0);
+    assert.throws(() => renewLease(dir, "worker-one", lease.id,
+      lease.leaseId, lease.fence, lease.expiresAt), /Stale/);
+    assert.equal(sweepExpired(dir, lease.expiresAt).expired, 1);
+    const job = listJobs(dir)[0];
+    if (attempt < 3) {
+      assert.equal(job.readyAt, lease.expiresAt + 2 ** attempt * 1000);
+      assert.equal(claimJob(dir, "worker-one", job.readyAt - 1).job, null);
+      now = job.readyAt;
+    } else {
+      assert.equal(job.state, "dead");
+      assert.equal(job.readyAt, null);
+      assert.equal(claimJob(dir, "worker-one", lease.expiresAt + 999999).job, null);
+    }
+  }
+});
 function fixture(t) {
   const dir = mkdtempSync(join(tmpdir(), "eldritch-mesh-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
