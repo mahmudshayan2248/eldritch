@@ -1,0 +1,47 @@
+# Integration sprint progress
+
+Branch: `codex/phase10-integration`. Starting commit: `40f8e51`.
+Target: 10,000 useful implementation/test lines, subject to verified value.
+The target is outstanding; current work does not complete the sprint.
+
+## Dependency-ordered backlog
+
+1. Bound worker transport memory and remove poll listener accumulation.
+2. Validate coordinator protocol envelopes and completion acknowledgements.
+3. Strengthen failure harness assertions, process cleanup, restart timing,
+   completion-response loss, emergency-stop/reconnect and backoff evidence.
+4. Validate complete persisted mesh records before any write; detect missing
+   durable ledger using an explicit compatibility-safe identity binding.
+5. Implement operator-approved audit archival and capacity recovery with
+   retained idempotency and fenced receipts, snapshot coverage and doctor checks.
+6. Add durable event subscriptions and deterministic behavior delivery receipts
+   with replay after interrupted scheduling and bounded retention.
+7. Extend sourced memory queries with deterministic temporal/graph reasoning
+   and held-out fixtures; integrate bounded actions with behavior rules.
+8. Design opt-in transactional storage after establishing supported runtime
+   and database requirements; preserve JSON formats and require explicit
+   migration, verification and rollback. No implicit live-state migration.
+9. Add operational queue-age, retry and capacity diagnostics and integrate
+   deterministic resource budgets with scheduling.
+
+## Audit findings
+
+The host uses compiled Gleam policy/state logic and Node filesystem/network
+adapters. Mesh is one atomic JSON ledger; safety and other organs use separate
+documents. Cross-host transaction guarantees remain absent. Existing failure
+drills use separate processes but have timing overrides and limited assertions.
+Worker response bodies were fully buffered before enforcing the size limit;
+poll sleeps retained abort listeners after every successful timeout. Worker
+also accepted missing claim data as idle and missing completion data as success.
+
+## Evidence and continuation
+
+Initial baseline: Gleam JS 21 passed; Node 80 passed. Erlang is unavailable.
+Milestone 1: streaming body cap and poll cleanup; focused tests 6 passed.
+New source/test counts and final full-suite evidence are recorded below after
+verification. Existing private organism state is outside this sprint's writes.
+Next task after protocol validation: backlog item 3, then item 4. Review the
+failure harness before adding any more infrastructure acceptance claims.
+
+Real Hostinger, external HTTPS, physical Windows worker and power-loss recovery
+remain unverified. No deployment or remote infrastructure work is authorized.

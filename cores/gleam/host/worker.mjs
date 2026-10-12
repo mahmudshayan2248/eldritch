@@ -2,6 +2,7 @@
 // It calls ONLY a configured ELDRITCH coordinator. It does not accept remote
 // instructions other than tightly validated, local deterministic work types.
 import { executeWork, validateWork } from "./mesh-work.mjs";
+import { readCoordinatorJSON, waitForPoll } from "./worker-transport.mjs";
 
 function settings(options = {}) {
   const rawUrl = options.url || process.env.ELDRITCH_COORDINATOR_URL;
@@ -37,19 +38,10 @@ async function send(config, endpoint, payload, fetchImpl) {
     signal: AbortSignal.timeout(10_000),
     redirect: "error",
   });
-  if (Number(response.headers.get("content-length")) > 128 * 1024) {
-    throw Error("Coordinator response exceeded 128 KiB");
-  }
-  const message = await response.text();
-  if (Buffer.byteLength(message) > 128 * 1024) {
-    throw Error("Coordinator response exceeded 128 KiB");
-  }
-  let body;
-  try { body = JSON.parse(message); }
-  catch { throw Error("Coordinator returned invalid JSON"); }
+  const body = await readCoordinatorJSON(response);
   if (!response.ok) {
     throw Error("Coordinator " + endpoint + " rejected operation (" +
-      response.status + "): " + String(body.error || "unknown").slice(0, 160));
+      response.status + ")");
   }
   if (!body || typeof body !== "object") throw Error("Invalid coordinator response");
   return body.data;
@@ -112,13 +104,7 @@ export async function runWorker(options = {}) {
         console.error("ELDRITCH worker:", String(error.message).slice(0, 200));
       }
       if (controller.signal.aborted) break;
-      await new Promise((resolve) => {
-        const timer = setTimeout(resolve, interval);
-        controller.signal.addEventListener("abort", () => {
-          clearTimeout(timer);
-          resolve();
-        }, { once: true });
-      });
+      await waitForPoll(interval, controller.signal);
     }
   } finally {
     process.removeListener("SIGINT", shutdown);
