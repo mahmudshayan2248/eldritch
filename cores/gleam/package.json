@@ -1,9 +1,9 @@
 {
   "name": "eldritch-native-host",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
-  "description": "ELDRITCH Gleam core, durable Node coordinator and optional gated local intelligence",
+  "description": "ELDRITCH Gleam core, safe distributed worker mesh, optional AI and resilient operator controls",
   "engines": {
     "node": ">=20"
   },
@@ -19,6 +19,10 @@
     "mesh:local-once": "node host/cli.mjs mesh local-once host-local",
     "ai:status": "node host/cli.mjs ai status",
     "ai:gap": "node host/cli.mjs ai gap",
-    "ai:test-offline": "node host/cli.mjs ai classify 'The laboratory observes molecules and proteins'"
+    "ai:test-offline": "node host/cli.mjs ai classify 'The laboratory observes molecules and proteins'",
+    "ops:status": "node host/cli.mjs ops status",
+    "ops:doctor": "node host/cli.mjs ops doctor",
+    "ops:metrics": "node host/cli.mjs ops metrics",
+    "ops:preflight": "node host/cli.mjs ops preflight"
   }
 }
