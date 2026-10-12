@@ -4,7 +4,8 @@
 import {
   accessSync, constants, existsSync, statSync, statfsSync, lstatSync,
 } from "node:fs";
-import { isAbsolute, resolve, sep } from "node:path";
+import { dirname, isAbsolute, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import { dataDirectory, readIdentity, readJournal, readRhythms } from "./store.mjs";
 import { interlockStatus } from "./resilience-state.mjs";
 import { memoryStats } from "./memory.mjs";
@@ -111,6 +112,7 @@ function expectation(name, passed, kind = "automatic") {
 
 export function hostingPreflight(
   directory = dataDirectory(), env = process.env,
+  { runningReleaseRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..") } = {},
 ) {
   const rawPath = env.ELDRITCH_NATIVE_DATA;
   const normalized = rawPath ? resolve(rawPath) : null;
@@ -132,6 +134,7 @@ export function hostingPreflight(
   try {
     releaseVerified = typeof env.ELDRITCH_RELEASE_ROOT === "string" &&
       isAbsolute(env.ELDRITCH_RELEASE_ROOT) &&
+      resolve(env.ELDRITCH_RELEASE_ROOT) === resolve(runningReleaseRoot) &&
       verifyRelease(env.ELDRITCH_RELEASE_ROOT).valid;
   } catch {
     releaseVerified = false;
@@ -148,8 +151,8 @@ export function hostingPreflight(
     expectation("local-storage-diagnostics", diagnostics.ok),
     expectation("measured-cross-process-storage-challenge",
       measuredPersistence, "process-continuity-evidence"),
-    expectation("verified-release-inventory",
-      releaseVerified, "artifact-checksum"),
+    expectation("verified-running-release-inventory",
+      releaseVerified, "artifact-checksum-and-path-binding"),
     expectation("provider-storage-persistence-attested",
       attest("ELDRITCH_HOSTING_PERSISTENCE_VERIFIED"), "operator-attestation"),
     expectation("provider-tls-termination-attested",
