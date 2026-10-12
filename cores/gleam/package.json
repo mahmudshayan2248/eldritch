@@ -1,9 +1,9 @@
 {
   "name": "eldritch-native-host",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
-  "description": "ELDRITCH typed Gleam core with private Node coordinator and authenticated bounded workers",
+  "description": "ELDRITCH Gleam core, durable Node coordinator and optional gated local intelligence",
   "engines": {
     "node": ">=20"
   },
@@ -16,6 +16,9 @@
     "worker:once": "node host/worker.mjs once",
     "worker:run": "node host/worker.mjs run",
     "mesh:status": "node host/cli.mjs mesh status",
-    "mesh:local-once": "node host/cli.mjs mesh local-once host-local"
+    "mesh:local-once": "node host/cli.mjs mesh local-once host-local",
+    "ai:status": "node host/cli.mjs ai status",
+    "ai:gap": "node host/cli.mjs ai gap",
+    "ai:test-offline": "node host/cli.mjs ai classify 'The laboratory observes molecules and proteins'"
   }
 }
