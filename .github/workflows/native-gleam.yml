@@ -44,6 +44,15 @@ jobs:
       - name: Test Node runtime adapter
         if: matrix.target == 'javascript'
         run: node --test host/*.test.mjs
+      - name: Package compiled JavaScript for managed Node hosting
+        if: matrix.target == 'javascript'
+        run: |
+          gleam build --target javascript
+          node scripts/prepare-hostinger.mjs
+          export ELDRITCH_NATIVE_DATA="$RUNNER_TEMP/eldritch-packaged"
+          node dist/hostinger/host/cli.mjs init
+          node dist/hostinger/host/cli.mjs cycle
+          node dist/hostinger/host/cli.mjs status
       - name: Native CLI smoke test
         if: matrix.target == 'javascript'
         run: |
