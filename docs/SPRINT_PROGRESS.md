@@ -202,6 +202,12 @@ at a time preserves approvals and idempotent task keys; task-capacity exhaustion
 now rejects atomically instead of silently admitting a partial dependency set.
 Backup and doctor integration included. Focused behavior/consumer suite: 7 passed.
 Separate child SIGKILL before/after ack commit preserves one planned task.
+Milestone 20 commit: `a492e49`; full Node suite 116 passed.
+Milestone 21: persistent deterministic memory indexing, conjunctive retrieval,
+provenance-aware observed-revision relationships and timestamp-bound behavior
+summary context. Full projection verification rejects stale/corrupted indexes;
+missing index preserves legacy behavior. Backup/CLI/doctor integrated. Focused
+memory/behavior suite: 5 passed; full regression result recorded below.
 
 Exact next work: resilience archive capacity/crash-boundary tests; event outbox
 retention/archive and stronger immutable event-content binding; a safe explicit

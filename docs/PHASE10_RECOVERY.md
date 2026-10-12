@@ -38,9 +38,9 @@ Interrupted acknowledgements replay the same key. Emergency state blocks
 capture, submission and acknowledgement. Doctor validates the outbox; backup
 includes it. Missing identity-bound outboxes fail closed.
 
-This version has one fixed mesh consumer. Dynamic subscriptions, retained
-delivery archival, dead-letter policy for delivery and transactional multi-host
-storage remain future work. No network destination or arbitrary action is
+Mesh delivery has one fixed consumer; behavior subscriptions and retained
+delivery archival are described below. Transactional multi-host
+storage remains future work. No network destination or arbitrary action is
 accepted from an event. Existing journal files and event formats are unchanged.
 
 ## Worker receipt persistence
@@ -76,7 +76,7 @@ fixture locks to exercise the existing 30-second stale-owner recovery without
 long sleeps. Production lock behavior and write functions have no crash switches.
 These checks establish local process recovery; they cannot certify a hosting
 provider's storage semantics or survival of physical disk failure.
-# Delivery retention
+## Delivery retention
 
 `delivery archive ARCHIVE_EVENT_DELIVERIES` archives only the contiguous
 acknowledged prefix. `delivery archives` verifies hashes and checkpoint
@@ -108,4 +108,22 @@ hash-chained resolution metadata (64 records). Unknown receipts, authentication
 errors and transport failures preserve pending evidence. Inspection works while
 stopped but never resumes the organism or accepts stale results. No credentials
 or raw lease secrets are retained in resolution history.
+
+## Deterministic memory index
+
+`memory index` builds a bounded, atomic, rebuildable index of existing immutable
+observations. `memory retrieve "lease recovery"` intersects normalized terms;
+`memory index-status` verifies the complete projection against authoritative
+records, including timestamps and origins. Revision relationships link only
+the same source URL and item ID, ordered by observed time and hash; they do not
+assert causation or factual truth. Queries retain original source provenance.
+Limits: 10k observations, 50k terms, 250k postings, 32MiB index bytes.
+
+When an index exists, behavior summaries attach up to three observations known
+at the triggering event's timestamp, with sourced revision links. No index
+preserves legacy summaries. Changed memory makes an existing index stale;
+rebuild explicitly before executing summaries. Corruption/staleness rejects
+execution without committing partial task results. Doctor reports a warning;
+backup verification includes the derived index. This version fully verifies
+records per query: it is a correctness baseline, not a search-speed benchmark.
 

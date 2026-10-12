@@ -15,6 +15,7 @@ const ROOT_FILES = new Set([
   "resilience-state.json", "operational-metrics.json",
   "event-outbox.json",
   "event-subscriptions.json",
+  "memory-index.json",
 ]);
 const MAX_FILES = 10_016;
 const MAX_TOTAL_BYTES = 128 * 1024 * 1024;

@@ -27,6 +27,7 @@ import { metricsStatus, recordCycle } from "./operational-metrics.mjs";
 import { readFileSync } from "node:fs";
 import { deliverEvents, deliveryStatus, archiveDeliveries, inspectDeliveryArchives } from "./event-delivery.mjs";
 import { dispatchBehaviorEvent, subscriptionStatus } from "./event-subscriptions.mjs";
+import { rebuildMemoryIndex, memoryIndexStatus, retrieveMemory } from "./memory-index.mjs";
 
 async function operationalCycle(directory = dataDirectory()) {
   const safety = interlockStatus(directory);
@@ -544,6 +545,9 @@ export async function main(argv = process.argv.slice(2)) {
       const dir = dataDirectory();
       birth(dir);
       const action = argv[1] || "stats";
+      if (action === "index") return output(rebuildMemoryIndex(dir));
+      if (action === "index-status") return output(memoryIndexStatus(dir));
+      if (action === "retrieve") return output(retrieveMemory(dir, argv[2]));
       if (action === "stats") return output(memoryStats(dir));
       if (action === "list") return output(listRecords(dir, Number(argv[2] || 20)));
       if (action === "find") {
