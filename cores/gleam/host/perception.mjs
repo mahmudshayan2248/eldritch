@@ -81,7 +81,11 @@ export function setSourceEnabled(directory, id, enabled) {
   });
 }
 
-export function reserveDue(directory, now = Date.now(), limit = 2) {
+export function reserveDue(directory, now = Date.now(), limit = 2, minimumIntervalMs = 300_000) {
+  if (!Number.isSafeInteger(minimumIntervalMs) ||
+      minimumIntervalMs < MIN_INTERVAL || minimumIntervalMs > 3_600_000) {
+    throw new Error("Invalid evolution observation interval");
+  }
   return withExclusive(directory, () => {
     const doc = readRegistry(directory);
     const due = doc.sources.filter((source) =>
@@ -91,7 +95,7 @@ export function reserveDue(directory, now = Date.now(), limit = 2) {
     for (const source of due) {
       // Reserve in durable state BEFORE performing network I/O. If the
       // process crashes, the source is retried after one interval.
-      source.nextDueMs = now + source.intervalMs;
+      source.nextDueMs = now + Math.max(source.intervalMs, minimumIntervalMs);
     }
     if (due.length) writeAtomicJSON(registryFile(directory), doc);
     return due.map((source) => ({ ...source }));
