@@ -13,6 +13,7 @@ import { meshStatus } from "./mesh-state.mjs";
 import { labStatus } from "./evolution-control.mjs";
 import { intelligenceStatus } from "./intelligence-control.mjs";
 import { rules, tasks } from "./behavior-runtime.mjs";
+import { metricsStatus } from "./operational-metrics.mjs";
 
 const LOW_DISK = 100 * 1024 * 1024;
 const HIGH_RSS = 512 * 1024 * 1024;
@@ -74,6 +75,7 @@ export function doctor(directory = dataDirectory(), now = Date.now()) {
       return { revision: state.active.revision, proposals: state.proposed };
     }),
     check("worker-mesh", () => meshStatus(directory, now)),
+    check("operational-metrics", () => metricsStatus(directory)),
     check("intelligence", () => {
       const state = intelligenceStatus(directory, now);
       return { enabled: state.enabled, remainingCallsToday: state.remainingCallsToday };
