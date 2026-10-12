@@ -8,6 +8,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { dataDirectory, readJsonFile, writeAtomicJSON, withExclusive } from "./store.mjs";
 import { validateHttpsURL } from "./memory.mjs";
+import { assertRunning } from "./resilience-state.mjs";
 
 const FORMATS = new Set(["jsonfeed", "github-releases"]);
 const MIN_INTERVAL = 300_000;
@@ -52,6 +53,7 @@ export function registerSource(directory, name, url, format, intervalMs = 900_00
     }
   }
   return withExclusive(directory, () => {
+    assertRunning(directory, "register-source");
     const doc = readRegistry(directory);
     if (doc.sources.length >= MAX_SOURCES) throw new Error("Source registry is full");
     if (doc.sources.some((item) => item.url === normalized)) {
@@ -71,6 +73,7 @@ export function registerSource(directory, name, url, format, intervalMs = 900_00
 
 export function setSourceEnabled(directory, id, enabled) {
   return withExclusive(directory, () => {
+    if (enabled) assertRunning(directory, "enable-source");
     const doc = readRegistry(directory);
     const source = doc.sources.find((item) => item.id === id);
     if (!source) throw new Error("Unknown source ID");
@@ -87,6 +90,7 @@ export function reserveDue(directory, now = Date.now(), limit = 2, minimumInterv
     throw new Error("Invalid evolution observation interval");
   }
   return withExclusive(directory, () => {
+    assertRunning(directory, "reserve-approved-source");
     const doc = readRegistry(directory);
     const due = doc.sources.filter((source) =>
       source.enabled && source.nextDueMs <= now)
@@ -104,6 +108,8 @@ export function reserveDue(directory, now = Date.now(), limit = 2, minimumInterv
 
 export function markSourceStatus(directory, id, { status, etag, lastModified }) {
   return withExclusive(directory, () => {
+    // Allow a terminal status for an in-flight request only if operation is still enabled.
+    assertRunning(directory, "record-source-response");
     const doc = readRegistry(directory);
     const source = doc.sources.find((item) => item.id === id);
     if (!source) throw new Error("Unknown source ID");
