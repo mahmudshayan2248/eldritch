@@ -171,3 +171,36 @@ This is a roadmap, not a claim that these modules have already been implemented.
 ## 10. Working agreement
 
 Use this document as the canonical high-level specification for future ChatGPT/Codex work. Update it through version-controlled commits when goals or architecture change. Each implementation milestone should include tests, operational instructions, security review, and a short status entry. Never claim a feature is implemented until its code and tests are present.
+
+
+## 11. Implementation status — 2026-10-12 (feature branches)
+
+This roadmap remains the canonical specification. Implemented capabilities
+below are **prototype code and CI results**, not production deployment:
+
+| Phase | Feature-branch implementation | Remaining acceptance blockers |
+|---|---|---|
+| 1 — Genesis | Gleam organism, Node host, persistent identity/events, heartbeat, lock, tests | Host runtime resilience under real outages |
+| 2 — Senses | Explicitly approved HTTPS JSON sources, source-attributed memory and offline signed bundles | Live-host persistent storage and larger data collection |
+| 3 — Behavior | Declarative rules, priorities, dependencies, bounded local actions, approvals | External workflows require transactional side-effect controls |
+| 4 — Evolution | Gleam numeric mutations, synthetic evaluation, held-out gates, shadow estimates, manual staged promotion and rollback | Real-world validation; anomaly-threshold live integration |
+| 5 — Expansion | Scoped worker credentials, durable single-coordinator queue, leased/fenced jobs, retries, offline fallback, snapshot integrity tests | Connect the physical Mac mini, verify Hostinger deployment and persistence; move to a transactional backend for any multi-coordinator cluster |
+| 6 — Intelligence | Not started; intentionally optional | Quantify a task where code-only methods demonstrably fail |
+
+Development branches inherit previous feature work. The latest Phase 5
+prototype is in `feature/phase5-distribution`, forked from
+`feature/phase4-evolution`. The stable `main` branch has not yet
+been updated with the new native-core implementation. A separate test,
+review, and merge will be needed before production promotion.
+
+**Operational security:** Existing JSON and file locks are authoritative
+only for one coordinator host and its local filesystem. Signed offline
+memory bundles do not provide consensus. HTTPS worker credentials are
+scoped, but must be stored securely, rotated if compromised, and never
+committed. Backups are private and verified before test restoration.
+
+Detailed operations and test notes:
+[Phase 2](docs/PHASE2_PERCEPTION_HOSTINGER.md) ·
+[Phase 3](docs/PHASE3_BEHAVIOR.md) ·
+[Phase 4](docs/PHASE4_EVOLUTION.md) ·
+[Phase 5](docs/PHASE5_DISTRIBUTION.md).
