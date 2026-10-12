@@ -204,3 +204,28 @@ test("bounded privacy-preserving cycle metrics survive restarts and verified bac
   assert.equal(verifySnapshot(target).rootHash, snapshot.integrity.rootHash);
   assert.equal(metricsStatus(target).failures, 1);
 });
+
+
+test("the final safety-audit slot is reserved for emergency stopping", t => {
+  const dir = fixture(t);
+  for (let i = 0; i < 127; i++) {
+    const paused = i % 2 === 0;
+    changeInterlock(
+      dir, paused ? "paused" : "running",
+      paused ? "PAUSE_ELDRITCH" : "RESUME_ELDRITCH",
+      "capacity-test", T + i,
+    );
+  }
+  assert.equal(interlockStatus(dir).revision, 127);
+  assert.equal(interlockStatus(dir).mode, "paused");
+  assert.throws(() =>
+    changeInterlock(dir, "running", "RESUME_ELDRITCH", "no-audit-space", T + 128),
+  /capacity reserved/);
+  assert.equal(changeInterlock(dir, "emergency",
+    "EMERGENCY_STOP_ELDRITCH", "last-resort", T + 129).mode, "emergency");
+  assert.equal(interlockStatus(dir).revision, 128);
+  assert.equal(interlockAudit(dir).at(-1).to, "emergency");
+  assert.throws(() =>
+    changeInterlock(dir, "running", "RESUME_ELDRITCH", "needs-archive", T + 130),
+  /capacity reserved/);
+});
