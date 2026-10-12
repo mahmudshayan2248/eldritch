@@ -27,6 +27,7 @@ export function plan(rules,events,existing=[],limit=MAX_TASKS){
  if(!Array.isArray(events)||!Array.isArray(existing)||existing.length>MAX_TASKS||
  !Number.isInteger(limit)||limit<0||limit>MAX_TASKS)throw Error("Invalid planner input");
  const keys=new Set(existing.map(x=>x.key)),out=[];
+ if(limit===0)return out;
  for(const event of events){
   if(!Number.isSafeInteger(event.seq)||!["discovery","alarm","heartbeat"].includes(event.kind))continue;
   for(const rule of checked){
