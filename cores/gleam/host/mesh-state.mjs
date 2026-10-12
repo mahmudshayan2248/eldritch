@@ -7,6 +7,7 @@ import { randomBytes, randomUUID, createHash, timingSafeEqual } from "node:crypt
 import { dataDirectory, readJsonFile, writeAtomicJSON, withExclusive } from "./store.mjs";
 import { validateWork, verifyResult, workFingerprint } from "./mesh-work.mjs";
 import { assertRunning } from "./resilience-state.mjs";
+import { validatePersistedJob } from "./mesh-integrity.mjs";
 
 const MAX_WORKERS = 16;
 const MAX_JOBS = 256;
@@ -94,6 +95,7 @@ function load(dir) {
         job.attempts < 0 || job.attempts > MAX_ATTEMPTS) {
       throw new Error("Invalid job ledger record");
     }
+    validatePersistedJob(job, new Set(data.workers.map(worker => worker.id)));
   }
   return data;
 }

@@ -54,5 +54,23 @@ for its receipt, restart must preserve the receipt and use a new PID, and the
 dead-letter probe must explicitly report idle with attempts unchanged.
 Standalone strengthened failure drill passed.
 
+Milestone 3 commit: `4c039be`.
+Milestone 4: persisted mesh record integrity is checked on every ledger load:
+identity/provenance fingerprints, lease ownership/fences/timestamps, receipt
+consistency and finished-result verification. Corruption regression confirms
+rejected writes preserve the original bytes. Full Node suite: 89 passed;
+topology and package/release verification passed. Gleam JS: 21 passed at baseline
+(no Gleam source changed). Erlang tests not run; runtime absent locally.
+
+Current increment: approximately 283 added implementation/test lines (including
+integration edits), plus progress/runbook documentation; about 30 removed lines.
+The 10,000-line objective and the larger backlog remain incomplete.
+
+Exact continuation: finish item 3 with completion-response loss, emergency-stop
+reconnect and explicit backoff timing assertions; improve child process cleanup
+on startup/spawn failures. Item 4 still needs a compatibility-safe missing-ledger
+binding and more persisted-record corruption cases. Then design item 5 archival
+before implementing event delivery. Keep all tests in temporary directories.
+
 Real Hostinger, external HTTPS, physical Windows worker and power-loss recovery
 remain unverified. No deployment or remote infrastructure work is authorized.
