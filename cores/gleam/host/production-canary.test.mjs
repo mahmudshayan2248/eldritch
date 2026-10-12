@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { once } from "node:events";
 import { join } from "node:path";
@@ -9,6 +9,7 @@ import { serve } from "./cli.mjs";
 import { provisionWorker, meshStatus, listWorkers, submitJob, listJobs } from "./mesh-state.mjs";
 import { engageInterlock } from "./resilience-actions.mjs";
 import { probeCanary, validateCanaryOptions } from "./production-canary.mjs";
+import { recordCanaryEvidence, verifyCanaryEvidence } from "./canary-evidence.mjs";
 
 const ADMIN = "ADMIN-" + "a".repeat(64);
 
@@ -168,4 +169,43 @@ test("bounded canary detects oversized JSON and never reports injected secrets",
   assert.ok(!JSON.stringify(report).includes(ADMIN));
   assert.ok(!JSON.stringify(report).includes("b".repeat(64)));
   assert.equal(report.remoteRequests, 8);
+});
+
+
+test("private canary evidence omits arbitrary fields and detects later tampering", async t => {
+  const f = await fixture(t);
+  const evidenceDir = mkdtempSync(join(tmpdir(), "eldritch-canary-ledger-"));
+  t.after(() => rmSync(evidenceDir, { recursive: true, force: true }));
+  const report = await probeCanary({ ...f, expectedIdentity: f.identity });
+  const maliciousExtras = {
+    ...report,
+    adminToken: f.adminToken,
+    workerToken: f.workerToken,
+    extra: "private sensitive text",
+  };
+  const append = recordCanaryEvidence(evidenceDir, maliciousExtras);
+  assert.equal(append.recorded, true);
+  assert.equal(append.passed, true);
+  const verified = verifyCanaryEvidence(evidenceDir);
+  assert.equal(verified.valid, true);
+  assert.equal(verified.entries, 1);
+  const path = join(evidenceDir, "canary-evidence.json");
+  const data = readFileSync(path, "utf8");
+  assert.ok(!data.includes(f.adminToken));
+  assert.ok(!data.includes(f.workerToken));
+  assert.ok(!data.includes("private sensitive text"));
+  assert.equal(recordCanaryEvidence(evidenceDir, report).number, 2);
+  const corrupted = JSON.parse(readFileSync(path, "utf8"));
+  corrupted.entries[0].report.passed = false;
+  writeFileSync(path, JSON.stringify(corrupted));
+  assert.throws(() => verifyCanaryEvidence(evidenceDir), /chain integrity/);
+  assert.throws(() => recordCanaryEvidence(evidenceDir, report), /chain integrity/);
+});
+
+test("evidence cannot be written into a public web root", async t => {
+  const f = await fixture(t);
+  const report = await probeCanary({ ...f, expectedIdentity: f.identity });
+  assert.throws(() =>
+    recordCanaryEvidence("/tmp/public_html/canary-data", report),
+  /public web roots/);
 });
