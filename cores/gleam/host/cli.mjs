@@ -15,6 +15,9 @@ import * as mesh from "./mesh-state.mjs";
 import * as intelligence from "./intelligence-control.mjs";
 import { localWorkOnce } from "./mesh-local.mjs";
 import { verifySnapshot } from "./backup-integrity.mjs";
+import { persistenceStatus, preparePersistence, verifyPersistence } from "./deployment-persistence.mjs";
+import { verifyRelease } from "./release-manifest.mjs";
+import { restoreDrill } from "./restore-drill.mjs";
 import { interlockStatus, interlockAudit } from "./resilience-state.mjs";
 import { engageInterlock, resumeInterlock } from "./resilience-actions.mjs";
 import { doctor, hostingPreflight } from "./resilience-doctor.mjs";
@@ -285,13 +288,30 @@ export async function main(argv = process.argv.slice(2)) {
       if (action === "metrics") return output(metricsStatus(dir));
       if (action === "preflight") return output(hostingPreflight(dir));
       if (action === "audit") return output(interlockAudit(dir));
+      if (action === "persistence") {
+        const sub = argv[2] || "status";
+        if (sub === "status") return output(persistenceStatus(dir));
+        if (sub === "prepare") return output(preparePersistence(dir));
+        if (sub === "verify") return output(verifyPersistence(dir));
+        throw Error("Usage: ops persistence status|prepare|verify");
+      }
+      if (action === "release") {
+        if (argv[2] !== "verify" || !argv[3]) {
+          throw Error("Usage: ops release verify DEPLOYED_RELEASE_DIRECTORY");
+        }
+        return output(verifyRelease(argv[3]));
+      }
+      if (action === "restore-drill") {
+        if (!argv[2]) throw Error("Usage: ops restore-drill SNAPSHOT_DIRECTORY");
+        return output(restoreDrill(argv[2], { liveDirectory: dir }));
+      }
       if (action === "pause") return output(
         engageInterlock(dir, "paused", argv[2]));
       if (action === "emergency") return output(
         engageInterlock(dir, "emergency", argv[2]));
       if (action === "resume") return output(
         resumeInterlock(dir, argv[2]));
-      throw Error("Usage: ops status|doctor|metrics|preflight|audit|pause|emergency|resume");
+      throw Error("Usage: ops status|doctor|metrics|preflight|audit|pause|emergency|resume|persistence|release|restore-drill");
     }
     case "init": return output(birth());
     case "status": return output(status());
