@@ -43,13 +43,16 @@ jobs:
         run: gleam test --target ${{ matrix.target }}
       - name: Test Node runtime adapter
         if: matrix.target == 'javascript'
-        run: node --test host/runtime.test.mjs
+        run: node --test host/*.test.mjs
       - name: Native CLI smoke test
         if: matrix.target == 'javascript'
         run: |
           export ELDRITCH_NATIVE_DATA="$RUNNER_TEMP/eldritch-native-smoke"
           node host/cli.mjs init
           node host/cli.mjs tick
+          node host/cli.mjs cycle
+          node host/cli.mjs memory stats
+          node host/cli.mjs sources list
           node host/cli.mjs status
           node host/cli.mjs experiment 42
       - name: Compile and exercise OTP supervisor
