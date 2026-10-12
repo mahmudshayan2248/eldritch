@@ -32,9 +32,10 @@ fn offset(seed_value: Int, span: Int) -> Int {
 }
 
 pub fn mutate(genome: Genome, random_seed: Int) -> Genome {
+  let observation_shift = { offset(random_seed, 11) - 5 } * 1000
   Genome(
     observation_ms: clamp(
-      genome.observation_ms + (offset(random_seed, 11) - 5) * 1000,
+      genome.observation_ms + observation_shift,
       10_000,
       3_600_000,
     ),
