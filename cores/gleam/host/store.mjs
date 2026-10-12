@@ -4,7 +4,7 @@ import {
   openSync, closeSync, writeSync, fsyncSync, unlinkSync, statSync,
 } from "node:fs";
 import { randomUUID } from "node:crypto";
-import { resolve, join } from "node:path";
+import { resolve, join, dirname } from "node:path";
 import os from "node:os";
 
 const MAX_JOURNAL_BYTES = 32 * 1024 * 1024;
@@ -23,7 +23,22 @@ function atomicJSON(file, object) {
   try {
     writeFileSync(tmp, JSON.stringify(object, null, 2) + "\n",
       { encoding: "utf8", mode: 0o600, flag: "wx" });
+    // Flush bytes before atomic rename; protect leases against abrupt power loss.
+    const descriptor = openSync(tmp, "r");
+    try { fsyncSync(descriptor); } finally { closeSync(descriptor); }
     renameSync(tmp, file);
+    // Filesystem support for directory fsync differs by operating system.
+    let folder;
+    try {
+      folder = openSync(dirname(file), "r");
+      fsyncSync(folder);
+    } catch (error) {
+      if (!["EINVAL", "ENOTSUP", "EISDIR", "EPERM", "EACCES"].includes(error.code)) {
+        throw error;
+      }
+    } finally {
+      if (folder !== undefined) closeSync(folder);
+    }
   } finally {
     if (existsSync(tmp)) unlinkSync(tmp);
   }
