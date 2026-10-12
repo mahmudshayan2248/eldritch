@@ -11,6 +11,7 @@ import { listRecords, findRecords, memoryStats } from "./memory.mjs";
 import { exportFile, importFile } from "./replication.mjs";
 import * as behavior from "./behavior-runtime.mjs";
 import * as laboratory from "./evolution-control.mjs";
+import * as mesh from "./mesh-state.mjs";
 import { readFileSync } from "node:fs";
 
 async function operationalCycle(directory = dataDirectory()) {
@@ -81,6 +82,52 @@ export function serve() {
   const server = http.createServer(async (request, response) => {
     try {
       const url = new URL(request.url, "http://localhost");
+      // Worker credentials have a separate, strictly scoped authorization path.
+      const workerRoutes = new Set([
+        "/api/v1/mesh/heartbeat", "/api/v1/mesh/claim",
+        "/api/v1/mesh/renew", "/api/v1/mesh/complete", "/api/v1/mesh/fail",
+      ]);
+      if (workerRoutes.has(url.pathname)) {
+        if (request.method !== "POST") {
+          return respond(response, 405, { error: "POST required" });
+        }
+        const authorization = request.headers.authorization;
+        const workerId = request.headers["x-eldritch-worker-id"];
+        const match = typeof authorization === "string"
+          ? /^Bearer ([a-f0-9]{64})$/.exec(authorization) : null;
+        if (typeof workerId !== "string" || !match ||
+            !mesh.workerAuth(dataDirectory(), workerId, match[1])) {
+          return respond(response, 401, { error: "Worker authentication required" });
+        }
+        const body = await parseBody(request);
+        const directory = dataDirectory();
+        if (url.pathname.endsWith("/heartbeat")) {
+          return respond(response, 200, {
+            data: mesh.heartbeatWorker(directory, workerId),
+          });
+        }
+        if (url.pathname.endsWith("/claim")) {
+          return respond(response, 200, {
+            data: mesh.claimJob(directory, workerId),
+          });
+        }
+        if (url.pathname.endsWith("/renew")) {
+          return respond(response, 200, {
+            data: mesh.renewLease(directory, workerId,
+              body.jobId, body.leaseId, body.fence),
+          });
+        }
+        if (url.pathname.endsWith("/complete")) {
+          return respond(response, 200, {
+            data: mesh.finishJob(directory, workerId,
+              body.jobId, body.leaseId, body.fence, body.result),
+          });
+        }
+        return respond(response, 200, {
+          data: mesh.failJob(directory, workerId,
+            body.jobId, body.leaseId, body.fence, body.reason),
+        });
+      }
       if (url.pathname === "/health" && request.method === "GET") {
         return respond(response, 200, { ok: true, service: "eldritch-native" });
       }
@@ -103,6 +150,18 @@ export function serve() {
       }
       if (request.method === "GET" && url.pathname === "/api/v1/lab/status") {
         return respond(response, 200, { data: laboratory.labStatus() });
+      }
+      if (request.method === "GET" && url.pathname === "/api/v1/mesh/status") {
+        return respond(response, 200, { data: mesh.meshStatus() });
+      }
+      if (request.method === "GET" && url.pathname === "/api/v1/mesh/workers") {
+        return respond(response, 200, { data: mesh.listWorkers() });
+      }
+      if (request.method === "GET" && url.pathname === "/api/v1/mesh/jobs") {
+        return respond(response, 200, { data: mesh.listJobs() });
+      }
+      if (request.method === "GET" && url.pathname === "/api/v1/mesh/audit") {
+        return respond(response, 200, { data: mesh.auditEntries() });
       }
       if (request.method === "GET" && url.pathname === "/api/v1/lab/experiments") {
         return respond(response, 200, { data: laboratory.listExperiments() });
@@ -189,6 +248,48 @@ export async function main(argv = process.argv.slice(2)) {
         laboratory.rollbackConfig(dir, argv[2]));
       if (action === "audit") return output(laboratory.auditTrail(dir));
       throw Error("Usage: lab status|list|inspect|verify|run|stage|shadow|cancel|approve|promote|rollback|audit");
+    }
+    case "mesh": {
+      const directory = dataDirectory();
+      birth(directory);
+      const action = argv[1] || "status";
+      if (action === "status") return output(mesh.meshStatus(directory));
+      if (action === "workers") return output(mesh.listWorkers(directory));
+      if (action === "jobs") return output(mesh.listJobs(directory, Number(argv[2] ?? 30)));
+      if (action === "audit") return output(mesh.auditEntries(directory));
+      if (action === "sweep") return output(mesh.sweepExpired(directory));
+      if (action === "provision") return output(mesh.provisionWorker(directory, argv[2]));
+      if (action === "disable") return output(mesh.disableWorker(directory, argv[2]));
+      if (action === "cancel") return output(mesh.cancelJob(directory, argv[2]));
+      if (action === "enqueue-text") {
+        if (!argv[3]) throw Error("Usage: mesh enqueue-text KEY TEXT");
+        return output(mesh.submitJob(directory,
+          { type: "text_analysis", text: argv[3] },
+          argv[2] === "auto" ? null : argv[2]));
+      }
+      if (action === "enqueue-numbers") {
+        if (!argv[3]) throw Error("Usage: mesh enqueue-numbers KEY COMMA_SEPARATED_VALUES");
+        const samples = argv[3].split(",").map(v => Number(v));
+        return output(mesh.submitJob(directory,
+          { type: "numeric_profile", samples },
+          argv[2] === "auto" ? null : argv[2]));
+      }
+      if (action === "seed-memory") {
+        const count = Number(argv[2] ?? 5);
+        if (!Number.isSafeInteger(count) || count < 1 || count > 20) {
+          throw Error("seed-memory count must be 1–20");
+        }
+        const records = listRecords(directory, 10_000).slice(-count);
+        const results = records.map(record => mesh.submitJob(directory, {
+          type: "text_analysis",
+          text: record.item.title + "\n" + record.item.summary,
+          sourceHash: record.hash,
+        }, "observation:" + record.hash));
+        return output({ considered: records.length,
+          added: results.filter(result => !result.duplicate).length,
+          duplicates: results.filter(result => result.duplicate).length });
+      }
+      throw Error("Usage: mesh status|workers|jobs|audit|sweep|provision|disable|cancel|enqueue-text|enqueue-numbers|seed-memory");
     }
     case "run": {
       const interval = Number(process.env.ELDRITCH_NATIVE_POLL_MS || 5000);
