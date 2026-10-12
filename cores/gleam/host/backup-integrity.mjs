@@ -95,6 +95,7 @@ export function verifySnapshot(destination) {
   const root = resolve(destination);
   const file = join(root, "manifest.json");
   if (!existsSync(file)) throw Error("Snapshot integrity manifest is missing");
+  isFile(file);
   const manifest = readJsonFile(file, "Snapshot manifest");
   if (manifest?.schema !== 1 ||
       !Array.isArray(manifest.files) ||
