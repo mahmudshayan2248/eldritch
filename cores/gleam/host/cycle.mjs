@@ -3,6 +3,7 @@ import { dataDirectory, readIdentity, withExclusive } from "./store.mjs";
 import { tick, recordSignal } from "./runtime.mjs";
 import { reserveDue, markSourceStatus, parseItems, secureFetch } from "./perception.mjs";
 import { normalizeObservation, storeRecord, memoryStats } from "./memory.mjs";
+import { activeConfig } from "./evolution-control.mjs";
 import * as gleamObservatory from "../build/dev/javascript/eldritch_native/eldritch_native/observatory.mjs";
 
 export async function cycle({
@@ -16,7 +17,8 @@ export async function cycle({
     throw new Error("Invalid bounded-cycle parameters");
   }
   const heartbeat = tick(directory, now);
-  const sources = reserveDue(directory, now, maxSources);
+  const effective = activeConfig(directory).genome;
+  const sources = reserveDue(directory, now, maxSources, effective.observationMs);
   const processed = [];
   for (const source of sources) {
     let added = 0;
@@ -64,6 +66,7 @@ export async function cycle({
   return {
     heartbeat: { due: heartbeat.due, emitted: Boolean(heartbeat.emitted) },
     sourcesDue: sources.length,
+    observationIntervalFloorMs: effective.observationMs,
     processed,
     memory: memoryStats(directory),
   };
