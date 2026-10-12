@@ -39,6 +39,22 @@ test("lease expiry and exponential retry deadlines enforce exact boundaries", t 
     }
   }
 });
+
+test("queue diagnostics report delay age and bounded remaining capacity without payloads", t => {
+  const dir = fixture(t);
+  provisionWorker(dir, "worker-one", T);
+  submitJob(dir, textJob, "metrics:one", T);
+  submitJob(dir, textJob, "metrics:two", T);
+  const lease = claimJob(dir, "worker-one", T).job;
+  failJob(dir, "worker-one", lease.id, lease.leaseId, lease.fence, "retry", T + 10);
+  const report = meshStatus(dir, T + 11).diagnostics;
+  assert.equal(report.readyJobs, 1);
+  assert.equal(report.delayedRetries, 1);
+  assert.equal(report.oldestPendingAgeMs, 11);
+  assert.equal(report.queueSlotsRemaining, 254);
+  assert.equal(report.archiveSlotsRemaining, 16);
+  assert.ok(!JSON.stringify(report).includes(textJob.text));
+});
 function fixture(t) {
   const dir = mkdtempSync(join(tmpdir(), "eldritch-mesh-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));

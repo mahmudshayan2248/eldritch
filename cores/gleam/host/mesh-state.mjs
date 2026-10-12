@@ -491,6 +491,19 @@ export function meshStatus(dir = dataDirectory(), now = Date.now()) {
     leasesExpiredPendingSweep: state.jobs.filter(j =>
       j.state === "leased" && j.lease.expiresAt <= now).length,
     auditEntries: state.audit.length,
+    diagnostics: {
+      readyJobs: state.jobs.filter(job => job.state === "pending" && job.readyAt <= now).length,
+      delayedRetries: state.jobs.filter(job => job.state === "pending" && job.readyAt > now).length,
+      retriedJobs: state.jobs.filter(job => job.attempts > 1).length,
+      oldestPendingAgeMs: state.jobs.filter(job => job.state === "pending")
+        .reduce((age, job) => Math.max(age, Math.max(0, now - job.createdAt)), 0),
+      queueSlotsRemaining: MAX_JOBS - state.jobs.length,
+      auditSlotsRemaining: MAX_AUDIT - state.audit.length,
+      archives: (state.auditArchives ?? []).length,
+      archiveSlotsRemaining: 16 - (state.auditArchives ?? []).length,
+      queueCapacityReached: state.jobs.length === MAX_JOBS,
+      auditCapacityReached: state.audit.length === MAX_AUDIT,
+    },
     coordinator: "single-host-file-ledger",
     multiHostWriteSafe: false,
   };

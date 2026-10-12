@@ -159,3 +159,7 @@ legacy harness race: `status()` attempted a write lock during coordinator
 heartbeat. Replaced its identity assertions with `readIdentity()`; lock
 enforcement remains unchanged. Full suite then passed 101 tests; topology and
 package verification passed. Focused event/mesh health checks: 14 passed.
+Milestone 14 commit: recorded in Git under the outbox replay verification commit.
+Milestone 15: authenticated mesh status now reports ready jobs, delayed retries,
+oldest pending age, retry counts and remaining queue/audit/archive capacity.
+Only aggregate metadata is exposed. Focused queue diagnostics tests passed.
