@@ -1,0 +1,43 @@
+name: Native Gleam Dual Runtime
+
+on:
+  push:
+    branches: [feature/gleam-beam-core]
+    paths:
+      - "cores/gleam/**"
+      - ".github/workflows/native-gleam.yml"
+  pull_request:
+    paths:
+      - "cores/gleam/**"
+      - ".github/workflows/native-gleam.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dual-target:
+    name: Gleam / ${{ matrix.target }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [javascript, erlang]
+    defaults:
+      run:
+        working-directory: cores/gleam
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Gleam and Erlang/OTP
+        uses: erlef/setup-beam@v1
+        with:
+          otp-version: "27"
+          gleam-version: "1.18.0"
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Typecheck both runtimes
+        run: gleam check --target ${{ matrix.target }}
+      - name: Execute core regression tests
+        run: gleam test --target ${{ matrix.target }}
