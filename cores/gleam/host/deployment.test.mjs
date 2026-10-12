@@ -119,13 +119,15 @@ test("preflight fails despite operator attestations if proof or release is missi
     ELDRITCH_HOSTING_SINGLE_WRITER_VERIFIED: "1",
     ELDRITCH_HOSTING_CRON_VERIFIED: "1",
   };
-  assert.equal(hostingPreflight(dir, settings).passed, false);
+  assert.equal(hostingPreflight(dir, settings, { runningReleaseRoot: root }).passed, false);
   preparePersistence(dir, { now: Date.now(), pid: 1200 });
   verifyPersistence(dir, { now: Date.now(), pid: 1201 });
-  assert.equal(hostingPreflight(dir, settings).passed, true);
+  assert.equal(hostingPreflight(dir, settings, { runningReleaseRoot: root }).passed, true);
+  assert.equal(hostingPreflight(dir, settings).passed, false,
+    "A valid manifest from a different code directory must not certify the running app");
   assert.equal(hostingPreflight(dir, {
     ...settings, ELDRITCH_RELEASE_ROOT: "/tmp/not-a-release",
-  }).passed, false);
+  }, { runningReleaseRoot: root }).passed, false);
   assert.equal(hostingPreflight(dir, settings).actualRemoteDeploymentVerified, false);
 });
 
