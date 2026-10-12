@@ -1,9 +1,9 @@
 {
   "name": "eldritch-native-host",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
-  "description": "ELDRITCH typed Gleam core, safe worker mesh and deployment-readiness verification",
+  "description": "ELDRITCH Gleam core, durable worker mesh and read-only production canary",
   "engines": {
     "node": ">=20"
   },
@@ -27,6 +27,8 @@
     "deployment:topology": "node scripts/validate-topology.mjs",
     "deployment:package": "node scripts/prepare-hostinger.mjs",
     "deployment:release-verify": "node host/cli.mjs ops release verify ./dist/hostinger",
-    "deployment:persistence": "node host/cli.mjs ops persistence status"
+    "deployment:persistence": "node host/cli.mjs ops persistence status",
+    "canary:run": "node host/cli.mjs canary run",
+    "canary:history": "node host/cli.mjs canary history"
   }
 }
