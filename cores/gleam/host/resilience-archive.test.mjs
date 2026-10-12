@@ -7,6 +7,55 @@ import { birth, backup } from "./runtime.mjs";
 import { changeInterlock, archiveResilienceAudit, interlockStatus, resilienceArchives, assertRunning } from "./resilience-state.mjs";
 import { resumeInterlock } from "./resilience-actions.mjs";
 import { verifySnapshot } from "./backup-integrity.mjs";
+import { spawnSync } from "node:child_process";
+
+for (const phase of ["before", "after"]) {
+  test(`resilience archive SIGKILL ${phase} rename preserves emergency stop`, t => {
+    const dir = mkdtempSync(join(tmpdir(), "eldritch-interlock-crash-"));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    birth(dir);
+    changeInterlock(dir, "emergency", "EMERGENCY_STOP_ELDRITCH");
+    const file = join(dir, "resilience-state.json");
+    const before = readFileSync(file, "utf8");
+    const child = spawnSync(process.execPath, ["--input-type=module", "-e", `
+      import fs from 'node:fs';
+      import { syncBuiltinESMExports } from 'node:module';
+      const rename = fs.renameSync;
+      fs.renameSync = (from, to) => {
+        if (to.endsWith('/resilience-state.json') && '${phase}' === 'before')
+          process.kill(process.pid, 'SIGKILL');
+        rename(from, to);
+        if (to.endsWith('/resilience-state.json')) process.kill(process.pid, 'SIGKILL');
+      };
+      syncBuiltinESMExports();
+      const { archiveResilienceAudit } = await import('./resilience-state.mjs');
+      archiveResilienceAudit(process.env.TEST_DATA, 'ARCHIVE_RESILIENCE_AUDIT');
+    `], { cwd: new URL('.', import.meta.url), env: { ...process.env, TEST_DATA: dir }, timeout: 10000 });
+    assert.equal(child.signal, "SIGKILL", child.stderr?.toString());
+    assert.equal(interlockStatus(dir).mode, "emergency");
+    assert.equal(interlockStatus(dir).revision, 1);
+    assert.throws(() => assertRunning(dir), /emergency/);
+    assert.equal(resilienceArchives(dir).archives.length, phase === "before" ? 0 : 1);
+    if (phase === "before") assert.equal(readFileSync(file, "utf8"), before);
+  });
+}
+
+test("resilience archive capacity rejects writes without losing stopped history", t => {
+  const dir = mkdtempSync(join(tmpdir(), "eldritch-interlock-capacity-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  birth(dir);
+  for (let i = 0; i < 16; i++) {
+    changeInterlock(dir, "emergency", "EMERGENCY_STOP_ELDRITCH");
+    archiveResilienceAudit(dir, "ARCHIVE_RESILIENCE_AUDIT");
+    if (i < 15) changeInterlock(dir, "paused", "PAUSE_ELDRITCH");
+  }
+  const file = join(dir, "resilience-state.json");
+  const before = readFileSync(file, "utf8");
+  assert.throws(() => archiveResilienceAudit(dir, "ARCHIVE_RESILIENCE_AUDIT"), /capacity/);
+  assert.equal(readFileSync(file, "utf8"), before);
+  assert.equal(resilienceArchives(dir).archives.length, 16);
+  assert.throws(() => assertRunning(dir), /emergency/);
+});
 
 test("resilience archival preserves stopped mode and monotonic revisions through recovery", t => {
   const dir = mkdtempSync(join(tmpdir(), "eldritch-safety-archive-"));

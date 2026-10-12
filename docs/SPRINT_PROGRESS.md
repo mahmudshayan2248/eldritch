@@ -171,6 +171,11 @@ four worker crash cases pass. Final Node suite: 104 passed; topology and
 package/release verification passed. Gleam JavaScript baseline: 21 passed
 (no Gleam source changed). Erlang runtime unavailable locally.
 
+Milestone 17: actual child-process SIGKILL before and after resilience archive
+rename preserves emergency mode, revision and readable old/new generations.
+Sixteen-archive capacity rejection preserves exact bytes. Focused suite: 4 passed.
+Crash evidence is process termination, not physical power-loss certification.
+
 Cumulative added implementation/test lines are approximately 1,100 since
 `40f8e51`, excluding documentation. The 10,000-line target is incomplete.
 
