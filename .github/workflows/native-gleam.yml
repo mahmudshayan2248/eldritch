@@ -2,7 +2,7 @@ name: Native Gleam Dual Runtime
 
 on:
   push:
-    branches: [feature/gleam-beam-core, feature/phase4-evolution, feature/phase5-distribution, feature/phase6-intelligence, feature/phase7-resilience, feature/phase8-deployment, feature/phase9-canary]
+    branches: [feature/gleam-beam-core, feature/phase4-evolution, feature/phase5-distribution, feature/phase6-intelligence, feature/phase7-resilience, feature/phase8-deployment, feature/phase9-canary, codex/phase10-integration]
     paths:
       - "cores/gleam/**"
       - ".github/workflows/native-gleam.yml"
