@@ -38,6 +38,9 @@ also accepted missing claim data as idle and missing completion data as success.
 
 Initial baseline: Gleam JS 21 passed; Node 80 passed. Erlang is unavailable.
 Milestone 1: streaming body cap and poll cleanup; focused tests 6 passed.
+Milestone 1 commit: `59cecd7`.
+Milestone 2: strict claim/lease/completion protocol validation; focused tests
+10 passed, full Node suite 88 passed, topology and packaged release passed.
 New source/test counts and final full-suite evidence are recorded below after
 verification. Existing private organism state is outside this sprint's writes.
 Next task after protocol validation: backlog item 3, then item 4. Review the

@@ -161,6 +161,14 @@ interval, until Ctrl+C.
 Only HTTP on **loopback** is accepted. Remote worker traffic must use
 `https://` with a valid certificate. Redirects are rejected.
 
+The worker enforces the 128 KiB response limit while streaming and cancels
+oversized bodies. Claim replies must contain a valid coordinator timestamp
+and explicit job/null payload. Live leases require bounded identifiers,
+positive fences and expiry within the protocol's 60-second maximum relative
+to coordinator time. Completion is reported only after an acknowledgement
+for the exact job in `done` state. Polling waits release cancellation listeners
+on every timeout, avoiding listener accumulation during long operation.
+
 ## Optional remote Windows Mac mini worker
 
 Once the coordinator is hosted securely, copy the compiled package

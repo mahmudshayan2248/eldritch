@@ -3,6 +3,7 @@
 // instructions other than tightly validated, local deterministic work types.
 import { executeWork, validateWork } from "./mesh-work.mjs";
 import { readCoordinatorJSON, waitForPoll } from "./worker-transport.mjs";
+import { validateClaim, validateCompletion } from "./worker-protocol.mjs";
 
 function settings(options = {}) {
   const rawUrl = options.url || process.env.ELDRITCH_COORDINATOR_URL;
@@ -52,13 +53,8 @@ export async function workOnce(options = {}) {
   const fetchImpl = options.fetchImpl || globalThis.fetch;
   await send(config, "heartbeat", {}, fetchImpl);
   const claim = await send(config, "claim", {}, fetchImpl);
-  if (!claim || !claim.job) return { claimed: false, workerId: config.workerId };
-  const job = claim.job;
-  // Reject any unexpected work contract BEFORE attempting local processing.
-  if (typeof job.id !== "string" || typeof job.leaseId !== "string" ||
-      !Number.isSafeInteger(job.fence)) {
-    throw Error("Coordinator supplied invalid lease");
-  }
+  const job = validateClaim(claim);
+  if (job === null) return { claimed: false, workerId: config.workerId };
   let output;
   try {
     const spec = validateWork(job.spec);
@@ -73,6 +69,7 @@ export async function workOnce(options = {}) {
   const receipt = await send(config, "complete", {
     jobId: job.id, leaseId: job.leaseId, fence: job.fence, result: output,
   }, fetchImpl);
+  validateCompletion(receipt, job.id);
   return {
     claimed: true, completed: true, workerId: config.workerId,
     jobId: job.id, duplicate: Boolean(receipt?.duplicate),
