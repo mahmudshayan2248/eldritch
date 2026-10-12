@@ -98,7 +98,14 @@ function readLedger(directory) {
         hash !== digest(body)) {
       throw Error("Canary evidence chain integrity mismatch");
     }
-    reportSummary(entry.report);
+    const reconstructed = reportSummary({
+      ...entry.report,
+      schema: 1, phase: 9, remoteMutations: 0,
+      workerAuthorizationTested: entry.report?.checks?.length === 8,
+    });
+    if (JSON.stringify(reconstructed) !== JSON.stringify(entry.report)) {
+      throw Error("Stored canary evidence is not canonical");
+    }
     parent = hash;
   }
   return doc;
