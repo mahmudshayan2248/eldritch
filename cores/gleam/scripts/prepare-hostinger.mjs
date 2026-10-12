@@ -25,9 +25,14 @@ writeFileSync(join(output, ".env.example"), [
   "ELDRITCH_NATIVE_HOST=127.0.0.1",
   "ELDRITCH_NATIVE_TOKEN=",
   "ELDRITCH_NATIVE_POLL_MS=5000",
+  "ELDRITCH_HOSTING_PERSISTENCE_VERIFIED=0",
+  "ELDRITCH_HOSTING_TLS_VERIFIED=0",
+  "ELDRITCH_HOSTING_SINGLE_WRITER_VERIFIED=0",
+  "ELDRITCH_HOSTING_CRON_VERIFIED=0",
   "",
 ].join("\n"), { mode: 0o600 });
 console.log("Deployment candidate created at:", output);
 console.log("Contains compiled Gleam JavaScript, host adapter, and package.json.");
 console.log("SECURITY: external binding is disabled and the admin token is empty in the example.");
-console.log("Review private persistent storage, set a unique strong token, then explicitly enable web mode.");
+console.log("Run node host/cli.mjs ops preflight and verify all hosting constraints before web-mode opt-in.");
+console.log("Attestation environment flags are never proof of actual Hostinger behavior.");
