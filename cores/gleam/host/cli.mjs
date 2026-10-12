@@ -10,7 +10,17 @@ import { dataDirectory } from "./store.mjs";
 import { listRecords, findRecords, memoryStats } from "./memory.mjs";
 import { exportFile, importFile } from "./replication.mjs";
 import * as behavior from "./behavior-runtime.mjs";
+import * as laboratory from "./evolution-control.mjs";
 import { readFileSync } from "node:fs";
+
+async function operationalCycle(directory = dataDirectory()) {
+  const observed = await cycle({ directory });
+  const queued = behavior.schedule(directory);
+  const approvedBudget = laboratory.activeConfig(directory).genome.attentionBudget;
+  const executed = behavior.execute(directory, approvedBudget);
+  return { observed, queued, executed, evolutionRevision:
+    laboratory.activeConfig(directory).revision };
+}
 
 function output(value) {
   console.log(JSON.stringify(value, null, 2));
@@ -91,6 +101,12 @@ export function serve() {
         const limit = Number(url.searchParams.get("limit") || 30);
         return respond(response, 200, { data: listRecords(dataDirectory(), limit) });
       }
+      if (request.method === "GET" && url.pathname === "/api/v1/lab/status") {
+        return respond(response, 200, { data: laboratory.labStatus() });
+      }
+      if (request.method === "GET" && url.pathname === "/api/v1/lab/experiments") {
+        return respond(response, 200, { data: laboratory.listExperiments() });
+      }
       if (request.method === "GET" && url.pathname === "/api/v1/search") {
         const query = url.searchParams.get("q") || "";
         return respond(response, 200, { data: findRecords(dataDirectory(), query) });
@@ -99,7 +115,7 @@ export function serve() {
         return respond(response, 200, { data: tick() });
       }
       if (request.method === "POST" && url.pathname === "/api/v1/cycle") {
-        return respond(response, 200, { data: await cycle() });
+        return respond(response, 200, { data: await operationalCycle() });
       }
       if (request.method === "POST" && url.pathname === "/api/v1/events") {
         const body = await parseBody(request);
@@ -132,13 +148,18 @@ export async function main(argv = process.argv.slice(2)) {
     case "status": return output(status());
     case "events": return output(events(undefined, Number(argv[1] || 30)));
     case "tick": return output(tick());
-    case "cycle": { const observed = await cycle(); const queued = behavior.schedule(dataDirectory()); const executed = behavior.execute(dataDirectory()); return output({observed,queued,executed}); }
+    case "cycle": return output(await operationalCycle());
     case "behavior": {
       const dir=dataDirectory(); birth(dir);
       if(argv[1]==="rules") return output(behavior.rules(dir));
       if(argv[1]==="tasks") return output(behavior.tasks(dir));
       if(argv[1]==="plan") return output(behavior.schedule(dir));
-      if(argv[1]==="execute") return output(behavior.execute(dir,Number(argv[2]||20)));
+      if(argv[1]==="execute") {
+        const approvedBudget = laboratory.activeConfig(dir).genome.attentionBudget;
+        const requested = argv[2] === undefined ? approvedBudget : Number(argv[2]);
+        if (!Number.isSafeInteger(requested) || requested < 0) throw Error("Invalid task budget");
+        return output(behavior.execute(dir, Math.min(approvedBudget, requested)));
+      }
       if(argv[1]==="approve") return output(behavior.approve(dir,argv[2]));
       if(argv[1]==="install") {
         if(!argv[2]) throw Error("Usage: behavior install PATH_TO_RULES_JSON");
@@ -146,18 +167,39 @@ export async function main(argv = process.argv.slice(2)) {
       }
       throw Error("Usage: behavior rules|tasks|plan|execute|approve|install");
     }
+    case "lab": {
+      const dir = dataDirectory();
+      birth(dir);
+      const action = argv[1] || "status";
+      if (action === "status") return output(laboratory.labStatus(dir));
+      if (action === "list") return output(laboratory.listExperiments(dir));
+      if (action === "inspect") return output(laboratory.experimentDetail(dir, argv[2]));
+      if (action === "verify") return output(laboratory.verifyExperiment(dir, argv[2]));
+      if (action === "run") return output(laboratory.runExperiment(
+        dir, Number(argv[2] ?? 13), Number(argv[3] ?? 8),
+      ));
+      if (action === "stage") return output(laboratory.stageExperiment(dir, argv[2]));
+      if (action === "approve") return output(
+        laboratory.approveExperiment(dir, argv[2], argv[3]));
+      if (action === "promote") return output(
+        laboratory.promoteExperiment(dir, argv[2], argv[3]));
+      if (action === "rollback") return output(
+        laboratory.rollbackConfig(dir, argv[2]));
+      if (action === "audit") return output(laboratory.auditTrail(dir));
+      throw Error("Usage: lab status|list|inspect|verify|run|stage|approve|promote|rollback|audit");
+    }
     case "run": {
       const interval = Number(process.env.ELDRITCH_NATIVE_POLL_MS || 5000);
       if (!Number.isSafeInteger(interval) || interval < 1000 || interval > 60000) {
         throw new Error("Poll interval must be between 1 and 60 seconds");
       }
       birth();
-      await cycle();
+      await operationalCycle();
       let busy = false;
       setInterval(async () => {
         if (busy) return;
         busy = true;
-        try { await cycle(); } catch (error) { console.error(error.message); }
+        try { await operationalCycle(); } catch (error) { console.error(error.message); }
         finally { busy = false; }
       }, interval);
       return output({ running: true, pollMs: interval });
