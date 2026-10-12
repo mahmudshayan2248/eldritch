@@ -1,0 +1,421 @@
+// ELDRITCH phase 5: single-coordinator, durable, fenced remote work ledger.
+// All mutations share ONE atomic state document under the host's exclusive lock.
+// This is single-host coordination, NOT a cross-host transactional database.
+import { mkdirSync, existsSync } from "node:fs";
+import { join } from "node:path";
+import { randomBytes, randomUUID, createHash, timingSafeEqual } from "node:crypto";
+import { dataDirectory, readJsonFile, writeAtomicJSON, withExclusive } from "./store.mjs";
+import { validateWork, verifyResult, workFingerprint } from "./mesh-work.mjs";
+
+const MAX_WORKERS = 16;
+const MAX_JOBS = 256;
+const MAX_AUDIT = 2048;
+const LEASE_MS = 60_000;
+const MAX_ATTEMPTS = 3;
+const WORKER_OFFLINE_MS = 90_000;
+const WORKER_ID = /^[a-z][a-z0-9-]{1,47}$/;
+const JOB_KEY = /^[a-zA-Z0-9:_./-]{1,128}$/;
+const MAX_BACKOFF_MS = 300_000;
+const digest = (v) => createHash("sha256").update(v).digest("hex");
+const location = (dir) => join(dir, "mesh-state.json");
+
+function timestamp(now) {
+  if (!Number.isSafeInteger(now) || now < 0) throw new Error("Invalid coordinator clock");
+  return now;
+}
+
+function defaults() {
+  return { schema: 1, workers: [], jobs: [], audit: [], createdAt: Date.now() };
+}
+
+function checkAudit(entries) {
+  if (!Array.isArray(entries) || entries.length > MAX_AUDIT) {
+    throw new Error("Invalid mesh audit ledger");
+  }
+  let previous = "0".repeat(64);
+  for (const [index, row] of entries.entries()) {
+    const { hash, ...body } = row;
+    if (body.number !== index + 1 || body.previous !== previous ||
+        digest(JSON.stringify(body)) !== hash) {
+      throw new Error("Mesh audit chain integrity mismatch");
+    }
+    previous = hash;
+  }
+}
+
+function load(dir) {
+  const file = location(dir);
+  if (!existsSync(file)) return defaults();
+  const data = readJsonFile(file, "Distributed mesh ledger");
+  if (data?.schema !== 1 || !Array.isArray(data.jobs) ||
+      !Array.isArray(data.workers) || data.jobs.length > MAX_JOBS ||
+      data.workers.length > MAX_WORKERS ||
+      new Set(data.workers.map(w => w.id)).size !== data.workers.length ||
+      new Set(data.jobs.map(j => j.id)).size !== data.jobs.length ||
+      new Set(data.jobs.map(j => j.key)).size !== data.jobs.length) {
+    throw new Error("Mesh ledger schema, size, or uniqueness failure");
+  }
+  checkAudit(data.audit);
+  for (const w of data.workers) {
+    if (!WORKER_ID.test(w.id || "") ||
+        !/^[0-9a-f]{64}$/.test(w.tokenHash || "") ||
+        typeof w.enabled !== "boolean" ||
+        !Number.isSafeInteger(w.lastSeenMs)) {
+      throw new Error("Invalid worker record");
+    }
+  }
+  for (const job of data.jobs) {
+    validateWork(job.spec);
+    if (!JOB_KEY.test(job.key || "") ||
+        !["pending", "leased", "done", "dead", "cancelled"].includes(job.state) ||
+        !Number.isSafeInteger(job.fence) || job.fence < 0 ||
+        !Number.isSafeInteger(job.attempts) ||
+        job.attempts < 0 || job.attempts > MAX_ATTEMPTS) {
+      throw new Error("Invalid job ledger record");
+    }
+  }
+  return data;
+}
+
+function save(dir, state) {
+  writeAtomicJSON(location(dir), state);
+}
+
+function mutate(dir, action) {
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  return withExclusive(dir, () => {
+    const state = load(dir);
+    const result = action(state);
+    save(dir, state);
+    return result;
+  });
+}
+
+function audit(state, action, now, details) {
+  if (state.audit.length >= MAX_AUDIT) throw new Error("Mesh audit capacity reached");
+  const previous = state.audit.at(-1)?.hash ?? "0".repeat(64);
+  const body = {
+    number: state.audit.length + 1, at: now,
+    action, details, previous,
+  };
+  state.audit.push({ ...body, hash: digest(JSON.stringify(body)) });
+}
+
+function requireWorker(state, id) {
+  if (typeof id !== "string" || !WORKER_ID.test(id)) {
+    throw new Error("Invalid worker ID");
+  }
+  const worker = state.workers.find(x => x.id === id);
+  if (!worker || !worker.enabled) throw new Error("Worker not authorized or disabled");
+  return worker;
+}
+
+function publicWorker(worker, now = Date.now()) {
+  return {
+    id: worker.id,
+    enabled: worker.enabled,
+    createdAt: worker.createdAt,
+    lastSeenMs: worker.lastSeenMs,
+    online: worker.enabled && worker.lastSeenMs > 0 &&
+      now - worker.lastSeenMs <= WORKER_OFFLINE_MS &&
+      now >= worker.lastSeenMs,
+    registeredJobs: worker.completed,
+  };
+}
+
+function safeJob(job, includeSpec = false) {
+  const {
+    id, key, state, attempts, fence, readyAt, createdAt,
+    updatedAt, lease, result, lastError, sourceHash,
+  } = job;
+  return {
+    id, key, state, attempts, fence, readyAt, createdAt, updatedAt,
+    lease: lease ? {
+      workerId: lease.workerId, fence: lease.fence,
+      expiresAt: lease.expiresAt,
+    } : null,
+    result, lastError, sourceHash,
+    ...(includeSpec ? { spec: job.spec } : {}),
+  };
+}
+
+export function workerAuth(dir, id, token) {
+  // Compare fixed-length hashes rather than bearer strings.
+  if (typeof token !== "string" || !/^[0-9a-f]{64}$/.test(token) ||
+      typeof id !== "string" || !WORKER_ID.test(id)) return false;
+  const state = load(dir);
+  const worker = state.workers.find(x => x.id === id);
+  if (!worker || !worker.enabled) return false;
+  return timingSafeEqual(
+    Buffer.from(worker.tokenHash, "hex"),
+    Buffer.from(digest(token), "hex"),
+  );
+}
+
+export function provisionWorker(dir = dataDirectory(), id, now = Date.now()) {
+  timestamp(now);
+  if (typeof id !== "string" || !WORKER_ID.test(id)) {
+    throw new Error("Worker IDs: 2–48 lowercase letters, digits and hyphens");
+  }
+  const secret = randomBytes(32).toString("hex");
+  const worker = mutate(dir, (state) => {
+    if (state.workers.length >= MAX_WORKERS) throw new Error("Worker limit reached");
+    if (state.workers.some(x => x.id === id)) throw new Error("Worker already exists");
+    const entry = {
+      id, tokenHash: digest(secret), enabled: true,
+      createdAt: now, lastSeenMs: 0, completed: 0,
+    };
+    state.workers.push(entry);
+    audit(state, "provision-worker", now, { workerId: id });
+    return publicWorker(entry, now);
+  });
+  // The credential is returned only now; neither status nor backups contain plaintext.
+  return { worker, token: secret };
+}
+
+export function disableWorker(dir = dataDirectory(), id, now = Date.now()) {
+  timestamp(now);
+  return mutate(dir, (state) => {
+    const worker = requireWorker(state, id);
+    worker.enabled = false;
+    let revoked = 0;
+    for (const job of state.jobs) {
+      if (job.state === "leased" && job.lease.workerId === id) {
+        revoke(state, job, now, "worker-disabled");
+        revoked++;
+      }
+    }
+    audit(state, "disable-worker", now, { workerId: id, revoked });
+    return { workerId: id, enabled: false, revoked };
+  });
+}
+
+export function listWorkers(dir = dataDirectory(), now = Date.now()) {
+  timestamp(now);
+  return load(dir).workers.map(w => publicWorker(w, now));
+}
+
+export function submitJob(dir = dataDirectory(), rawSpec, key = null, now = Date.now()) {
+  timestamp(now);
+  const spec = validateWork(rawSpec);
+  const fingerprint = workFingerprint(spec);
+  const idempotencyKey = key ?? "work:" + fingerprint;
+  if (typeof idempotencyKey !== "string" || !JOB_KEY.test(idempotencyKey)) {
+    throw new Error("Invalid job idempotency key");
+  }
+  return mutate(dir, (state) => {
+    const existing = state.jobs.find(j => j.key === idempotencyKey);
+    if (existing) {
+      if (existing.specFingerprint !== fingerprint) {
+        throw new Error("Idempotency key was previously used with different content");
+      }
+      return { duplicate: true, job: safeJob(existing) };
+    }
+    if (state.jobs.length >= MAX_JOBS) {
+      throw new Error("Mesh queue is full; archive completed jobs");
+    }
+    const job = {
+      id: randomUUID(), key: idempotencyKey, spec, specFingerprint: fingerprint,
+      sourceHash: spec.sourceHash ?? null,
+      state: "pending", attempts: 0, fence: 0, lease: null,
+      readyAt: now, createdAt: now, updatedAt: now,
+      result: null, receipt: null, lastError: null,
+    };
+    state.jobs.push(job);
+    audit(state, "enqueue", now, { jobId: job.id, key: idempotencyKey });
+    return { duplicate: false, job: safeJob(job) };
+  });
+}
+
+function revoke(state, job, now, why) {
+  job.lease = null;
+  job.receipt = null;
+  job.updatedAt = now;
+  job.lastError = why;
+  // Any old worker completion uses an obsolete fence and is rejected.
+  job.fence++;
+  if (job.attempts >= MAX_ATTEMPTS) {
+    job.state = "dead";
+    job.readyAt = null;
+  } else {
+    job.state = "pending";
+    job.readyAt = now + Math.min(MAX_BACKOFF_MS, 2 ** job.attempts * 1000);
+  }
+  audit(state, "requeue-or-dead", now, {
+    jobId: job.id, reason: why, attempts: job.attempts, state: job.state,
+  });
+}
+
+function sweepInPlace(state, now) {
+  let expired = 0;
+  for (const job of state.jobs) {
+    if (job.state === "leased" && job.lease.expiresAt <= now) {
+      revoke(state, job, now, "lease-expired");
+      expired++;
+    }
+  }
+  return expired;
+}
+
+export function sweepExpired(dir = dataDirectory(), now = Date.now()) {
+  timestamp(now);
+  return mutate(dir, (state) => ({ expired: sweepInPlace(state, now) }));
+}
+
+export function heartbeatWorker(dir, id, now = Date.now()) {
+  timestamp(now);
+  return mutate(dir, (state) => {
+    const worker = requireWorker(state, id);
+    worker.lastSeenMs = Math.max(worker.lastSeenMs, now);
+    return { workerId: id, coordinatorMs: now, status: "available" };
+  });
+}
+
+export function claimJob(dir, id, now = Date.now()) {
+  timestamp(now);
+  return mutate(dir, (state) => {
+    const worker = requireWorker(state, id);
+    worker.lastSeenMs = Math.max(worker.lastSeenMs, now);
+    sweepInPlace(state, now);
+    const pending = state.jobs.filter(job => job.state === "pending" &&
+      job.readyAt <= now).sort((a, b) =>
+      a.readyAt - b.readyAt || a.createdAt - b.createdAt ||
+      a.id.localeCompare(b.id))[0];
+    if (!pending) return { job: null, coordinatorMs: now };
+    pending.attempts++;
+    pending.fence++;
+    pending.state = "leased";
+    pending.updatedAt = now;
+    pending.lease = {
+      workerId: id, leaseId: randomUUID(),
+      fence: pending.fence, issuedAt: now, expiresAt: now + LEASE_MS,
+    };
+    audit(state, "claim", now, {
+      jobId: pending.id, workerId: id,
+      fence: pending.fence, attempts: pending.attempts,
+    });
+    return {
+      coordinatorMs: now,
+      job: {
+        id: pending.id, key: pending.key, spec: pending.spec,
+        leaseId: pending.lease.leaseId,
+        fence: pending.fence, expiresAt: pending.lease.expiresAt,
+      },
+    };
+  });
+}
+
+function leaseMatches(state, workerId, jobId, leaseId, fence, now) {
+  requireWorker(state, workerId);
+  if (typeof jobId !== "string" || typeof leaseId !== "string" ||
+      !Number.isSafeInteger(fence)) throw new Error("Invalid lease receipt");
+  const job = state.jobs.find(j => j.id === jobId);
+  if (!job) throw new Error("Unknown job");
+  if (job.state !== "leased" || !job.lease ||
+      job.lease.workerId !== workerId ||
+      job.lease.leaseId !== leaseId ||
+      job.lease.fence !== fence ||
+      job.lease.expiresAt <= now) {
+    throw new Error("Stale, expired, or unauthorized lease receipt");
+  }
+  return job;
+}
+
+export function renewLease(dir, workerId, jobId, leaseId, fence, now = Date.now()) {
+  timestamp(now);
+  return mutate(dir, (state) => {
+    const job = leaseMatches(state, workerId, jobId, leaseId, fence, now);
+    job.lease.expiresAt = now + LEASE_MS;
+    job.updatedAt = now;
+    requireWorker(state, workerId).lastSeenMs = now;
+    return { renewed: true, jobId, expiresAt: job.lease.expiresAt, fence };
+  });
+}
+
+export function finishJob(dir, workerId, jobId, leaseId, fence, result, now = Date.now()) {
+  timestamp(now);
+  return mutate(dir, (state) => {
+    const worker = requireWorker(state, workerId);
+    const job = state.jobs.find(j => j.id === jobId);
+    if (!job) throw new Error("Unknown job");
+    if (job.state === "done" && job.receipt &&
+        job.receipt.workerId === workerId &&
+        job.receipt.leaseId === leaseId && job.receipt.fence === fence) {
+      verifyResult(job.spec, result);
+      return { duplicate: true, job: safeJob(job) };
+    }
+    leaseMatches(state, workerId, jobId, leaseId, fence, now);
+    const verified = verifyResult(job.spec, result);
+    job.state = "done";
+    job.updatedAt = now;
+    job.result = verified;
+    job.receipt = { workerId, leaseId, fence };
+    job.lease = null;
+    job.lastError = null;
+    worker.lastSeenMs = Math.max(worker.lastSeenMs, now);
+    worker.completed++;
+    audit(state, "complete", now, { jobId, workerId, fence });
+    return { duplicate: false, job: safeJob(job) };
+  });
+}
+
+export function failJob(dir, workerId, jobId, leaseId, fence,
+  reason = "worker-error", now = Date.now()) {
+  timestamp(now);
+  return mutate(dir, (state) => {
+    const job = leaseMatches(state, workerId, jobId, leaseId, fence, now);
+    revoke(state, job, now, String(reason).slice(0, 120));
+    return { job: safeJob(job) };
+  });
+}
+
+export function cancelJob(dir = dataDirectory(), jobId, now = Date.now()) {
+  timestamp(now);
+  return mutate(dir, (state) => {
+    const job = state.jobs.find(j => j.id === jobId);
+    if (!job || !["pending", "leased"].includes(job.state)) {
+      throw new Error("Job is not cancellable");
+    }
+    job.fence++;
+    job.lease = null;
+    job.state = "cancelled";
+    job.readyAt = null;
+    job.updatedAt = now;
+    audit(state, "cancel", now, { jobId });
+    return safeJob(job);
+  });
+}
+
+export function listJobs(dir = dataDirectory(), limit = 50, includeSpec = false) {
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > MAX_JOBS) {
+    throw new Error("Invalid job list limit");
+  }
+  return load(dir).jobs.slice(-limit).map(j => safeJob(j, includeSpec));
+}
+
+export function meshStatus(dir = dataDirectory(), now = Date.now()) {
+  timestamp(now);
+  const state = load(dir);
+  const counts = {
+    pending: 0, leased: 0, done: 0, dead: 0, cancelled: 0,
+  };
+  for (const job of state.jobs) counts[job.state]++;
+  return {
+    schema: state.schema,
+    workersTotal: state.workers.length,
+    workersOnline: state.workers.filter(w => publicWorker(w, now).online).length,
+    counts,
+    leasesExpiredPendingSweep: state.jobs.filter(j =>
+      j.state === "leased" && j.lease.expiresAt <= now).length,
+    auditEntries: state.audit.length,
+    coordinator: "single-host-file-ledger",
+    multiHostWriteSafe: false,
+  };
+}
+
+export function auditEntries(dir = dataDirectory(), count = 50) {
+  if (!Number.isSafeInteger(count) || count < 1 || count > 200) {
+    throw new Error("Invalid mesh audit limit");
+  }
+  return load(dir).audit.slice(-count);
+}
