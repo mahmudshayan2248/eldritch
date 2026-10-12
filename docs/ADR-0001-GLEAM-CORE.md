@@ -15,7 +15,7 @@ and orchestration. **No AI dependency is necessary for Genesis.**
 
 ## The architecture
 
-\`\`\`text
+```text
            AUTHORIZED INPUTS / OPERATOR / SELECTED FEEDS
                              |
                       [POLICY WARD]
@@ -38,7 +38,7 @@ and orchestration. **No AI dependency is necessary for Genesis.**
            Localhost/Hostinger  Future BEAM VPS
                     |
          Optional future Rust workers and AI adapter
-\`\`\`
+```
 
 The same Gleam sources must compile and pass tests for both targets.
 Their IO layers are intentionally separate: Node's standard library
