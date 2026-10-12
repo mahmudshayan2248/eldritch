@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eldritch-genesis"
+version = "0.1.0"
+description = "Persistent, code-first digital infrastructure"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+eldritch = "eldritch.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
