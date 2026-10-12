@@ -1,5 +1,37 @@
 # ELDRITCH
 
+## Phase 7 — Operational Resilience (prototype)
+
+**New branch `feature/phase7-resilience`** includes everything from
+Phases 1–6 and adds an operator emergency stop, durable interlock audit,
+remote lease fencing, readiness diagnostics, bounded activity metrics,
+verified backups, and a fail-closed hosted startup preflight.
+
+The physical Mac mini has **not** been connected, and Hostinger has
+**not** been deployed or independently verified.
+
+~~~bash
+cd cores/gleam
+gleam build --target javascript
+node --test host/*.test.mjs
+node host/cli.mjs init
+node host/cli.mjs ops doctor
+node host/cli.mjs ops metrics
+node host/cli.mjs ops pause PAUSE_ELDRITCH
+node host/cli.mjs cycle
+node host/cli.mjs ops resume RESUME_ELDRITCH
+~~~
+
+The active safety interlock blocks scheduled work, source requests,
+worker leases, rule execution and model inference. Restarts cannot
+silently clear a paused or emergency state. Rescue and inspection
+remain available; resumption is explicit.
+
+[Complete Phase 7 operator and Hostinger preflight guide](docs/PHASE7_RESILIENCE.md)
+
+---
+
+
 ## Phase 6 — Code-First Intelligence (optional)
 
 **Implemented on `feature/phase6-intelligence` as an opt-in prototype,
