@@ -18,6 +18,7 @@ import { verifySnapshot } from "./backup-integrity.mjs";
 import { persistenceStatus, preparePersistence, verifyPersistence } from "./deployment-persistence.mjs";
 import { verifyRelease } from "./release-manifest.mjs";
 import { probeCanary } from "./production-canary.mjs";
+import { recordCanaryEvidence, verifyCanaryEvidence } from "./canary-evidence.mjs";
 import { restoreDrill } from "./restore-drill.mjs";
 import { interlockStatus, interlockAudit } from "./resilience-state.mjs";
 import { engageInterlock, resumeInterlock } from "./resilience-actions.mjs";
@@ -289,8 +290,14 @@ export async function main(argv = process.argv.slice(2)) {
   const command = argv[0] || "status";
   switch (command) {
     case "canary": {
+      if (argv[1] === "history") {
+        if (!process.env.ELDRITCH_CANARY_EVIDENCE_DIR) {
+          throw Error("Set ELDRITCH_CANARY_EVIDENCE_DIR for stored evidence");
+        }
+        return output(verifyCanaryEvidence(process.env.ELDRITCH_CANARY_EVIDENCE_DIR));
+      }
       if (argv[1] !== "run") {
-        throw Error("Usage: canary run (configure ELDRITCH_CANARY_* environment first)");
+        throw Error("Usage: canary run|history (configure ELDRITCH_CANARY_* environment)");
       }
       // CLI only, never exposed via the authenticated HTTP API.
       // Running the probe does not initialize or write ELDRITCH data.
@@ -306,7 +313,10 @@ export async function main(argv = process.argv.slice(2)) {
         // Run the integration test for isolated loopback coverage.
         allowLoopback: false,
       });
-      output(report);
+      const evidenceDir = process.env.ELDRITCH_CANARY_EVIDENCE_DIR;
+      const evidence = evidenceDir ?
+        recordCanaryEvidence(evidenceDir, report) : null;
+      output(evidence ? { report, evidence } : report);
       if (!report.passed) process.exitCode = 2;
       return;
     }
