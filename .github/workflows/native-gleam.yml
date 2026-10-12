@@ -2,7 +2,7 @@ name: Native Gleam Dual Runtime
 
 on:
   push:
-    branches: [feature/gleam-beam-core, feature/phase4-evolution, feature/phase5-distribution, feature/phase6-intelligence]
+    branches: [feature/gleam-beam-core, feature/phase4-evolution, feature/phase5-distribution, feature/phase6-intelligence, feature/phase7-resilience]
     paths:
       - "cores/gleam/**"
       - ".github/workflows/native-gleam.yml"
@@ -56,6 +56,10 @@ jobs:
           node dist/hostinger/host/cli.mjs lab status
           node dist/hostinger/host/cli.mjs lab run 13 16
           node dist/hostinger/host/cli.mjs lab list
+          node dist/hostinger/host/cli.mjs ops status
+          node dist/hostinger/host/cli.mjs ops doctor
+          node dist/hostinger/host/cli.mjs ops metrics
+          node dist/hostinger/host/cli.mjs ops preflight
           node dist/hostinger/host/cli.mjs ai gap
           node dist/hostinger/host/cli.mjs ai status
           node dist/hostinger/host/cli.mjs ai classify 'Compiler and software release'
@@ -67,6 +71,10 @@ jobs:
           node dist/hostinger/host/cli.mjs mesh jobs
           node dist/hostinger/host/cli.mjs backup "$RUNNER_TEMP/eldritch-packaged-backup"
           node dist/hostinger/host/cli.mjs backup verify "$RUNNER_TEMP/eldritch-packaged-backup"
+          node dist/hostinger/host/cli.mjs ops pause PAUSE_ELDRITCH
+          node dist/hostinger/host/cli.mjs cycle
+          node dist/hostinger/host/cli.mjs ops resume RESUME_ELDRITCH
+          node dist/hostinger/host/cli.mjs ops doctor
       - name: Native CLI smoke test
         if: matrix.target == 'javascript'
         run: |
@@ -81,6 +89,10 @@ jobs:
           node host/cli.mjs lab status
           node host/cli.mjs lab run 13 16
           node host/cli.mjs lab list
+          node host/cli.mjs ops status
+          node host/cli.mjs ops doctor
+          node host/cli.mjs ops metrics
+          node host/cli.mjs ops preflight
           node host/cli.mjs ai gap
           node host/cli.mjs ai status
           node host/cli.mjs ai classify 'Cells and proteins in the laboratory'
@@ -90,6 +102,9 @@ jobs:
           node host/cli.mjs mesh enqueue-text auto 'A bounded safe local analysis workload'
           node host/cli.mjs mesh local-once host-local
           node host/cli.mjs mesh jobs
+          node host/cli.mjs ops emergency EMERGENCY_STOP_ELDRITCH
+          node host/cli.mjs cycle
+          node host/cli.mjs ops resume RESUME_ELDRITCH
       - name: Compile and exercise OTP supervisor
         if: matrix.target == 'erlang'
         run: |
