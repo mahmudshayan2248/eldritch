@@ -187,7 +187,7 @@ export async function main(argv = process.argv.slice(2)) {
       const dir = dataDirectory();
       birth(dir);
       if (!argv[2]) throw new Error("Usage: sync export|import PATH (ELDRITCH_SYNC_KEY required)");
-      if (argv[1] === "export") return output(exportFile(dir, argv[2]));
+      if (argv[1] === "export") return output(exportFile(dir, argv[2], argv[3] || ""));
       if (argv[1] === "import") return output(importFile(dir, argv[2]));
       throw new Error("Unknown sync action");
     }
