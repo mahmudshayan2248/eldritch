@@ -1,5 +1,39 @@
 # ELDRITCH
 
+## Phase 4 — Controlled Evolution Laboratory
+
+**Implemented on `feature/phase4-evolution`; no Hostinger deployment.** The
+typed Gleam mutation core generates bounded numeric candidate configurations.
+An offline synthetic evaluator compares training and held-out data, rejects
+regressions, and persists replayable, verifiable experiments.
+
+Promotion is never automatic: `stage` → `shadow` → explicit `approve` →
+explicit `promote` is required. Rollback restores the previous approved
+genome while incrementing its revision. Approved observation intervals and
+task cost budgets are applied during real Phase 2/3 cycles.
+
+~~~bash
+cd cores/gleam
+gleam build --target javascript
+node --test host/*.test.mjs
+node host/cli.mjs lab run 13 16
+node host/cli.mjs lab list
+node host/cli.mjs lab stage EXPERIMENT_ID
+node host/cli.mjs lab shadow EXPERIMENT_ID
+node host/cli.mjs lab approve EXPERIMENT_ID I_APPROVE_PROMOTION
+node host/cli.mjs lab promote EXPERIMENT_ID PROMOTE_NOW
+node host/cli.mjs lab status
+~~~
+
+The simulation is not a claim of real-world optimization, isolated
+operating-system execution or permission to modify ELDRITCH's source code.
+No external cloud changes are made during experiments.
+
+[Complete Phase 4 evolution, staging and rollback guide](docs/PHASE4_EVOLUTION.md)
+
+---
+
+
 ## Phase 2 — Perception and synchronized memory
 
 **Implemented on this branch; deployment pending.** ELDRITCH can now monitor
