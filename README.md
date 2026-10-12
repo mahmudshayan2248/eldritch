@@ -2,9 +2,49 @@
 
 > A code-first, persistent, adaptive digital entity.
 
-**Project status:** Phase 1 — Genesis (planning)
+**Project status:** Phase 1 — Genesis (functional local prototype)
 
 This README displays the complete master plan directly on the GitHub repository homepage. The canonical specification is also maintained in [Eldritch_MASTER_PLAN.md](Eldritch_MASTER_PLAN.md).
+
+
+## Genesis runtime — build status
+
+**Implemented:** Python 3.11+ command-line runtime, stable identity, persistent
+SQLite event journal, durable leased job queue, recurring scheduler, allowlisted
+rules, opt-in RSS/Atom/JSON observation, observation deduplication, evidence-linked
+knowledge graph, bounded numerical evolution experiments, backup tool, and
+authenticated private control API. Unit tests run in GitHub Actions.
+
+**AI dependency:** None. **Hosting:** Local development works; Hostinger
+deployment is intentionally deferred until shared-hosting limits are checked.
+
+### Start on your Mac
+
+~~~bash
+git clone https://github.com/mahmudshayan2248/eldritch.git
+cd eldritch
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
+eldritch init
+eldritch tick
+eldritch status
+~~~
+
+Run a persistent local process with \`eldritch run\`, or start the private
+control API with \`eldritch serve\`, then visit
+\`http://127.0.0.1:8765/api/v1/status\`.
+
+### Engineering documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Local operations and command examples](docs/OPERATIONS.md)
+- [Security boundaries](docs/SECURITY.md)
+- [Full master plan](Eldritch_MASTER_PLAN.md)
+
+The complete founding master plan continues below, rendered directly on this
+repository's homepage.
+
 
 ---
 
