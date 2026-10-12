@@ -2,7 +2,7 @@ name: Native Gleam Dual Runtime
 
 on:
   push:
-    branches: [feature/gleam-beam-core, feature/phase4-evolution, feature/phase5-distribution, feature/phase6-intelligence, feature/phase7-resilience, feature/phase8-deployment]
+    branches: [feature/gleam-beam-core, feature/phase4-evolution, feature/phase5-distribution, feature/phase6-intelligence, feature/phase7-resilience, feature/phase8-deployment, feature/phase9-canary]
     paths:
       - "cores/gleam/**"
       - ".github/workflows/native-gleam.yml"
@@ -64,6 +64,7 @@ jobs:
           node dist/hostinger/host/cli.mjs ops doctor
           node dist/hostinger/host/cli.mjs ops metrics
           node dist/hostinger/host/cli.mjs ops preflight
+          node dist/hostinger/host/cli.mjs canary || test "$?" -eq 2
           node dist/hostinger/host/cli.mjs ai gap
           node dist/hostinger/host/cli.mjs ai status
           node dist/hostinger/host/cli.mjs ai classify 'Compiler and software release'
