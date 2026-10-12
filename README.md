@@ -1,5 +1,36 @@
 # ELDRITCH
 
+## Phase 8 — Deployment Readiness (not deployed)
+
+**`feature/phase8-deployment`** inherits all earlier phases and adds
+release integrity checks, cross-process persistence evidence, a
+separate-coordinator/worker HTTP restart drill, safe isolated
+restore rehearsal and stricter Hostinger deployment preflight.
+
+~~~bash
+cd cores/gleam
+gleam build --target javascript
+node --test host/*.test.mjs
+node scripts/validate-topology.mjs
+node scripts/prepare-hostinger.mjs
+node host/cli.mjs ops release verify "$PWD/dist/hostinger"
+node host/cli.mjs ops doctor
+~~~
+
+For a genuine hosting test, on the **actual target server** run
+`ops persistence prepare`, manually restart or redeploy in the hosting
+control panel, then run `ops persistence verify` using the same
+private persistent data directory. Process-ID difference is only local
+evidence; it does not prove a real provider restart by itself.
+
+**No Hostinger deployment or physical Mac mini test has occurred.**
+The release remains gated and has not been merged to stable `main`.
+
+[Phase 8: rollout, validation and rollback instructions](docs/PHASE8_DEPLOYMENT.md)
+
+---
+
+
 ## Phase 7 — Operational Resilience (prototype)
 
 **New branch `feature/phase7-resilience`** includes everything from
