@@ -110,8 +110,12 @@ export function changeInterlock(
     if (state.mode === target) {
       return { ...interlockStatus(directory), unchanged: true };
     }
-    if (state.audit.length >= MAX_AUDIT) {
-      throw new Error("Safety audit is full; archive securely before further mode changes");
+    // Reserve the last audit slot for an emergency stop. A full audit
+    // can block routine pause/resume, but must not consume the final
+    // emergency-stop opportunity while the system is running.
+    const limit = target === "emergency" ? MAX_AUDIT : MAX_AUDIT - 1;
+    if (state.audit.length >= limit) {
+      throw new Error("Safety audit capacity reserved for emergency stop; archive before other changes");
     }
     const from = state.mode;
     const previous = state.audit.at(-1)?.digest ?? "0".repeat(64);
