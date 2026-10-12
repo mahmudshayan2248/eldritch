@@ -302,3 +302,48 @@ rather than silently restarting in running mode. The emergency state
 is not a process kill, network firewall, or multi-host consensus.
 
 [Detailed Phase 7 operating instructions](../../docs/PHASE7_RESILIENCE.md)
+
+
+## Phase 8 — Release and infrastructure validation
+
+This branch adds cross-process persistence challenges, a SHA-256
+release inventory and verifier, a safe isolated restore rehearsal and
+an independent-worker coordinator restart drill.
+
+~~~bash
+gleam build --target javascript
+node --test host/*.test.mjs
+node scripts/validate-topology.mjs
+node scripts/prepare-hostinger.mjs
+node host/cli.mjs ops release verify "$PWD/dist/hostinger"
+~~~
+
+You can test a specific persistent state path across TWO separate
+CLI processes:
+
+~~~bash
+node host/cli.mjs init
+node host/cli.mjs ops persistence prepare
+node host/cli.mjs ops persistence verify
+node host/cli.mjs ops preflight
+~~~
+
+A real hosting test also requires a genuine manual server/app restart
+**between** `prepare` and `verify`. Running consecutive local
+commands alone is **not** Hostinger evidence. The verifier does not
+control hPanel or install cloud services.
+
+After making a verified snapshot, rehearse a restore without touching
+production:
+
+~~~bash
+node host/cli.mjs backup ./backup-for-drill
+node host/cli.mjs ops restore-drill ./backup-for-drill
+~~~
+
+The Phase 8 hosted preflight requires the packaged release root to
+match the executing code directory, valid release file hashes, a
+verified cross-process storage challenge and manual verification of
+TLS, persistence, cron and single-writer storage.
+
+[Full Phase 8 validation runbook](../../docs/PHASE8_DEPLOYMENT.md)
