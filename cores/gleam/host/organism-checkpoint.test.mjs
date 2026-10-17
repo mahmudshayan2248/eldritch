@@ -199,3 +199,18 @@ test("checkpoint inspection CLI does not initialize missing organism data", t =>
     assert.equal(existsSync(absent), false);
   }
 });
+
+test("semantic version mismatch refuses even a valid self-consistent checksum", t => {
+  const dir = fixture(t, 3);
+  pause(dir);
+  createOrganismCheckpoint(dir, TOKEN);
+  const file = join(dir, "organism-checkpoint.json");
+  const data = JSON.parse(readFileSync(file, "utf8"));
+  assert.equal(data.stateVersion, 1);
+  data.stateVersion = 2;
+  const { digest: previousDigest, ...body } = data;
+  data.digest = hash(JSON.stringify(body));
+  writeFileSync(file, JSON.stringify(data));
+  assert.throws(() => hydrateReplay(dir), /schema or identity mismatch/);
+  assert.throws(() => inspectOrganismCheckpoint(dir), /schema or identity mismatch/);
+});
