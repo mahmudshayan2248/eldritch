@@ -98,3 +98,13 @@ pub fn checkpoint_result_ok(result: Result(organism.Organism, Nil)) -> Bool {
     Error(_) -> False
   }
 }
+
+//// Extract through Gleam's own result pattern matching. The Error branch
+//// provides a deterministic invalid sentinel and is never called by the
+//// host unless checkpoint_result_ok returned True first.
+pub fn checkpoint_result_state(result: Result(organism.Organism, Nil)) -> organism.Organism {
+  case result {
+    Ok(state) -> state
+    Error(_) -> organism.birth("")
+  }
+}
