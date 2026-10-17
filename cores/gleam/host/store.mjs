@@ -156,6 +156,12 @@ export function readJournalArchive(directory = dataDirectory()) {
     if (!segment || typeof segment !== "object") throw Error("Invalid journal archive segment");
     const { digest, ...body } = segment;
     const checkpoint = body.checkpoint;
+    const replayAnchor = body.replayAnchor;
+    if (!Number.isSafeInteger(replayAnchor?.count) ||
+        replayAnchor.count < body.end || replayAnchor.count > MAX_EVENTS ||
+        !/^[a-f0-9]{64}$/.test(replayAnchor.digest || "")) {
+      throw Error("Journal retained-tail replay anchor invalid");
+    }
     if (body.number !== index + 1 || body.previous !== previous ||
         body.start !== all.length + 1 ||
         !Array.isArray(body.events) || !body.events.length ||
@@ -221,6 +227,16 @@ export function readJournal(directory = dataDirectory()) {
     }
   }
   if (events.length > MAX_EVENTS) throw Error("Event count limit exceeded");
+  // A manifest proves not only the archived prefix but also which hot
+  // suffix existed when each checkpoint was sealed. Detect subsequent
+  // accidental truncation of the tail instead of silently losing events.
+  for (const segment of archive.segments) {
+    const anchor = segment.replayAnchor;
+    if (events.length < anchor.count ||
+        sha256(JSON.stringify(events.slice(0, anchor.count))) !== anchor.digest) {
+      throw Error("Journal retained-tail replay anchor mismatch");
+    }
+  }
   return events;
 }
 
