@@ -189,7 +189,7 @@ export function readJournal(directory = dataDirectory()) {
     throw Error("Incomplete final journal record; recovery is required");
   }
   const lines = source.split("\n").filter(Boolean);
-  if (lines.length + archive.events.length > MAX_EVENTS + MAX_SEGMENT_EVENTS) {
+  if (lines.length > MAX_EVENTS) {
     throw Error("Event count limit exceeded");
   }
   // A process can die after the archive rename but before the hot journal
