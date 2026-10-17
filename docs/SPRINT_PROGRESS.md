@@ -270,3 +270,55 @@ remote resume. Worker resolution history caps at 64; subscription dead letters
 cap at 64. Memory indexes are opt-in and explicitly rebuilt after new records.
 See `docs/PHASE10_RECOVERY.md` for commands, proof boundaries and recovery limits.
 All work used isolated state; no production writes or deployment occurred.
+
+
+## Milestone 23 — Reviewed behavior dead-letter replay (isolated assistant branch)
+
+**Base:** pushed `codex/phase10-integration` commit `7a812fa`.  
+**Work branch:** `assistant/phase10-deadletter-replay` (draft PR #2).
+This branch is deliberately separate: it does not update `main` or the
+operator's working branch automatically.
+
+Delivered:
+
+- `replaySubscriptionDeadLetter` and trusted local-only
+  `subscriptions replay SEQUENCE REPLAY_BEHAVIOR_DEAD_LETTER`.
+- Preserve original dead-letter sequence, journal event hash, reason and
+  three original handler attempts. Track separately at most two manually
+  requested replay attempts with lease tokens and backoff.
+- Fenced claim with 30-second expiry; idempotent task planning means a
+  worker death after task creation cannot add a duplicate task.
+- Original approval gates and safety interlock remain effective. Replays
+  do **not** execute tasks or automatically recover failed rules.
+- Second uncertain receipt or repeated failure becomes terminally exhausted
+  for manual operator review. Failed letters continue occupying their
+  original capacity slot (no destructive deletion).
+- Compatibility: pre-existing subscriptions with no `recovery` metadata
+  remain readable. A verified backup contains the recovery state.
+
+Verification on GitHub Actions run
+`39031347025` from October 17, 2026:
+
+- **Node regression suite: 132 passed, 0 failed** (7 additional tests).
+- Gleam JS and Erlang matrix jobs: **both successful**.
+- Separate-process topology and package/release checks: successful.
+- New isolated tests cover explicit authorization, poison recovery,
+  approval preservation, immutable provenance, backoff/exhaustion,
+  emergency blocking, corrupted recovery metadata, verified backup, and
+  SIGKILL before/after the recovery acknowledgement rename.
+- Compared with pushed base `7a812fa`, patch has **290 new
+  implementation/test lines** (6 in CLI, 160 in tests, 124 in subscriber),
+  plus 52 documentation lines, and three implementation deletions.
+  These figures describe this PR, not code merged into the user's branch.
+- Existing Phase 10 cumulative 1,905 additions are unaffected until
+  someone reviews/merges or cherry-picks this PR.
+
+**Continuation:** review draft PR #2 and do not merge into stable `main`
+without operator approval. Next milestone is bounded, integrity-verified
+terminal mesh-job retention preserving dedup keys, fenced completion receipts,
+and existing archive/replay behavior. Journal segment compaction remains
+unimplemented and must not delete authoritative history without a verified
+replay-equivalent checkpoint and backup restore drill.
+
+No Hostinger app, domain, live production data, real physical worker,
+AI model or persistent organism was contacted or changed.
