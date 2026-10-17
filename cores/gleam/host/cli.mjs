@@ -26,7 +26,7 @@ import { doctor, hostingPreflight } from "./resilience-doctor.mjs";
 import { metricsStatus, recordCycle } from "./operational-metrics.mjs";
 import { readFileSync } from "node:fs";
 import { deliverEvents, deliveryStatus, archiveDeliveries, inspectDeliveryArchives } from "./event-delivery.mjs";
-import { dispatchBehaviorEvent, subscriptionStatus } from "./event-subscriptions.mjs";
+import { dispatchBehaviorEvent, subscriptionStatus, replaySubscriptionDeadLetter } from "./event-subscriptions.mjs";
 import { rebuildMemoryIndex, memoryIndexStatus, retrieveMemory } from "./memory-index.mjs";
 
 async function operationalCycle(directory = dataDirectory()) {
@@ -310,8 +310,12 @@ export async function main(argv = process.argv.slice(2)) {
       const dir = dataDirectory();
       birth(dir);
       if (argv[1] === "run") return output(dispatchBehaviorEvent(dir));
+      if (argv[1] === "replay") {
+        const sequence = Number(argv[2]);
+        return output(replaySubscriptionDeadLetter(dir, sequence, argv[3]));
+      }
       if (!argv[1] || argv[1] === "status") return output(subscriptionStatus(dir));
-      throw Error("Usage: subscriptions run|status");
+      throw Error("Usage: subscriptions run|status|replay SEQUENCE REPLAY_BEHAVIOR_DEAD_LETTER");
     }
     case "canary": {
       if (argv[1] === "history") {
