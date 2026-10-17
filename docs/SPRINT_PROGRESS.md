@@ -393,3 +393,54 @@ integration into the long-lived development branch. Investigate
 archive-boundary/size growth, index traversal performance, immutable
 snapshot-only state rehydration, and hosting provider persistence proof
 with explicit migration gates. Do not destructively delete history.
+
+
+## Milestone 27 — Single-pass journal archive validation
+
+**Review branch:** `assistant/phase10-archive-scan-scaling` (draft PR #6),
+based on `assistant/phase10-integrated-recovery` at `d337098`.
+No merge into `main`, `codex/phase10-integration` or the user's
+current worktree. No real persistent state, Hostinger service or
+Windows worker was accessed.
+
+Delivered:
+- Verified each historical journal `replayAnchor` SHA-256 against
+  exactly one incremental JSON-prefix hash stream. `hash.copy()`
+  tests closed array prefixes without restarting the digest for
+  each previous segment; multiple equal high-water event counts
+  remain valid.
+- Reject archives whose high-water counts move backwards even when
+  a writer recalculates local hash-chain fields.
+- Verify all typed Gleam archive checkpoints in one forward
+  `apply_event` traversal. Prefix proofs and final state hash use
+  the same deterministic transition semantics as before.
+- Reuse one verified state inspection in read-only compaction
+  planning and archive preflight, reducing redundant full-history
+  reads/replays.
+- Report `archiveBytes`, `archiveByteCapacity`,
+  `archiveSlotsRemaining` and `replayTransitionsVerified`
+  without exposing private event contents.
+- Four new tests: all sixteen archive slots, later appended events
+  and independent restore drill, out-of-order anchor tampering,
+  repeated non-mutating planning/inspection.
+
+**Verification:** GitHub Actions `39041169140` passed both
+JavaScript and Erlang jobs. **163 Node tests passed, zero failed**.
+The JavaScript CI includes existing topology/network-failure tests
+and local release/package verification. The user independently ran
+the four milestone-26 integration tests on macOS successfully
+before this performance change; milestone-27 tests have not yet
+been run on that Mac.
+
+**Diff relative to integrated branch:** 193 added / 29 removed
+implementation-and-test lines (164 net); 72 documentation lines.
+Full historical event storage and typed replay remain intact.
+No manifest/schema changes, destructive compaction or migrations.
+
+**Next:** independent PR #6 review; test on the user's macOS
+worktree; profile large journal reads against independently
+grounded latency budgets. Advance to typed state rehydration only
+behind a separate, explicitly approved data migration gate.
+Archive sizes remain finite: 16 × 256 original events, 16 MiB.
+No proof of physical power-loss durability or multi-host
+transactional consistency is claimed.
