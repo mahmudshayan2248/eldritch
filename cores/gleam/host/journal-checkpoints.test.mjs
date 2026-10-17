@@ -239,3 +239,25 @@ for (const [target, when] of [
     assert.deepEqual(readJournal(dir).map(row => row.seq), [1, 2, 3, 4, 5]);
   });
 }
+
+test("checkpoint high-water proof rejects truncated unarchived hot suffix", t => {
+  const dir = fixture(t, 4);
+  pause(dir);
+  archiveJournal(dir, ACK, 2);
+  const hot = join(dir, "chronicle.jsonl");
+  const archived = readFileSync(join(dir, "chronicle-archive.json"), "utf8");
+  writeFileSync(hot, "");
+  assert.throws(() => readJournal(dir), /retained-tail replay anchor/);
+  assert.throws(() => inspectJournalCheckpoints(dir), /retained-tail replay anchor/);
+  assert.throws(() => archiveJournal(dir, ACK, 2), /retained-tail replay anchor/);
+  assert.equal(readFileSync(join(dir, "chronicle-archive.json"), "utf8"), archived);
+});
+
+test("existing identity cannot silently initialize a missing hot journal", t => {
+  const dir = fixture(t, 2);
+  pause(dir);
+  archiveJournal(dir, ACK, 1);
+  unlinkSync(join(dir, "chronicle.jsonl"));
+  assert.throws(() => birth(dir), /Existing organism journal missing/);
+  assert.throws(() => readJournal(dir), /ENOENT/);
+});
