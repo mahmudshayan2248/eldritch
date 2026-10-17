@@ -1,3 +1,4 @@
+import gleam/list
 import eldritch_native
 import eldritch_native/organism
 
@@ -39,4 +40,34 @@ pub fn hibernation_is_enforced_test() {
   let state = organism.absorb(state, organism.Recover(10))
   assert state.energy == 10
   assert organism.phase_name(state.phase) == "awake"
+}
+
+pub fn checkpoint_hydration_round_trips_all_phases_test() {
+  let original = eldritch_native.birth("eldritch-checkpoint")
+  let awake = eldritch_native.apply_event(original, "heartbeat", 3)
+  let sleeping = eldritch_native.apply_event(awake, "shutdown", 0)
+  let alarmed = eldritch_native.apply_event(awake, "alarm", 90)
+  let all_states = [original, awake, sleeping, alarmed]
+  list.each(all_states, fn(state) {
+    let assert Ok(restored) = eldritch_native.hydrate_checkpoint(
+      state.identity,
+      state.generation,
+      state.heartbeats,
+      state.energy,
+      state.discoveries,
+      state.alarms,
+      eldritch_native.checkpoint_phase(state),
+    )
+    assert restored == state
+    let next = eldritch_native.apply_event(restored, "recover", 10)
+    let compared = eldritch_native.apply_event(state, "recover", 10)
+    assert next == compared
+  })
+}
+
+pub fn malformed_typed_checkpoints_fail_closed_test() {
+  assert eldritch_native.hydrate_checkpoint("eldritch", 1, 0, 100, 0, 0, "awake") == Error(Nil)
+  assert eldritch_native.hydrate_checkpoint("eldritch", 0, 0, 101, 0, 0, "awake") == Error(Nil)
+  assert eldritch_native.hydrate_checkpoint("eldritch", 0, 0, 100, 0, 0, "unknown") == Error(Nil)
+  assert eldritch_native.hydrate_checkpoint("", 0, 0, 100, 0, 0, "awake") == Error(Nil)
 }
