@@ -101,3 +101,36 @@ is fewer redundant history reads, not a universal acceleration factor.
   This patch explicitly declines to weaken that protection for speed.
 - No cross-host consistency, physical power-loss behavior, or production
   deployment has been tested or authorized.
+
+
+## Example CI measurements — October 17, 2026
+
+GitHub Actions JavaScript job in run `39044584118` measured a newly
+constructed disposable fixture with **2,048 synthetic events**,
+**five samples** per warm operation, and three-to-five fresh-process
+measurements. Median observed milliseconds:
+
+| Measured operation | Median, ms | p95, ms |
+|---|---:|---:|
+| Full journal read and integrity validation | 4.298 | 5.475 |
+| Full Gleam transitions on preloaded events | 1.324 | 1.496 |
+| Typed checkpoint hydration on preloaded events | 1.177 | 1.226 |
+| Runtime status including journal validation | 5.055 | 7.309 |
+| Fresh Node process, journal + full state replay | 63.337 | 90.506 |
+| Fresh Node process, journal + checkpoint replay | 56.463 | 57.240 |
+
+In this **specific** run, the process-startup median was approximately
+6.9 ms lower when hydrating a checkpoint. This one measurement does
+not establish a reproducible performance ratio or a persistent
+speedup across platforms. It includes Node startup and cached
+filesystem reads, and the fixture has **zero post-checkpoint events**,
+which is the best case for snapshot hydration. Smaller journals or
+older checkpoints may produce different or even reversed results.
+No performance assertions are made in CI; it checks functional
+correctness and prints observational evidence only.
+
+Both Gleam matrix jobs and all **180 Node tests** completed
+successfully in that CI run. The preceding run also showed a sporadic
+network-failure drill timing failure unrelated to the benchmark's
+journal-count regression; the following full run passed. Do not
+treat a single green CI run as proof of stress or power-loss safety.
