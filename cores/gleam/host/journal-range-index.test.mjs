@@ -13,6 +13,7 @@ import { readJournal } from "./store.mjs";
 import { changeInterlock } from "./resilience-state.mjs";
 import { archiveJournal } from "./journal-checkpoints.mjs";
 import { verifySnapshot } from "./backup-integrity.mjs";
+import { benchmarkJournalIndex } from "./journal-index-benchmark.mjs";
 import {
   buildJournalRangeIndex, journalIndexStatus, readIndexedHotRange,
   verifyJournalRangeIndex,
@@ -247,4 +248,21 @@ test("read-only CLI commands never initialize missing organism data", t => {
     }
     assert.equal(existsSync(absent), false);
   }
+});
+
+
+test("isolated index benchmark preserves independent range equality and safe bounds", () => {
+  const report = benchmarkJournalIndex({ count: 200, samples: 3 });
+  assert.equal(report.isolatedFixture, true);
+  assert.equal(report.offline, true);
+  assert.equal(report.authoritativeComparisonPassed, true);
+  assert.equal(report.queryEvents, 100);
+  assert.equal(report.selectiveReadScope, "selected-physical-chunks");
+  for (const item of Object.values(report.measurements)) {
+    assert.ok(item.medianMs >= 0);
+    assert.ok(item.p95Ms >= item.minMs);
+  }
+  assert.throws(() => benchmarkJournalIndex({ count: 199 }), /200–8192/);
+  assert.throws(() => benchmarkJournalIndex({ count: 8193 }), /200–8192/);
+  assert.throws(() => benchmarkJournalIndex({ samples: 2 }), /3–20/);
 });
