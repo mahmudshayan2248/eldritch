@@ -29,6 +29,7 @@ import { deliverEvents, deliveryStatus, archiveDeliveries, inspectDeliveryArchiv
 import { dispatchBehaviorEvent, subscriptionStatus, replaySubscriptionDeadLetter } from "./event-subscriptions.mjs";
 import { rebuildMemoryIndex, memoryIndexStatus, retrieveMemory } from "./memory-index.mjs";
 import { inspectJournalCheckpoints, planJournalCompaction, archiveJournal } from "./journal-checkpoints.mjs";
+import { journalIndexStatus, verifyJournalRangeIndex, buildJournalRangeIndex, readIndexedHotRange } from "./journal-range-index.mjs";
 import { inspectOrganismCheckpoint, createOrganismCheckpoint } from "./organism-checkpoint.mjs";
 
 async function operationalCycle(directory = dataDirectory()) {
@@ -311,6 +312,18 @@ export async function main(argv = process.argv.slice(2)) {
         return output(createOrganismCheckpoint(dir, argv[2]));
       }
       throw Error("Usage: checkpoint status|verify|create CREATE_TYPED_ORGANISM_CHECKPOINT");
+    }
+    case "journal-index": {
+      // An explicitly rebuildable read-only lookup aid, never a replacement
+      // for authoritative journal replay and receipt/approval validation.
+      const dir = dataDirectory();
+      if (!argv[1] || argv[1] === "status") return output(journalIndexStatus(dir));
+      if (argv[1] === "verify") return output(verifyJournalRangeIndex(dir));
+      if (argv[1] === "build") return output(buildJournalRangeIndex(dir, argv[2]));
+      if (argv[1] === "range") {
+        return output(readIndexedHotRange(dir, Number(argv[2]), Number(argv[3] ?? 50)));
+      }
+      throw Error("Usage: journal-index status|verify|build BUILD_JOURNAL_RANGE_INDEX|range START [1-200]");
     }
     case "journal": {
       // Status/plan must never initialize or migrate a private organism.
