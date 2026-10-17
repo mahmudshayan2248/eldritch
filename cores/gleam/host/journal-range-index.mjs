@@ -405,3 +405,113 @@ export function readIndexedHotRange(dir, startSequence, limit = 50) {
     sourceHistoryRetained: true, snapshotDigest: index.digest,
   };
 }
+
+
+function requestedRange(startSequence, limit) {
+  if (!Number.isSafeInteger(startSequence) || startSequence < 1 ||
+      !Number.isSafeInteger(limit) || limit < 1 || limit > MAX_QUERY ||
+      !Number.isSafeInteger(startSequence + limit - 1)) {
+    throw Error("Indexed range requires positive safe sequence and 1–200 limit");
+  }
+  return startSequence + limit - 1;
+}
+
+// Read-only archive inspection. The original archive is a bounded JSON
+// manifest, NOT a physically chunked archive, so this necessarily reads
+// and verifies every archive segment before selecting an indexed range.
+// It does NOT read/verify the current hot JSONL or replay the typed organism.
+export function readIndexedArchivedRange(dir, startSequence, limit = 50) {
+  const endSequence = requestedRange(startSequence, limit);
+  const index = load(dir);
+  if (!index) throw Error("Journal range index is missing; build while paused");
+  if (index.schema !== 2) {
+    throw Error("Archived range index requires schema 2; rebuild while paused");
+  }
+  if (endSequence > index.archiveCount) {
+    throw Error("Indexed archived range is outside archived history");
+  }
+  assertFresh(dir, index);
+  const archive = readJournalArchive(dir);
+  verifyArchivedLocators(index, archive);
+  const output = [];
+  const touched = [];
+  for (const [ordinal, locator] of index.archiveSegments.entries()) {
+    if (locator.end < startSequence || locator.start > endSequence) continue;
+    const segment = archive.segments[ordinal];
+    if (segment.start !== locator.start || segment.end !== locator.end ||
+        segment.digest !== locator.digest ||
+        sha(JSON.stringify(segment.events)) !== locator.eventDigest) {
+      throw Error("Indexed archive segment proof mismatch");
+    }
+    touched.push(locator.number);
+    for (const row of segment.events) {
+      if (row.seq >= startSequence && row.seq <= endSequence) {
+        assertEvent(row, row.seq);
+        output.push(row);
+      }
+    }
+  }
+  if (output.length !== limit ||
+      output[0].seq !== startSequence ||
+      output.at(-1).seq !== endSequence) {
+    throw Error("Indexed archived range returned incomplete evidence");
+  }
+  // The index, hot file and original manifest must remain from the same
+  // generation for the entire read. A concurrent append/compaction is
+  // rejected, even though these queries are read-only.
+  assertFresh(dir, index);
+  if (load(dir)?.digest !== index.digest) {
+    throw Error("Journal range index changed during archived range read");
+  }
+  return {
+    events: output, count: limit, startSequence, endSequence,
+    archivedSegmentsChecked: archive.segments.length,
+    indexedSegmentsSelected: touched,
+    scope: "fully-verified-archive-manifest-selected-segments",
+    archiveIntegrityVerified: true,
+    fullHistoryVerified: false,
+    typedReplayVerified: false,
+    sourceHistoryRetained: true, snapshotDigest: index.digest,
+  };
+}
+
+// Convenience read-only range covering an archive/hot boundary. Both
+// component readers retain their existing bounded verification and
+// source-generation checks. No source path is used for durable decisions.
+export function readIndexedLogicalRange(dir, startSequence, limit = 50) {
+  const endSequence = requestedRange(startSequence, limit);
+  const index = load(dir);
+  if (!index) throw Error("Journal range index is missing; build while paused");
+  const total = index.archiveCount + index.count;
+  if (endSequence > total) {
+    throw Error("Indexed logical range exceeds known history");
+  }
+  if (index.schema !== 2 && startSequence <= index.archiveCount) {
+    throw Error("Archived range index requires schema 2; rebuild while paused");
+  }
+  assertFresh(dir, index);
+  const fromArchive = startSequence <= index.archiveCount ?
+    Math.min(limit, index.archiveCount - startSequence + 1) : 0;
+  const fromHot = limit - fromArchive;
+  const older = fromArchive ?
+    readIndexedArchivedRange(dir, startSequence, fromArchive) : null;
+  const newer = fromHot ?
+    readIndexedHotRange(dir, startSequence + fromArchive, fromHot) : null;
+  const events = [...(older?.events ?? []), ...(newer?.events ?? [])];
+  if (events.length !== limit || events[0].seq !== startSequence ||
+      events.at(-1).seq !== endSequence) {
+    throw Error("Indexed logical range continuity mismatch");
+  }
+  assertFresh(dir, index);
+  if (load(dir)?.digest !== index.digest) {
+    throw Error("Journal range index changed during logical range read");
+  }
+  return {
+    events, count: limit, startSequence, endSequence,
+    archivedEvents: fromArchive, hotEvents: fromHot,
+    scope: "verified-archive-manifest-and-selected-hot-chunks",
+    archiveIntegrityVerified: fromArchive > 0,
+    fullHistoryVerified: false, typedReplayVerified: false,
+    sourceHistoryRetained: true, snapshotDigest: index.digest,
+  };
+}
