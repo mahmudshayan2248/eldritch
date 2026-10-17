@@ -127,3 +127,51 @@ execution without committing partial task results. Doctor reports a warning;
 backup verification includes the derived index. This version fully verifies
 records per query: it is a correctness baseline, not a search-speed benchmark.
 
+
+
+## Terminal mesh-job retention (independent review candidate)
+
+The `assistant/phase10-mesh-retention` branch introduces explicit,
+pause-only retention of **finished, dead and cancelled** coordinator jobs.
+Archived jobs remain in `mesh-state.json` with their full original
+work specification, content fingerprint, idempotency key, result,
+receipt and fence. Retaining full records allows safe duplicate submit,
+worker completion reconciliation, historical audit inspection and
+verified backups. There is no deletion of authoritative evidence.
+
+To use after verifying backups and pausing the organism through the
+trusted operator interlock:
+
+```bash
+node host/cli.mjs ops pause PAUSE_ELDRITCH
+node host/cli.mjs mesh job-archives
+node host/cli.mjs mesh archive-jobs ARCHIVE_TERMINAL_MESH_JOBS
+node host/cli.mjs mesh job-archives
+node host/cli.mjs mesh status
+node host/cli.mjs ops resume RESUME_ELDRITCH
+```
+
+Archive constraints: maximum **64 terminal jobs per archive**, **16
+retained archives**. No pending/leased job is removed, and any active
+lease blocks the entire archive operation. Archives are serialized into
+the *same* atomic coordinator JSON ledger, with hash-chain integrity
+checks and global uniqueness of job IDs/idempotency keys. The operator
+must remain in paused/emergency mode while archiving. Stale receipts
+stay fenced and completed duplicate receipts remain verifiable.
+These limits are deliberately bounded: once the 16 archives fill,
+further archival stops; the feature is not unbounded compaction.
+
+Read-only archive inspection reveals counts/statuses/hashes but not
+private specifications or worker credentials. Jobs inside an archive
+are not listed by the active `mesh jobs` command; their original
+receipt/deduplication semantics remain enforced by the coordinator.
+
+Regression tests cover replay and worker completion, mismatched
+idempotency fingerprints, live lease refusal, pause gate, archive
+capacity, hash corruption, verified backup and actual child SIGKILL
+before/after the archive file rename.
+
+This is **single-host** bounded retention, not a distributed transactional
+store or tested physical power-loss durability. Release candidate is
+not deployed. Separate independent source review is required before
+using it on a live ledger.
