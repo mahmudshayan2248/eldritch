@@ -168,3 +168,39 @@ more fictional "autonomous" phases. For active-active coordinators,
 migrate canonical writes from JSON files to a genuinely transactional
 storage backend with distributed fencing. Continue to use a model
 only for measured, approved gaps that the code cannot address.
+
+
+## 10. Private canary evidence hardening (remote-only maintenance branch)
+
+An isolated maintenance patch on `assistant/canary-evidence-hardening` adds
+fail-closed validation for the Phase 9 local evidence ledger, without touching
+the live coordinator, network or production state.
+
+- Every full or partial canary report must preserve the **exact** expected
+  six- or eight-check roster and request count; unknown, missing, repeated
+  or reordered checks cannot be presented as valid.
+- A check marked as passed must have the correct observed HTTP status:
+  health/admin/worker-auth/ready/identity/mesh = 200; anonymous/worker
+  attempts to access admin status = 401.
+- Verified historical records must remain canonical and hash-chain
+  consistent; tampered or malformed records are rejected.
+- Evidence storage refuses ordinary/symlinked/nonregular files larger than
+  256 KiB **before** parsing. Dangling symlinks cannot masquerade as a
+  missing ledger.
+- Storage root checks both the requested lexical path and resolved
+  physical path, preventing an ancestor symlink from hiding a
+  `public_html` directory.
+- New regression tests use synthetic local reports and isolated temporary
+  directories. They never contact a coordinator or touch the organism's
+  persistent state.
+
+**No signatures or host attestation were added.** A local hash chain is
+corruption evidence, not protection against a privileged adversary that can
+rewrite an entire ledger and recalculate hashes.
+
+This patch is intentionally separate from `codex/phase10-integration`:
+the GitHub remote branch observed on October 17, 2026 still ends at
+`cd34950d`, whereas the operator's latest reported local Phase 10 commit
+is `7a812fa`. The local commits must be pushed before work can safely
+resume on the latest recovery/retention source. Do not force push or
+rebase the operator's unpublished history.
