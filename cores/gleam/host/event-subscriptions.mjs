@@ -5,9 +5,40 @@ import { join } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { readIdentity, readJournal, readJsonFile, writeAtomicJSON, withExclusive } from "./store.mjs";
 import { assertRunning } from "./resilience-state.mjs";
-import { schedule } from "./behavior-runtime.mjs";
+import { schedule, tasks } from "./behavior-runtime.mjs";
 
 const file = dir => join(dir, "event-subscriptions.json");
+const REPLAY_ACK = "REPLAY_BEHAVIOR_DEAD_LETTER";
+const MAX_RECOVERY_ATTEMPTS = 2;
+const LEASE_MS = 30_000;
+const UUID = /^[0-9a-f-]{36}$/;
+
+// A dead-letter's original 3 dispatch attempts and provenance are immutable.
+// Optional recovery metadata is backwards-compatible with existing ledgers.
+function validateRecovery(recovery) {
+  if (recovery === undefined) return;
+  if (!recovery || !Number.isSafeInteger(recovery.attempts) ||
+      recovery.attempts < 1 || recovery.attempts > MAX_RECOVERY_ATTEMPTS ||
+      !["claimed", "failed", "recovered", "exhausted"].includes(recovery.status) ||
+      !Number.isSafeInteger(recovery.updatedAt) || recovery.updatedAt < 0 ||
+      !Number.isSafeInteger(recovery.readyAt) || recovery.readyAt < 0 ||
+      !Number.isSafeInteger(recovery.expiresAt) || recovery.expiresAt < 0) {
+    throw Error("Invalid subscription recovery evidence");
+  }
+  if (recovery.status === "claimed") {
+    if (typeof recovery.token !== "string" || !UUID.test(recovery.token) ||
+        recovery.expiresAt !== recovery.updatedAt + LEASE_MS ||
+        recovery.readyAt !== 0) throw Error("Invalid subscription recovery lease");
+  } else if (recovery.token !== null || recovery.expiresAt !== 0 ||
+      (recovery.status === "failed" &&
+       (recovery.attempts >= MAX_RECOVERY_ATTEMPTS ||
+        recovery.readyAt !== recovery.updatedAt + 1000)) ||
+      (recovery.status !== "failed" && recovery.readyAt !== 0) ||
+      (recovery.status === "exhausted" &&
+       recovery.attempts !== MAX_RECOVERY_ATTEMPTS)) {
+    throw Error("Invalid subscription recovery completion");
+  }
+}
 const hash = value => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 const fingerprint = (events, offset) => hash(events.slice(0, offset));
 const time = now => {
@@ -32,6 +63,7 @@ function load(dir) {
     if (!Number.isSafeInteger(dead.sequence) || dead.sequence < 1 || dead.sequence > state.offset ||
         dead.eventHash !== hash(journal[dead.sequence - 1]) || dead.attempts !== 3 ||
         !["handler-rejected", "dispatch-interrupted"].includes(dead.reason)) throw Error("Invalid subscription dead letter");
+    validateRecovery(dead.recovery);
   }
   const p = state.pending;
   if (p !== null && (!p || p.sequence !== state.offset + 1 || !journal[p.sequence - 1] ||
@@ -107,5 +139,88 @@ export function dispatchBehaviorEvent(dir, now = Date.now()) {
     save(dir, state);
     return { acknowledged: !failed, failed, deadLettered: failed && claimed.attempts === 3,
       sequence: claimed.sequence };
+  });
+}
+
+
+// Operator-only, replay-safe recovery. This never resets the live journal
+// offset or silently requeues a poison event. A fresh 30s lease fences
+// competing operators. If the process dies after planning tasks but before
+// the acknowledgement, the next explicit replay after lease expiration
+// uses the same event and task idempotency keys.
+export function replaySubscriptionDeadLetter(
+  dir, sequence, acknowledgement, now = Date.now(),
+) {
+  time(now);
+  if (acknowledgement !== REPLAY_ACK) {
+    throw Error("Explicit " + REPLAY_ACK + " acknowledgement required");
+  }
+  if (!Number.isSafeInteger(sequence) || sequence < 1) {
+    throw Error("Invalid subscription dead-letter sequence");
+  }
+  const claim = withExclusive(dir, () => {
+    assertRunning(dir, "replay-subscription-dead-letter");
+    const state = load(dir);
+    const letter = state.deadLetters.find(dead => dead.sequence === sequence);
+    if (!letter) throw Error("Unknown subscription dead letter");
+    const previous = letter.recovery;
+    if (previous?.status === "recovered") {
+      return { sequence, alreadyRecovered: true, attempts: previous.attempts };
+    }
+    if (previous?.status === "exhausted" ||
+        previous?.attempts >= MAX_RECOVERY_ATTEMPTS &&
+        previous.status !== "claimed") {
+      throw Error("Subscription recovery attempts exhausted");
+    }
+    if (previous?.status === "claimed" && previous.expiresAt > now ||
+        previous?.status === "failed" && previous.readyAt > now) {
+      return { sequence, skipped: "backpressure", attempts: previous.attempts };
+    }
+    const attempts = (previous?.attempts ?? 0) + 1;
+    if (attempts > MAX_RECOVERY_ATTEMPTS) {
+      throw Error("Subscription recovery attempts exhausted");
+    }
+    const token = randomUUID();
+    letter.recovery = {
+      status: "claimed", attempts, token,
+      updatedAt: now, readyAt: 0, expiresAt: now + LEASE_MS,
+    };
+    save(dir, state);
+    return { sequence, token, attempts };
+  });
+  if (!claim.token) return claim;
+
+  let error = null;
+  try {
+    schedule(dir, sequence);
+    // Idempotent task admission is still subject to the normal approval
+    // gate. A no-op due to removed/nonmatching rules is not "recovered".
+    if (!tasks(dir).some(task => task.eventSeq === sequence)) {
+      throw Error("No behavior task exists for replayed event");
+    }
+  } catch (caught) { error = caught; }
+
+  return withExclusive(dir, () => {
+    assertRunning(dir, "acknowledge-subscription-replay");
+    const state = load(dir);
+    const letter = state.deadLetters.find(dead => dead.sequence === sequence);
+    if (letter?.recovery?.token !== claim.token) {
+      throw Error("Stale subscription dead-letter recovery receipt");
+    }
+    letter.recovery = error ?
+      { status: claim.attempts === MAX_RECOVERY_ATTEMPTS ? "exhausted" : "failed",
+        attempts: claim.attempts, token: null, updatedAt: now,
+        readyAt: claim.attempts === MAX_RECOVERY_ATTEMPTS ? 0 : now + 1000,
+        expiresAt: 0 } :
+      { status: "recovered", attempts: claim.attempts, token: null,
+        updatedAt: now, readyAt: 0, expiresAt: 0 };
+    save(dir, state);
+    return {
+      sequence, recovered: !error, failed: Boolean(error),
+      exhausted: Boolean(error) && claim.attempts === MAX_RECOVERY_ATTEMPTS,
+      attempts: claim.attempts,
+      // No source messages, untrusted rule data or exception strings in
+      // the operator-visible result or persistent recovery metadata.
+    };
   });
 }
