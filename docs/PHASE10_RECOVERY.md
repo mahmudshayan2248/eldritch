@@ -127,3 +127,101 @@ execution without committing partial task results. Doctor reports a warning;
 backup verification includes the derived index. This version fully verifies
 records per query: it is a correctness baseline, not a search-speed benchmark.
 
+
+## Reviewed behavior dead-letter replay — development candidate
+
+The isolated `assistant/phase10-deadletter-replay` branch adds explicit local
+operator recovery for the fixed deterministic behavior subscriber. The feature
+does not deploy, create a network endpoint, execute approved tasks, or reactivate
+stopped operation.
+
+After reviewing and repairing the cause of the original failed subscription,
+inspect the exact sequence with `subscriptions status`, then in a **trusted
+local CLI** run:
+
+```sh
+node host/cli.mjs subscriptions status
+node host/cli.mjs subscriptions replay 1 REPLAY_BEHAVIOR_DEAD_LETTER
+node host/cli.mjs subscriptions status
+node host/cli.mjs behavior tasks
+```
+
+Replace `1` with the exact dead-letter sequence. Do not run a replay
+against valuable production state until the operator has examined the event,
+original task ledger, active safety mode and verified backup.
+
+**Safety guarantees and limitations:**
+
+- Replay is **never automatic**. The original journal sequence, event digest,
+  failure reason and three original dispatch attempts remain unchanged.
+- A separate per-letter recovery record tracks a 30-second fenced claim,
+  at most two explicit recovery attempts, retry delay, and terminal
+  `recovered`/`exhausted` outcome.
+- A crashed operator may leave a claim outstanding; re-invocation after lease
+  expiry is required. The existing planner deduplication key prevents another
+  task for the same rule/event pair. A second uncertain crash is marked
+  exhausted for manual inspection; it is **not retried forever**.
+- An event that creates no matching or already-present task does not count as
+  recovered merely because the schedule function returned successfully.
+- The existing `running/paused/emergency` safety interlock, task capacity,
+  rule validation, approval requirements, task ledger and operator access
+  restrictions all remain enforced.
+- The implementation deliberately does **not** execute scheduled tasks:
+  replayed rules requiring human approval remain `awaiting_approval`.
+- In case of changed rules, a recovery can create a *new* deterministic
+  task for the original event. **Operator review is required** to ensure
+  the changed rules are appropriate before invoking the recovery.
+- The local JSON ledger provides bounded process recovery, not multi-host
+  transactional consensus or physical disk durability.
+
+All new regression tests use temporary isolated state. Crash tests terminate
+only disposable child processes with SIGKILL, and retry only after a verified
+dead owner lock. Existing user data, hosting and remote workers remain
+untouched.
+
+## Terminal mesh-job retention (independent review candidate)
+
+The `assistant/phase10-mesh-retention` branch introduces explicit,
+pause-only retention of **finished, dead and cancelled** coordinator jobs.
+Archived jobs remain in `mesh-state.json` with their full original
+work specification, content fingerprint, idempotency key, result,
+receipt and fence. Retaining full records allows safe duplicate submit,
+worker completion reconciliation, historical audit inspection and
+verified backups. There is no deletion of authoritative evidence.
+
+To use after verifying backups and pausing the organism through the
+trusted operator interlock:
+
+```bash
+node host/cli.mjs ops pause PAUSE_ELDRITCH
+node host/cli.mjs mesh job-archives
+node host/cli.mjs mesh archive-jobs ARCHIVE_TERMINAL_MESH_JOBS
+node host/cli.mjs mesh job-archives
+node host/cli.mjs mesh status
+node host/cli.mjs ops resume RESUME_ELDRITCH
+```
+
+Archive constraints: maximum **64 terminal jobs per archive**, **16
+retained archives**. No pending/leased job is removed, and any active
+lease blocks the entire archive operation. Archives are serialized into
+the *same* atomic coordinator JSON ledger, with hash-chain integrity
+checks and global uniqueness of job IDs/idempotency keys. The operator
+must remain in paused/emergency mode while archiving. Stale receipts
+stay fenced and completed duplicate receipts remain verifiable.
+These limits are deliberately bounded: once the 16 archives fill,
+further archival stops; the feature is not unbounded compaction.
+
+Read-only archive inspection reveals counts/statuses/hashes but not
+private specifications or worker credentials. Jobs inside an archive
+are not listed by the active `mesh jobs` command; their original
+receipt/deduplication semantics remain enforced by the coordinator.
+
+Regression tests cover replay and worker completion, mismatched
+idempotency fingerprints, live lease refusal, pause gate, archive
+capacity, hash corruption, verified backup and actual child SIGKILL
+before/after the archive file rename.
+
+This is **single-host** bounded retention, not a distributed transactional
+store or tested physical power-loss durability. Release candidate is
+not deployed. Separate independent source review is required before
+using it on a live ledger.
