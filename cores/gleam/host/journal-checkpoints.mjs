@@ -111,3 +111,36 @@ export function archiveJournal(dir, acknowledgement, count = MAX_PER_SEGMENT) {
     if (archive.segments.length >= MAX_SEGMENTS) {
       throw Error("Journal archive capacity reached; verified migration required");
     }
+    const selected = events.slice(archive.events.length,
+      archive.events.length + Math.min(count, remaining));
+    const end = archive.events.length + selected.length;
+    const body = {
+      number: archive.segments.length + 1,
+      previous: archive.head,
+      start: archive.events.length + 1, end,
+      events: selected,
+      checkpoint: typedProof(identity.id, events.slice(0, end)),
+    };
+    const segment = { ...body, digest: sha(JSON.stringify(body)) };
+    const next = {
+      schema: 1, identity: identity.id,
+      segments: [...archive.segments, segment], head: segment.digest,
+    };
+    if (Buffer.byteLength(JSON.stringify(next)) > MAX_ARCHIVE_BYTES) {
+      throw Error("Journal archive byte capacity reached");
+    }
+    // Filesystem crash ordering is mandatory: persist full prefix first.
+    writeAtomicJSON(archiveFile(dir), next);
+    if (identity.journalArchiveRequired !== true) {
+      writeAtomicJSON(identityFile, { ...identity, journalArchiveRequired: true });
+    }
+    writeAtomicText(hotFile(dir), hotText(events.slice(end)));
+    if (sha(JSON.stringify(readJournal(dir))) !== oldDigest) {
+      throw Error("Journal compaction replay integrity mismatch");
+    }
+    inspectJournalCheckpoints(dir);
+    return { archived: selected.length, finalized: true,
+      archivedTotal: end, logicalEvents: events.length,
+      segmentDigest: segment.digest, typedReplayEquivalent: true };
+  });
+}
