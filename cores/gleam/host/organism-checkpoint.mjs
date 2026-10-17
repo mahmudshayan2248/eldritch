@@ -49,10 +49,10 @@ function hydrate(data) {
     v.identity, v.generation, v.heartbeats, v.energy,
     v.discoveries, v.alarms, v.phase,
   );
-  if (!typed || !core.checkpoint_result_ok(typed) || !typed.value) {
+  if (!typed || !core.checkpoint_result_ok(typed)) {
     throw Error("Gleam rejected typed organism checkpoint");
   }
-  const state = typed.value;
+  const state = core.checkpoint_result_state(typed);
   if (JSON.stringify(snapshot(state)) !== JSON.stringify(v) ||
       JSON.stringify(proof(state)) !== JSON.stringify(data.proof)) {
     throw Error("Hydrated organism checkpoint proof mismatch");
