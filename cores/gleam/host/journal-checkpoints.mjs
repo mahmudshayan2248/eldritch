@@ -126,7 +126,7 @@ export function archiveJournal(dir, acknowledgement, count = MAX_PER_SEGMENT) {
       schema: 1, identity: identity.id,
       segments: [...archive.segments, segment], head: segment.digest,
     };
-    if (Buffer.byteLength(JSON.stringify(next)) > MAX_ARCHIVE_BYTES) {
+    if (Buffer.byteLength(JSON.stringify(next, null, 2) + "\n") > MAX_ARCHIVE_BYTES) {
       throw Error("Journal archive byte capacity reached");
     }
     // Filesystem crash ordering is mandatory: persist full prefix first.
