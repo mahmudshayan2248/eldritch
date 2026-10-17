@@ -72,3 +72,42 @@ export function planJournalCompaction(dir, count = MAX_PER_SEGMENT) {
     readOnly: true,
   };
 }
+
+export function archiveJournal(dir, acknowledgement, count = MAX_PER_SEGMENT) {
+  if (acknowledgement !== ACK) {
+    throw Error("Explicit " + ACK + " acknowledgement required");
+  }
+  validateCount(count);
+  return withExclusive(dir, () => {
+    if (interlockStatus(dir).workAllowed) {
+      throw Error("Pause ELDRITCH before journal archival");
+    }
+    inspectJournalCheckpoints(dir);
+    const archive = readJournalArchive(dir);
+    const events = readJournal(dir);
+    const oldDigest = sha(JSON.stringify(events));
+    const raw = readFileSync(hotFile(dir), "utf8");
+    const suffix = hotText(events.slice(archive.events.length));
+    const identity = readIdentity(dir);
+    const identityFile = join(dir, "identity.json");
+    if (archive.segments.length && raw !== suffix) {
+      // A prior process already committed the new archive but crashed
+      // before rewriting the hot journal. Finish that commit first.
+      if (identity.journalArchiveRequired !== true) {
+        writeAtomicJSON(identityFile, { ...identity, journalArchiveRequired: true });
+      }
+      writeAtomicText(hotFile(dir), suffix);
+      if (sha(JSON.stringify(readJournal(dir))) !== oldDigest) {
+        throw Error("Journal finalization replay integrity mismatch");
+      }
+      return { archived: 0, finalized: true,
+        archivedTotal: archive.events.length, logicalEvents: events.length,
+        typedReplayEquivalent: inspectJournalCheckpoints(dir).verified };
+    }
+    const remaining = events.length - archive.events.length;
+    if (!remaining) return { archived: 0, finalized: false,
+      archivedTotal: archive.events.length, logicalEvents: events.length,
+      typedReplayEquivalent: true };
+    if (archive.segments.length >= MAX_SEGMENTS) {
+      throw Error("Journal archive capacity reached; verified migration required");
+    }
