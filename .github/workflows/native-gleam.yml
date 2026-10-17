@@ -44,6 +44,9 @@ jobs:
       - name: Test Node runtime adapter
         if: matrix.target == 'javascript'
         run: node --test host/*.test.mjs
+      - name: Measure isolated replay and startup costs
+        if: matrix.target == 'javascript'
+        run: node host/replay-benchmark.mjs 2048 5
       - name: Package compiled JavaScript for managed Node hosting
         if: matrix.target == 'javascript'
         run: |
