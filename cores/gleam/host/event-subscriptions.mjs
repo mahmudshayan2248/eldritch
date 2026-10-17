@@ -167,14 +167,22 @@ export function replaySubscriptionDeadLetter(
     if (previous?.status === "recovered") {
       return { sequence, alreadyRecovered: true, attempts: previous.attempts };
     }
-    if (previous?.status === "exhausted" ||
-        previous?.attempts >= MAX_RECOVERY_ATTEMPTS &&
-        previous.status !== "claimed") {
-      throw Error("Subscription recovery attempts exhausted");
+    if (previous?.status === "exhausted") {
+      return { sequence, exhausted: true, manualReviewRequired: true };
     }
     if (previous?.status === "claimed" && previous.expiresAt > now ||
         previous?.status === "failed" && previous.readyAt > now) {
       return { sequence, skipped: "backpressure", attempts: previous.attempts };
+    }
+    if ((previous?.attempts ?? 0) >= MAX_RECOVERY_ATTEMPTS) {
+      // The second attempt may have committed a task before the worker
+      // was killed. Do not silently issue a third attempt.
+      if (previous.status === "claimed") {
+        letter.recovery = { status: "exhausted", attempts: previous.attempts,
+          token: null, updatedAt: now, readyAt: 0, expiresAt: 0 };
+        save(dir, state);
+      }
+      return { sequence, exhausted: true, manualReviewRequired: true };
     }
     const attempts = (previous?.attempts ?? 0) + 1;
     if (attempts > MAX_RECOVERY_ATTEMPTS) {
