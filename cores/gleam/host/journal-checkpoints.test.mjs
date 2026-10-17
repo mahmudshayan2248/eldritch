@@ -64,3 +64,75 @@ test("lossless prefix compaction preserves typed replay, absolute sequence, idem
   assert.deepEqual(readJournal(dir).map(x => x.seq), [1, 2, 3, 4]);
   assert.equal(inspectJournalCheckpoints(dir).archivedEvents, 2);
 });
+
+test("subscription offsets, consumer plans and outbox cursor survive hot-journal trim", t => {
+  const dir = fixture(t, 3);
+  installRules(dir, [{ id: "summ", on: "discovery", action: "summarize",
+    priority: 10, cost: 1, dependsOn: [], approval: true }]);
+  captureEvents(dir);
+  assert.equal(dispatchBehaviorEvent(dir).acknowledged, true);
+  const subscriptions = subscriptionStatus(dir);
+  const deliveries = deliveryStatus(dir);
+  const priorTasks = tasks(dir);
+  const priorEvents = readJournal(dir);
+  pause(dir);
+  archiveJournal(dir, ACK, 2);
+  assert.deepEqual(subscriptionStatus(dir), subscriptions);
+  assert.deepEqual(deliveryStatus(dir), deliveries);
+  assert.deepEqual(tasks(dir), priorTasks);
+  assert.deepEqual(readJournal(dir), priorEvents);
+  resume(dir);
+  assert.equal(dispatchBehaviorEvent(dir).acknowledged, true);
+  assert.equal(subscriptionStatus(dir).offset, 2);
+});
+
+test("multiple contiguous typed checkpoints maintain the full journal state", t => {
+  const dir = fixture(t, 7);
+  const before = readJournal(dir);
+  pause(dir);
+  assert.equal(archiveJournal(dir, ACK, 3).archived, 3);
+  assert.equal(archiveJournal(dir, ACK, 2).archived, 2);
+  const report = inspectJournalCheckpoints(dir);
+  assert.equal(report.segments.length, 2);
+  assert.equal(report.archivedEvents, 5);
+  assert.equal(report.activeEvents, 2);
+  assert.equal(report.segments[0].start, 1);
+  assert.equal(report.segments[1].start, 4);
+  assert.equal(report.segments[1].end, 5);
+  assert.deepEqual(readJournal(dir), before);
+});
+
+test("archive snapshots restore all original events and typed checkpoints", t => {
+  const dir = fixture(t, 4);
+  const before = readJournal(dir);
+  pause(dir);
+  archiveJournal(dir, ACK, 3);
+  const snap = mkdtempSync(join(tmpdir(), "eldritch-checkpoint-backup-"));
+  t.after(() => rmSync(snap, { recursive: true, force: true }));
+  backup(snap, dir);
+  assert.equal(verifySnapshot(snap).valid, true);
+  assert.ok(existsSync(join(snap, "chronicle-archive.json")));
+  assert.deepEqual(readJournal(snap), before);
+  assert.equal(inspectJournalCheckpoints(snap).typedReplayEquivalent, true);
+  const result = restoreDrill(snap, { liveDirectory: dir });
+  assert.equal(result.passed, true);
+  assert.equal(result.eventCountPreserved, true);
+});
+
+test("archive loss and tampering fail closed before new events are committed", t => {
+  const dir = fixture(t);
+  pause(dir);
+  archiveJournal(dir, ACK, 2);
+  const file = join(dir, "chronicle-archive.json");
+  const original = readFileSync(file, "utf8");
+  const state = JSON.parse(original);
+  state.segments[0].events[0].magnitude = 50;
+  writeFileSync(file, JSON.stringify(state));
+  assert.throws(() => readJournal(dir), /integrity/i);
+  writeFileSync(file, original);
+  const identity = readIdentity(dir);
+  assert.equal(identity.journalArchiveRequired, true);
+  unlinkSync(file);
+  assert.throws(() => readJournal(dir), /Required journal archive/);
+  assert.throws(() => status(dir), /Required journal archive/);
+});
