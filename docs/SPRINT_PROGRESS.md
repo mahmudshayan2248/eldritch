@@ -327,3 +327,69 @@ state rehydration API, segmented journal indexes, and verified
 cross-subsystem replay equivalence before any historic event deletion.
 Transactional multi-host persistence and real-world hardware/provider
 restart testing remain pending.
+
+
+## Milestone 26 — Cross-system recovery integration
+
+**Integration branch:** `assistant/phase10-integrated-recovery` (draft PR #5).
+**Base:** published `codex/phase10-integration` commit `7a812fa`.
+PR #5 composes three **previously independent** candidates into one
+testable review branch, without merging or modifying `main`, production
+infrastructure, the user's current worktree, or the original Phase 10 branch.
+
+Combined modules:
+- PR #2 — local operator-confirmed behavior dead-letter replay;
+  bounded attempt/lease metadata, original event provenance retained.
+- PR #3 — pause-only terminal mesh-job archives preserving full
+  idempotency, result, worker receipt, lease fence and source provenance.
+- PR #4 — bounded lossless journal checkpointing; absolute original
+  sequences, hash-chain and typed-state replay verification, crash-safe
+  atomic archive-before-hot-trim order, verified backups/restore.
+
+Cross-component conflicts were resolved explicitly rather than applying
+file overwrites: the event subscriber retains the journal branch's
+finite lock-contention retry during both normal dispatch and explicit
+dead-letter recovery; the CLI offers all three operator command families.
+The recovery and retention runbook sections are preserved together.
+
+The new `host/phase10-integration.test.mjs` includes **four**
+end-to-end cases:
+1. Failed event is dead-lettered, manually replayed and scheduled for
+   approval without execution. A completed mesh job is archived, and
+   the journal is compacted; replayed identity, provenance, offsets
+   and completion receipts remain consistent in the verified backup.
+2. An event originally dead-lettered is recovered only after the
+   journal containing its original event is compacted.
+3. A child process dies during the journal's atomic hot-file rename
+   while the other two persisted ledgers are populated; restart
+   maintains original event content, worker receipts, failed-event
+   evidence, and allows explicit finalization.
+4. The combined CLI exposes all three status/inspection routes
+   without executing human-approval-gated tasks.
+
+**GitHub Actions verification:** run `39039950673` passed both Gleam
+JavaScript and Erlang jobs. Full Node runtime suite: **159 tests passed,
+0 failed**. Existing separate-process topology/network-failure drills,
+packaging and release-integrity steps also passed in CI.
+
+**Diff relative to published 7a812fa:**
+1,396 added / 28 deleted implementation and test lines
+(1,368 net); documentation excluded. The original sprint baseline
+remains ~1,905 source/test additions on the published branch.
+These integrated changes are *not yet merged*, so do not count them
+as already present on that original branch.
+
+**Limitations:** single-host file-backed coordination, lossless
+journal archives still bounded at 16 × 256 events, and terminal
+mesh-job archives at 16 × 64 records. Typed-state proof uses complete
+history replay rather than state rehydration. Real Hostinger persistence,
+physical Windows worker integration, physical power-loss survival and
+multi-host transactional storage remain unverified. No real data or
+infrastructure was contacted.
+
+**Next:** independent review of PR #5 and a fresh disposable fixture
+at the operator's pinned Node/Gleam toolchains before considering
+integration into the long-lived development branch. Investigate
+archive-boundary/size growth, index traversal performance, immutable
+snapshot-only state rehydration, and hosting provider persistence proof
+with explicit migration gates. Do not destructively delete history.
