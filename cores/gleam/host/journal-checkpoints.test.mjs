@@ -145,8 +145,12 @@ test("journal archive validation requires actual typed Gleam replay equivalence"
   const doc = JSON.parse(readFileSync(path, "utf8"));
   // A writer with filesystem privileges can recalculate unkeyed hashes.
   // The independent typed state proof still rejects altered event meaning.
+  const existing = readJournal(dir);
   const segment = doc.segments[0];
   segment.events[0].magnitude += 1;
+  segment.replayAnchor.digest = sha(JSON.stringify([
+    segment.events[0], ...existing.slice(1),
+  ]));
   const { digest, ...body } = segment;
   segment.digest = sha(JSON.stringify(body));
   doc.head = segment.digest;
