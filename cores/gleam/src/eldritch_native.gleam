@@ -89,3 +89,12 @@ pub fn hydrate_checkpoint(
       }
   }
 }
+
+//// A stable typed adapter: callers must not inspect implementation-specific
+//// methods or constructor names of the compiled JavaScript Result objects.
+pub fn checkpoint_result_ok(result: Result(organism.Organism, Nil)) -> Bool {
+  case result {
+    Ok(_) -> True
+    Error(_) -> False
+  }
+}
