@@ -444,3 +444,67 @@ behind a separate, explicitly approved data migration gate.
 Archive sizes remain finite: 16 × 256 original events, 16 MiB.
 No proof of physical power-loss durability or multi-host
 transactional consistency is claimed.
+
+
+## Milestone 28 — Typed Gleam state restoration from verified checkpoints
+
+**Review branch:** `assistant/phase10-typed-checkpoint-hydration`
+(draft PR #7), based on `assistant/phase10-archive-scan-scaling`
+at `44d2abc`. No change to `main`, the long-lived Phase 10 branch,
+the user's worktrees, Hostinger or any real organism identity/data.
+
+Implemented:
+- Pure typed Gleam rehydration constructor and stable typed-result
+  adapters for all organism state fields and legal phases, with bounds
+  and generation/discoveries invariants.
+- A versioned optional 16-KiB-bounded `organism-checkpoint.json` with
+  identity binding, exact historical event-prefix digest, typed state
+  and proof hash. Snapshot creation requires the trusted local CLI,
+  explicit `paused` state and an acknowledgement; emergency and
+  running states block the mutation.
+- `runtime.replay`, `status`, and heartbeat `tick` use the
+  checkpoint after validating the exact source event prefix, then
+  apply only subsequent Gleam events. No checkpoint falls back to
+  unchanged full replay. Corrupt *present* checkpoint fails closed.
+- Compaction of the hot journal and relocation of events to the
+  lossless archive do not invalidate the event-bound state checkpoint.
+- New checkpoints are atomically persisted under existing exclusive
+  filesystem locking and are independently compared against full
+  deterministic replay before success.
+- Backup creation includes typed snapshot evidence; backup
+  verification, isolated restore drill, and critical subsystem doctor
+  recompute the full history and compare the entire typed state.
+- `checkpoint status`, `checkpoint verify`, and explicit
+  `checkpoint create CREATE_TYPED_ORGANISM_CHECKPOINT`.
+  Read-only CLI inspection does not initialize missing identities.
+- Core `checkpoint_semantics_version()` is persisted and checked:
+  incompatible future state transition semantics cannot silently
+  hydrate an older version.
+
+**CI verification:** `39043015074` passed Gleam JavaScript and Erlang
+jobs. **173 Node tests passed, zero failed**, along with existing
+topology/network failure and packaging/release checks. Nine additional
+Node tests and two Gleam test functions cover typed round trips,
+quarantine, suffix-only replay, archive/identity compatibility, backup
+restore, forged checksums/version mismatches, emergency stop,
+missing/symlinked checkpoints, and actual child SIGKILL before/after
+atomic checkpoint replacement. Earlier failing CI runs uncovered and
+fixed JS-specific Gleam Result interop issues; final CI passed.
+
+**Diff from 44d2abc:** 535 added / 15 removed implementation and test
+lines (520 net), plus 111 runbook lines. Unmerged candidate only;
+not included in the published Phase 10 branch line counts.
+
+**User-facing limitation:** event history is **never deleted or
+skipped during journal integrity reads**. Only the typed Gleam
+transition workload is reduced to the suffix after the checkpoint.
+No constant-time startup, history-free restore, power-loss durability,
+distributed consensus or live physical-worker recovery is claimed.
+
+**Next:** user/local Mac verification of the new 9-test host suite;
+independent review of draft PR #7 and its parent PR #6, with specific
+attention to schema/version compatibility and benchmarked memory/IO.
+If all approved, stage reviewed integration into the long-lived
+branch without destructive migrations. Future truly history-free
+checkpoints require durable cross-subsystem state snapshots and
+independently verifiable retired-history proofs.
