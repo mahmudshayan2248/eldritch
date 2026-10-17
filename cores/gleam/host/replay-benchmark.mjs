@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { performance } from "node:perf_hooks";
+import { spawnSync } from "node:child_process";
+import { isDeepStrictEqual } from "node:util";
 import { birth, status } from "./runtime.mjs";
 import { readJournal } from "./store.mjs";
 import { changeInterlock } from "./resilience-state.mjs";
@@ -33,6 +35,31 @@ function timeOperation(callback, samples) {
     values.push(performance.now() - before);
   }
   return percentiles(values);
+}
+
+// Each sample starts a fresh Node process, so this measures Node startup,
+// module loading and the actual journal + typed replay workload together.
+// The OS filesystem cache is not cleared; never claim this is cold disk I/O.
+function measureFreshProcess(directory, samples, fullReplay) {
+  const script = [
+    'import { readJournal } from "./store.mjs";',
+    'import { hydrateReplay } from "./organism-checkpoint.mjs";',
+    'const events = readJournal(process.env.BENCH_DATA);',
+    'const result = hydrateReplay(process.env.BENCH_DATA, events,',
+    '  { fullReplay: ' + (fullReplay ? 'true' : 'false') + ' });',
+    'if (!result.state.identity) process.exitCode = 1;',
+  ].join("\n");
+  return timeOperation(() => {
+    const child = spawnSync(process.execPath,
+      ["--input-type=module", "-e", script], {
+        cwd: new URL(".", import.meta.url),
+        env: { ...process.env, BENCH_DATA: directory },
+        timeout: 15000,
+      });
+    if (child.error || child.status !== 0) {
+      throw Error("Fresh Node process replay benchmark failed");
+    }
+  }, Math.min(samples, 5));
 }
 
 function fixture(directory, count) {
@@ -66,7 +93,8 @@ export function benchmarkReplay({ count = 1024, samples = 7 } = {}) {
     const events = readJournal(directory);
     const full = hydrateReplay(directory, events, { fullReplay: true });
     const fast = hydrateReplay(directory, events);
-    if (gleam.status_line(full.state) !== gleam.status_line(fast.state) ||
+    if (!isDeepStrictEqual(full.state, fast.state) ||
+        gleam.status_line(full.state) !== gleam.status_line(fast.state) ||
         gleam.is_quarantined(full.state) !== gleam.is_quarantined(fast.state) ||
         fast.replayedEvents !== 0) {
       throw Error("Benchmark failed state equivalence gate");
@@ -80,6 +108,8 @@ export function benchmarkReplay({ count = 1024, samples = 7 } = {}) {
         () => hydrateReplay(directory, events), samples),
       runtimeStatusIncludingJournal: timeOperation(
         () => status(directory), samples),
+      freshNodeFullReplay: measureFreshProcess(directory, samples, true),
+      freshNodeCheckpointReplay: measureFreshProcess(directory, samples, false),
     };
     return {
       schema: 1, isolatedFixture: true, offline: true, sourceHistoryRetained: true,
@@ -87,7 +117,7 @@ export function benchmarkReplay({ count = 1024, samples = 7 } = {}) {
       checkpointSuffixEvents: fast.replayedEvents,
       typedFullReplayEquivalent: true,
       measurements: measured,
-      guidance: "Platform-dependent observational measurements, not CI performance guarantees.",
+      guidance: "Fresh-process timings include Node bootstrap and warm OS cache; these are observational, not CI performance guarantees.",
     };
   } finally {
     rmSync(directory, { recursive: true, force: true });
