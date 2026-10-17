@@ -28,7 +28,8 @@ class internals. The host validates numeric bounds, identity and fields.
 ## Checkpoint file and verification
 
 A private 16-KiB-bounded `organism-checkpoint.json` has:
-- schema/identity/sequence bound to the original organism;
+- schema, Gleam event-transition semantics version, identity, and
+  sequence bound to the original organism;
 - SHA-256 of the exact event prefix being summarized;
 - all typed fields and a status/phase checkpoint proof;
 - an outer SHA-256 integrity checksum over the canonical payload.
@@ -101,3 +102,10 @@ not to where that content is stored on disk.
 For benchmarks, measure both logical event count and
 `checkpoint status.replayedEvents`. The latter is the number of
 post-checkpoint Gleam transitions, **not** total journal records read.
+
+The `stateVersion` must match `checkpoint_semantics_version()` from
+the compiled Gleam core. Future changes to organism event-transition
+behavior must explicitly increment that version; stale snapshots
+are then rejected until a new checkpoint is created by replaying
+the intact original journal. Version matching is a compatibility
+guard, not a substitute for independent full-replay verification.
