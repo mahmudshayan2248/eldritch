@@ -46,6 +46,11 @@ function appendSignal(directory, events, kind, magnitude, at, key = null) {
     seq: events.length + 1, id: randomUUID(), at, kind, magnitude, key,
   };
   appendJournal(directory, event);
+  // The authoritative append succeeded under the caller's exclusive lock.
+  // Reuse the already-verified journal snapshot for the state projection:
+  // do not reopen and reparse the entire event history just to include
+  // the event that this same operation successfully persisted.
+  events.push(event);
   return { duplicate: false, event };
 }
 
@@ -63,13 +68,15 @@ export function recordSignal(kind, magnitude = 1, options = {}) {
     const result = appendSignal(
       directory, events, kind, magnitude, Date.now(), options.key || null,
     );
-    return { ...result, status: project(directory) };
+    return { ...result, status: project(directory, events) };
   });
 }
 
-function project(directory) {
+function project(directory, verifiedEvents = null, knownRhythms = null) {
+  // Only internal callers holding the write lock supply a verified
+  // snapshot. Public status() always reads the journal afresh.
   const id = readIdentity(directory).id;
-  const events = readJournal(directory);
+  const events = verifiedEvents ?? readJournal(directory);
   const { state } = hydrateReplay(directory, events);
   return {
     identity: id,
@@ -77,7 +84,7 @@ function project(directory) {
     quarantine: organism.is_quarantined(state),
     eventCount: events.length,
     latestSequence: events.length,
-    nextHeartbeat: readRhythms(directory).heartbeat.nextDueMs,
+    nextHeartbeat: (knownRhythms ?? readRhythms(directory)).heartbeat.nextDueMs,
   };
 }
 
@@ -100,8 +107,10 @@ export function tick(directory = dataDirectory(), now = Date.now()) {
     const current = clock.create("heartbeat", heartbeat.nextDueMs, heartbeat.everyMs);
     const scheduled = heartbeat.enabled && clock.due(current, now);
     let emitted = null;
+    let events = null;
+    let projectedRhythms = rhythms;
     if (scheduled) {
-      let events = readJournal(directory);
+      events = readJournal(directory);
       const id = "rhythm:heartbeat:" + heartbeat.nextDueMs;
       const localState = replayState(directory, events);
       if (!organism.is_quarantined(localState)) {
@@ -109,17 +118,20 @@ export function tick(directory = dataDirectory(), now = Date.now()) {
         if (localState.energy <= 10) {
           appendSignal(directory, events, "recover", 30, now,
                        "rhythm:recover:" + heartbeat.nextDueMs);
-          events = readJournal(directory);
+          // appendSignal updated the in-memory verified journal only after
+          // appendJournal completed. No extra history read is necessary.
         }
         emitted = appendSignal(directory, events, "heartbeat", 1, now, id);
       }
       const next = clock.advance(current, now);
-      writeRhythms(directory, {
+      projectedRhythms = {
         ...rhythms,
         heartbeat: { ...heartbeat, nextDueMs: next.next_due_ms },
-      });
+      };
+      writeRhythms(directory, projectedRhythms);
     }
-    return { due: scheduled, emitted, status: project(directory) };
+    return { due: scheduled, emitted,
+      status: project(directory, events, projectedRhythms) };
   });
 }
 
