@@ -168,7 +168,7 @@ export function backup(destination, directory = dataDirectory()) {
     mkdirSync(target, { recursive: true, mode: 0o700 });
     let files = 0;
     for (const file of ["identity.json", "chronicle.jsonl", "chronicle-archive.json",
-                        "rhythms.json, "approved-sources.json", "behavior-rules.json", "behavior-tasks.json",
+                        "rhythms.json", "approved-sources.json", "behavior-rules.json", "behavior-tasks.json",
                         "evolution-control.json", "mesh-state.json",
                         "intelligence-state.json", "resilience-state.json",
                         "operational-metrics.json", "event-outbox.json", "event-subscriptions.json", "memory-index.json"]) {
