@@ -6,7 +6,7 @@ import {
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { createHash } from "node:crypto";
-import { birth, recordSignal, replay, backup } from "./runtime.mjs";
+import { birth, recordSignal, replay, status, backup } from "./runtime.mjs";
 import { readJournal } from "./store.mjs";
 import { changeInterlock } from "./resilience-state.mjs";
 import {
@@ -33,7 +33,8 @@ const resume = dir => changeInterlock(dir, "running", "RESUME_ELDRITCH");
 test("one-pass checkpoint verification preserves typed state and accurate archive pressure", t => {
   const dir = fixture(t, 17);
   const before = readJournal(dir);
-  const status = replay(dir);
+  const beforeReplay = replay(dir);
+  const beforeStatus = status(dir);
   pause(dir);
   const original = inspectJournalCheckpoints(dir);
   assert.equal(original.replayTransitionsVerified, 17);
@@ -53,9 +54,9 @@ test("one-pass checkpoint verification preserves typed state and accurate archiv
   assert.equal(plan.capacityReached, true);
   assert.equal(plan.wouldArchive, 0);
   assert.equal(plan.replayStatusHash,
-    hash(JSON.stringify([status.id, status.line, status.quarantined])));
+    hash(JSON.stringify([beforeStatus.identity, beforeStatus.line, beforeStatus.quarantine])));
   assert.deepEqual(readJournal(dir), before);
-  assert.deepEqual(replay(dir), status);
+  assert.deepEqual(replay(dir), beforeReplay);
   assert.throws(() => archiveJournal(dir, ACK, 1), /capacity/);
 });
 
