@@ -47,6 +47,9 @@ jobs:
       - name: Measure isolated replay and startup costs
         if: matrix.target == 'javascript'
         run: node host/replay-benchmark.mjs 2048 5
+      - name: Measure bounded indexed hot-journal range inspection
+        if: matrix.target == 'javascript'
+        run: node host/journal-index-benchmark.mjs 2048 5
       - name: Package compiled JavaScript for managed Node hosting
         if: matrix.target == 'javascript'
         run: |
