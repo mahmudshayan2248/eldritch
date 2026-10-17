@@ -127,3 +127,55 @@ execution without committing partial task results. Doctor reports a warning;
 backup verification includes the derived index. This version fully verifies
 records per query: it is a correctness baseline, not a search-speed benchmark.
 
+
+
+## Reviewed behavior dead-letter replay — development candidate
+
+The isolated `assistant/phase10-deadletter-replay` branch adds explicit local
+operator recovery for the fixed deterministic behavior subscriber. The feature
+does not deploy, create a network endpoint, execute approved tasks, or reactivate
+stopped operation.
+
+After reviewing and repairing the cause of the original failed subscription,
+inspect the exact sequence with `subscriptions status`, then in a **trusted
+local CLI** run:
+
+```sh
+node host/cli.mjs subscriptions status
+node host/cli.mjs subscriptions replay 1 REPLAY_BEHAVIOR_DEAD_LETTER
+node host/cli.mjs subscriptions status
+node host/cli.mjs behavior tasks
+```
+
+Replace `1` with the exact dead-letter sequence. Do not run a replay
+against valuable production state until the operator has examined the event,
+original task ledger, active safety mode and verified backup.
+
+**Safety guarantees and limitations:**
+
+- Replay is **never automatic**. The original journal sequence, event digest,
+  failure reason and three original dispatch attempts remain unchanged.
+- A separate per-letter recovery record tracks a 30-second fenced claim,
+  at most two explicit recovery attempts, retry delay, and terminal
+  `recovered`/`exhausted` outcome.
+- A crashed operator may leave a claim outstanding; re-invocation after lease
+  expiry is required. The existing planner deduplication key prevents another
+  task for the same rule/event pair. A second uncertain crash is marked
+  exhausted for manual inspection; it is **not retried forever**.
+- An event that creates no matching or already-present task does not count as
+  recovered merely because the schedule function returned successfully.
+- The existing `running/paused/emergency` safety interlock, task capacity,
+  rule validation, approval requirements, task ledger and operator access
+  restrictions all remain enforced.
+- The implementation deliberately does **not** execute scheduled tasks:
+  replayed rules requiring human approval remain `awaiting_approval`.
+- In case of changed rules, a recovery can create a *new* deterministic
+  task for the original event. **Operator review is required** to ensure
+  the changed rules are appropriate before invoking the recovery.
+- The local JSON ledger provides bounded process recovery, not multi-host
+  transactional consensus or physical disk durability.
+
+All new regression tests use temporary isolated state. Crash tests terminate
+only disposable child processes with SIGKILL, and retry only after a verified
+dead owner lock. Existing user data, hosting and remote workers remain
+untouched.
