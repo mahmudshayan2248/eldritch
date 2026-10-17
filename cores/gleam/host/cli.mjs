@@ -26,8 +26,9 @@ import { doctor, hostingPreflight } from "./resilience-doctor.mjs";
 import { metricsStatus, recordCycle } from "./operational-metrics.mjs";
 import { readFileSync } from "node:fs";
 import { deliverEvents, deliveryStatus, archiveDeliveries, inspectDeliveryArchives } from "./event-delivery.mjs";
-import { dispatchBehaviorEvent, subscriptionStatus } from "./event-subscriptions.mjs";
+import { dispatchBehaviorEvent, subscriptionStatus, replaySubscriptionDeadLetter } from "./event-subscriptions.mjs";
 import { rebuildMemoryIndex, memoryIndexStatus, retrieveMemory } from "./memory-index.mjs";
+import { inspectJournalCheckpoints, planJournalCompaction, archiveJournal } from "./journal-checkpoints.mjs";
 
 async function operationalCycle(directory = dataDirectory()) {
   const safety = interlockStatus(directory);
@@ -297,6 +298,21 @@ export function serve() {
 export async function main(argv = process.argv.slice(2)) {
   const command = argv[0] || "status";
   switch (command) {
+    case "journal": {
+      // Status/plan must never initialize or migrate a private organism.
+      // A missing data directory is an explicit operator setup error.
+      const dir = dataDirectory();
+      if (!argv[1] || argv[1] === "status") {
+        return output(inspectJournalCheckpoints(dir));
+      }
+      if (argv[1] === "plan") {
+        return output(planJournalCompaction(dir, Number(argv[2] ?? 256)));
+      }
+      if (argv[1] === "archive") {
+        return output(archiveJournal(dir, argv[2], Number(argv[3] ?? 256)));
+      }
+      throw Error("Usage: journal status|plan [1-256]|archive ARCHIVE_ELDRITCH_JOURNAL [1-256]");
+    }
     case "delivery": {
       const dir = dataDirectory();
       birth(dir);
@@ -310,8 +326,11 @@ export async function main(argv = process.argv.slice(2)) {
       const dir = dataDirectory();
       birth(dir);
       if (argv[1] === "run") return output(dispatchBehaviorEvent(dir));
+      if (argv[1] === "replay") {
+        return output(replaySubscriptionDeadLetter(dir, Number(argv[2]), argv[3]));
+      }
       if (!argv[1] || argv[1] === "status") return output(subscriptionStatus(dir));
-      throw Error("Usage: subscriptions run|status");
+      throw Error("Usage: subscriptions run|status|replay SEQUENCE REPLAY_BEHAVIOR_DEAD_LETTER");
     }
     case "canary": {
       if (argv[1] === "history") {
@@ -466,6 +485,8 @@ export async function main(argv = process.argv.slice(2)) {
       if (action === "archive-audit") return output(mesh.archiveMeshAudit(directory, argv[2]));
       if (action === "archives") return output(mesh.inspectMeshArchives(directory,
         argv[2] === undefined ? null : Number(argv[2])));
+      if (action === "archive-jobs") return output(mesh.archiveTerminalJobs(directory, argv[2]));
+      if (action === "job-archives") return output(mesh.inspectTerminalJobArchives(directory));
       if (action === "sweep") return output(mesh.sweepExpired(directory));
       if (action === "provision") return output(mesh.provisionWorker(directory, argv[2]));
       if (action === "disable") return output(mesh.disableWorker(directory, argv[2]));

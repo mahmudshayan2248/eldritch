@@ -270,3 +270,126 @@ remote resume. Worker resolution history caps at 64; subscription dead letters
 cap at 64. Memory indexes are opt-in and explicitly rebuilt after new records.
 See `docs/PHASE10_RECOVERY.md` for commands, proof boundaries and recovery limits.
 All work used isolated state; no production writes or deployment occurred.
+
+
+## Milestone 25 — Lossless journal checkpoints and hot-file compaction
+
+**Base:** published `codex/phase10-integration` at `7a812fa`.  
+**Review branch:** `assistant/phase10-journal-checkpoints` (draft PR #4).
+This is independent from the earlier dead-letter and mesh-job archive PRs;
+it is not a merge to `main` or a modification to live state.
+
+Implemented:
+- Identity-bound, bounded `chronicle-archive.json` segments with
+  contiguous absolute sequence IDs, complete original event records,
+  chain digests, typed Gleam prefix-state checkpoints and replay high-water
+  fingerprints for the remaining hot suffix.
+- `readJournal` transparently merges verified archive history and hot JSONL.
+  Subscribers, behavioral planning, event delivery, identity replay and
+  idempotency continue to see exactly the same logical event stream.
+- Explicit local CLI: `journal status`, read-only
+  `journal plan [COUNT]` and pause-only
+  `journal archive ARCHIVE_ELDRITCH_JOURNAL [COUNT]`.
+- Archive-first / bind-identity-second / hot-trim-last commit ordering.
+  Recovery tolerates identical prefix overlap after SIGKILL and refuses
+  missing or altered archive data, truncated unarchived tails and
+  missing hot journals for previously initialized identities.
+- Existing backup snapshot, independent typed verification, restore
+  rehearsal, runtime doctor, release packaging and CLI updated.
+- Maximum 16 segments of up to 256 original events each and an archive
+  limit of 16 MiB. Event history is **not deleted**; full replay remains
+  authoritative and normal logical sequence IDs remain global.
+- A finite retry for exactly the known transient, nonconsequential
+  filesystem lock-busy error prevents competing subscription dispatchers
+  from consuming handler failure attempts under routine contention.
+  The underlying exclusive filesystem lock and safety gates are unchanged.
+
+**CI verification:** GitHub Actions run `39033995790` passed both
+Gleam JavaScript and Erlang jobs. Node regression suite: **141 passed,
+0 failed**. Separate-process topology, network failure and Hostinger
+packaging/release checks passed within that workflow. New tests cover
+all main atomic rename crash stages, typed state equivalence,
+retained-tail data-loss rejection, archive corruption/symlinks,
+backup recovery, cross-consumer offsets and no-op CLI safety.
+No live Hostinger or physical Mac mini test has been performed.
+
+**Diff versus 7a812fa:** 621 added / 20 deleted implementation/test
+lines; documentation added separately. This remains **unmerged** and
+must not be counted as already incorporated into the published
+Phase 10 branch's 1,905 source/test additions.
+
+**Operator runbook:** `docs/PHASE10_JOURNAL_CHECKPOINTS.md`.
+
+**Next:** independent review of draft PR #4 alongside PRs #2–3;
+then test all three together in a fresh integration branch.
+Future true snapshot-only compaction would require a compatible typed
+state rehydration API, segmented journal indexes, and verified
+cross-subsystem replay equivalence before any historic event deletion.
+Transactional multi-host persistence and real-world hardware/provider
+restart testing remain pending.
+
+
+## Milestone 26 — Cross-system recovery integration
+
+**Integration branch:** `assistant/phase10-integrated-recovery` (draft PR #5).
+**Base:** published `codex/phase10-integration` commit `7a812fa`.
+PR #5 composes three **previously independent** candidates into one
+testable review branch, without merging or modifying `main`, production
+infrastructure, the user's current worktree, or the original Phase 10 branch.
+
+Combined modules:
+- PR #2 — local operator-confirmed behavior dead-letter replay;
+  bounded attempt/lease metadata, original event provenance retained.
+- PR #3 — pause-only terminal mesh-job archives preserving full
+  idempotency, result, worker receipt, lease fence and source provenance.
+- PR #4 — bounded lossless journal checkpointing; absolute original
+  sequences, hash-chain and typed-state replay verification, crash-safe
+  atomic archive-before-hot-trim order, verified backups/restore.
+
+Cross-component conflicts were resolved explicitly rather than applying
+file overwrites: the event subscriber retains the journal branch's
+finite lock-contention retry during both normal dispatch and explicit
+dead-letter recovery; the CLI offers all three operator command families.
+The recovery and retention runbook sections are preserved together.
+
+The new `host/phase10-integration.test.mjs` includes **four**
+end-to-end cases:
+1. Failed event is dead-lettered, manually replayed and scheduled for
+   approval without execution. A completed mesh job is archived, and
+   the journal is compacted; replayed identity, provenance, offsets
+   and completion receipts remain consistent in the verified backup.
+2. An event originally dead-lettered is recovered only after the
+   journal containing its original event is compacted.
+3. A child process dies during the journal's atomic hot-file rename
+   while the other two persisted ledgers are populated; restart
+   maintains original event content, worker receipts, failed-event
+   evidence, and allows explicit finalization.
+4. The combined CLI exposes all three status/inspection routes
+   without executing human-approval-gated tasks.
+
+**GitHub Actions verification:** run `39039950673` passed both Gleam
+JavaScript and Erlang jobs. Full Node runtime suite: **159 tests passed,
+0 failed**. Existing separate-process topology/network-failure drills,
+packaging and release-integrity steps also passed in CI.
+
+**Diff relative to published 7a812fa:**
+1,396 added / 28 deleted implementation and test lines
+(1,368 net); documentation excluded. The original sprint baseline
+remains ~1,905 source/test additions on the published branch.
+These integrated changes are *not yet merged*, so do not count them
+as already present on that original branch.
+
+**Limitations:** single-host file-backed coordination, lossless
+journal archives still bounded at 16 × 256 events, and terminal
+mesh-job archives at 16 × 64 records. Typed-state proof uses complete
+history replay rather than state rehydration. Real Hostinger persistence,
+physical Windows worker integration, physical power-loss survival and
+multi-host transactional storage remain unverified. No real data or
+infrastructure was contacted.
+
+**Next:** independent review of PR #5 and a fresh disposable fixture
+at the operator's pinned Node/Gleam toolchains before considering
+integration into the long-lived development branch. Investigate
+archive-boundary/size growth, index traversal performance, immutable
+snapshot-only state rehydration, and hosting provider persistence proof
+with explicit migration gates. Do not destructively delete history.
