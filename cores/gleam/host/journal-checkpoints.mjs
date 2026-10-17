@@ -119,6 +119,7 @@ export function archiveJournal(dir, acknowledgement, count = MAX_PER_SEGMENT) {
       previous: archive.head,
       start: archive.events.length + 1, end,
       events: selected,
+      replayAnchor: { count: events.length, digest: oldDigest },
       checkpoint: typedProof(identity.id, events.slice(0, end)),
     };
     const segment = { ...body, digest: sha(JSON.stringify(body)) };
