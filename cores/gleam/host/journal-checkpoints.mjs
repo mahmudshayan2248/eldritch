@@ -1,5 +1,5 @@
 // Lossless bounded journal checkpointing and replay proof.
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { readIdentity, readJournal, readJournalArchive, writeAtomicJSON,
@@ -20,26 +20,51 @@ function validateCount(count) {
     throw Error("Journal archive count must be 1–256 events");
   }
 }
-function typedProof(identity, events) {
-  let state = organism.birth(identity);
-  for (const event of events) state = organism.apply_event(state, event.kind, event.magnitude);
+function proofForState(identity, state) {
   const line = organism.status_line(state);
   const quarantined = organism.is_quarantined(state);
   return { line, quarantined,
     stateHash: sha(JSON.stringify([identity, line, quarantined])) };
 }
+function typedProof(identity, events) {
+  let state = organism.birth(identity);
+  for (const event of events) {
+    state = organism.apply_event(state, event.kind, event.magnitude);
+  }
+  return proofForState(identity, state);
+}
 const hotText = events => events.map(e => JSON.stringify(e) + "\n").join("");
-export function inspectJournalCheckpoints(dir) {
+
+// Recompute every archived typed checkpoint in a SINGLE forward replay.
+// Previous code restarted Gleam replay at Genesis for each checkpoint,
+// repeating old transitions once per segment as the archive filled.
+function verifyReplay(identity, events, segments) {
+  let state = organism.birth(identity);
+  let checkpoint = 0;
+  for (let i = 0; i < events.length; i++) {
+    const event = events[i];
+    state = organism.apply_event(state, event.kind, event.magnitude);
+    if (checkpoint < segments.length && segments[checkpoint].end === i + 1) {
+      if (JSON.stringify(proofForState(identity, state)) !==
+          JSON.stringify(segments[checkpoint].checkpoint)) {
+        throw Error("Journal typed replay checkpoint mismatch");
+      }
+      checkpoint++;
+    }
+  }
+  if (checkpoint !== segments.length) {
+    throw Error("Journal typed replay checkpoint mismatch");
+  }
+  return proofForState(identity, state);
+}
+
+function verifiedInspection(dir) {
   const identity = readIdentity(dir);
   const archive = readJournalArchive(dir);
   const events = readJournal(dir);
-  for (const segment of archive.segments) {
-    if (JSON.stringify(typedProof(identity.id, events.slice(0, segment.end))) !==
-        JSON.stringify(segment.checkpoint)) {
-      throw Error("Journal typed replay checkpoint mismatch");
-    }
-  }
-  return {
+  const finalProof = verifyReplay(identity.id, events, archive.segments);
+  const archiveBytes = existsSync(archiveFile(dir)) ? statSync(archiveFile(dir)).size : 0;
+  const report = {
     verified: true, identity: identity.id, events: events.length,
     archivedEvents: archive.events.length,
     activeEvents: events.length - archive.events.length,
@@ -47,28 +72,33 @@ export function inspectJournalCheckpoints(dir) {
       end: s.end, digest: s.digest, checkpointHash: s.checkpoint.stateHash })),
     archiveHead: archive.head, typedReplayEquivalent: true,
     sourceHistoryRetained: true, physicalPowerLossValidated: false,
+    archiveBytes, archiveByteCapacity: MAX_ARCHIVE_BYTES,
+    archiveSlotsRemaining: MAX_SEGMENTS - archive.segments.length,
+    replayTransitionsVerified: events.length,
   };
+  return { identity, archive, events, finalProof, report };
+}
+
+export function inspectJournalCheckpoints(dir) {
+  return verifiedInspection(dir).report;
 }
 
 export function planJournalCompaction(dir, count = MAX_PER_SEGMENT) {
   validateCount(count);
-  const verified = inspectJournalCheckpoints(dir);
-  const archive = readJournalArchive(dir);
-  const events = readJournal(dir);
+  const { archive, events, report, finalProof } = verifiedInspection(dir);
   const raw = readFileSync(hotFile(dir), "utf8");
   const suffix = hotText(events.slice(archive.events.length));
   const needsFinalize = archive.segments.length > 0 && raw !== suffix;
   const capacityReached = archive.segments.length >= MAX_SEGMENTS;
   const candidate = Math.min(count, events.length - archive.events.length);
   return {
-    ...verified, requested: count,
+    ...report, requested: count,
     wouldArchive: needsFinalize || capacityReached ? 0 : candidate,
     needsFinalize, capacityReached,
-    archiveSlotsRemaining: MAX_SEGMENTS - archive.segments.length,
     hotBytes: Buffer.byteLength(raw),
     expectedHotBytesAfter: Buffer.byteLength(needsFinalize ? suffix :
       hotText(events.slice(archive.events.length + (capacityReached ? 0 : candidate)))),
-    replayStatusHash: typedProof(verified.identity, events).stateHash,
+    replayStatusHash: finalProof.stateHash,
     readOnly: true,
   };
 }
@@ -82,13 +112,10 @@ export function archiveJournal(dir, acknowledgement, count = MAX_PER_SEGMENT) {
     if (interlockStatus(dir).workAllowed) {
       throw Error("Pause ELDRITCH before journal archival");
     }
-    inspectJournalCheckpoints(dir);
-    const archive = readJournalArchive(dir);
-    const events = readJournal(dir);
+    const { archive, events, identity } = verifiedInspection(dir);
     const oldDigest = sha(JSON.stringify(events));
     const raw = readFileSync(hotFile(dir), "utf8");
     const suffix = hotText(events.slice(archive.events.length));
-    const identity = readIdentity(dir);
     const identityFile = join(dir, "identity.json");
     if (archive.segments.length && raw !== suffix) {
       // A prior process already committed the new archive but crashed
