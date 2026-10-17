@@ -115,3 +115,33 @@ attacks, backup exclusion, missing-source CLI safety and true child
 SIGKILL before/after index atomic rename. Passing CI validates the
 implementation within those constraints, not physical power-loss
 or Hostinger operational behavior.
+
+
+## Disposable range benchmark
+
+The optional `host/journal-index-benchmark.mjs` creates its own
+temporary organism containing 200–8,192 bounded synthetic events
+and runs three to twenty samples. It compares a full
+`readJournal().slice(-100)` operation with the equivalent
+`readIndexedHotRange` of 100 events, and times an independent
+full index audit. It checks the returned event contents match
+the authoritative history before reporting performance.
+
+From `cores/gleam`:
+
+```sh
+gleam build --target javascript
+node host/journal-index-benchmark.mjs 2048 7
+```
+
+Results include median, p95, minimum and maximum milliseconds,
+but are observational and do not prove a durable speedup.
+The indexed-range path reads only selected hot chunks plus the
+archive manifest. The full-history path validates all events.
+Their assurance guarantees are *not equivalent*, so a faster
+number is not grounds to substitute indexing for sensitive reads.
+
+The benchmark ignores the actual organism's configured
+`ELDRITCH_NATIVE_DATA` and deletes its temporary fixture.
+GitHub Actions runs a five-sample, 2,048-event benchmark,
+without imposing timing thresholds.
