@@ -652,3 +652,79 @@ metadata staleness and indexed chunk validation. Consider more
 durable indexed archive locators or streaming full-audit checkpoints
 only if they preserve the existing proof model. Do not delete
 original history or bypass `readJournal()` for sensitive writes.
+
+
+## Milestone 31 — Verified archived-range locators and mixed history
+
+**Review branch:** `assistant/phase10-archived-range-locators`,
+draft PR #10, based on `assistant/phase10-journal-range-index`
+at `484b07b`. The long-lived Phase 10 branch, stable `main`,
+the user's active Mac worktrees and all production infrastructure
+remain unchanged.
+
+Delivered:
+- Schema 2 of the optional, rebuildable `chronicle-range-index.json`
+  records bounded logical locators for every archived segment:
+  original absolute sequence boundaries, segment chain digest,
+  per-segment event SHA-256, original archive head/count and
+  archive file signature, alongside existing physical hot-journal
+  chunk offsets and checksums. Legacy schema 1 indexes remain
+  valid for hot-only lookup until explicitly rebuilt while paused.
+- `journal-index archive-range START [1–200]` reads archived-only
+  history, validating the **entire original archive manifest**
+  and checking matching locators/segment digests before selecting
+  requested events. It never silently includes hot records.
+- `journal-index logical-range START [1–200]` supports archive-only,
+  hot-only and boundary-spanning queries, using archive source
+  verification and existing selected physical hot-chunk SHA checks.
+  Original absolute event sequence IDs and content are preserved.
+- Both range operations report `fullHistoryVerified:false` and
+  `typedReplayVerified:false`. Archive manifest verification
+  does **not** replace authoritative `readJournal()` high-water
+  verification, full journal validation, or Gleam state replay.
+- New appends and archive compactions make the optional index
+  stale until a fresh explicit paused rebuild. Bad/stale/missing
+  sidecars refuse indexed access but never interrupt authoritative
+  history processing, runtime worker fencing, subscriptions,
+  emergency stop, idempotency or private backup/restore.
+- The existing `journal-index verify` performs full original
+  authoritative history validation and now crosschecks all archived
+  locator content. The index remains excluded from portable,
+  manifest-verified backups and is fully regenerable.
+
+**Regression proof:** 15 new isolated Node tests cover archived
+segment crossing, mixed hot/archived boundaries, an independent
+full audit, append/compaction invalidation, forged/recalculated
+sidecar digests, archive corruption, strict index bounds,
+schema 1 compatibility, archive-free history, backup exclusion,
+live local CLI read-only requests and actual child SIGKILL before/
+after index rename.
+
+**GitHub Actions:** run `39056294323` passed Gleam JavaScript
+and Erlang, with **208 Node tests passing, 0 failed**. The
+workflow also runs existing separate-process topology, network
+failure and local release/packaging tests. No physical worker
+or actual hosting environment was contacted.
+
+**Diff versus 484b07b:** 449 added / 5 deleted implementation/
+test lines (444 net), plus operator documentation. This candidate
+remains **unmerged**, not part of the published long-lived
+`codex/phase10-integration` line count.
+
+**Known limit and honest performance boundary:** archive history
+still lives in one bounded 16 MiB JSON manifest, so archived
+lookup validates and parses all archived segments before selecting
+a range. This is *logical* indexed access, not constant-time
+physical archive seeking. Full authoritative history verification
+is still mandatory for sensitive operations; local checksums
+cannot defeat an attacker who can consistently forge every
+on-disk source. There is no destructive compaction, host deployment,
+physical power-loss attestation, or multi-host transactional state.
+
+**Next:** independently review draft PR #10 and run the
+new `journal-archived-range.test.mjs` on macOS. If faster
+archived lookups become essential, design a physically segmented
+immutable archive format with external/rooted commitments, a
+non-destructive migration and verified backup/restore before
+changing on-disk authority. Never replace original records
+with an unverified summarized index.
