@@ -88,3 +88,41 @@ Gleam replay, event indexes, idempotency checks, behavior approval gates,
 outbox offsets and read-only API continue to use the reconstructed complete
 journal. **The journal is not reduced to summary-only state**; every
 historical event needed by downstream consumers remains accessible.
+
+## Retained-tail protection
+
+Each segment also seals a count and content hash of the **entire logical
+journal that existed when that archive segment was committed**. Future
+appends may extend the stream, but the sealed high-water prefix must still
+exist byte-for-byte as the same parsed event records. If a remaining
+unarchived hot suffix is truncated or modified, reconstructed reads fail
+closed rather than treating the missing records as normal compaction.
+
+Initialization also refuses to recreate `chronicle.jsonl` when an
+existing identity is present. The legacy `readJournal` interface is
+preserved; these are intentionally stronger data-integrity rules.
+
+The typed Gleam proof and retained-tail hash are separate checks: even
+if a filesystem writer recomputes segment and tail hashes after changing
+event contents, an unchanged typed replay checkpoint detects changed
+organism state. Neither local check prevents a privileged attacker from
+rewriting *every* checkpoint consistently. Keep independent backups.
+
+## Tests and remaining limits
+
+The isolated Node test suite exercises subscriber offsets, outbox cursors,
+original event keys, multi-segment history, corrupted/missing archives,
+symlinked archives, tail loss, archive capacity, backup verification and
+restoration, and real SIGKILL before/after archive, identity and hot
+journal atomic renames. No live user data or hosting system is touched.
+
+State replay remains **full-history**, rather than rehydrating a Gleam
+state from a stored checkpoint. This deliberately preserves compatibility
+with dependent consumers, at the cost of replay CPU and archive size.
+Compaction moves bytes out of the hot file but **does not delete
+authoritative history or free all disk space**.
+
+Production migration remains blocked pending a reviewed release, an
+offline verified backup, Hostinger persistence tests, and physical
+crash/power-loss testing. No multi-writer consensus or cross-host
+transactional storage is implemented.
