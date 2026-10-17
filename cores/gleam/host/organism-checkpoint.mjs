@@ -158,7 +158,9 @@ export function createOrganismCheckpoint(dir, acknowledgement) {
     throw Error("Explicit " + ACK + " acknowledgement required");
   }
   return withExclusive(dir, () => {
-    if (interlockStatus(dir).workAllowed) {
+    // Unlike inspection, checkpoint creation is not allowed in emergency
+    // mode. Require an explicit operator pause, not merely workAllowed=false.
+    if (interlockStatus(dir).mode !== "paused") {
       throw Error("Pause ELDRITCH before creating typed checkpoint");
     }
     const identity = readIdentity(dir).id;
