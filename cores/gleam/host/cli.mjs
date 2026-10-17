@@ -29,6 +29,7 @@ import { deliverEvents, deliveryStatus, archiveDeliveries, inspectDeliveryArchiv
 import { dispatchBehaviorEvent, subscriptionStatus, replaySubscriptionDeadLetter } from "./event-subscriptions.mjs";
 import { rebuildMemoryIndex, memoryIndexStatus, retrieveMemory } from "./memory-index.mjs";
 import { inspectJournalCheckpoints, planJournalCompaction, archiveJournal } from "./journal-checkpoints.mjs";
+import { inspectOrganismCheckpoint, createOrganismCheckpoint } from "./organism-checkpoint.mjs";
 
 async function operationalCycle(directory = dataDirectory()) {
   const safety = interlockStatus(directory);
@@ -298,6 +299,19 @@ export function serve() {
 export async function main(argv = process.argv.slice(2)) {
   const command = argv[0] || "status";
   switch (command) {
+    case "checkpoint": {
+      const dir = dataDirectory();
+      if (!argv[1] || argv[1] === "status") {
+        return output(inspectOrganismCheckpoint(dir));
+      }
+      if (argv[1] === "verify") {
+        return output(inspectOrganismCheckpoint(dir, { verifyFullReplay: true }));
+      }
+      if (argv[1] === "create") {
+        return output(createOrganismCheckpoint(dir, argv[2]));
+      }
+      throw Error("Usage: checkpoint status|verify|create CREATE_TYPED_ORGANISM_CHECKPOINT");
+    }
     case "journal": {
       // Status/plan must never initialize or migrate a private organism.
       // A missing data directory is an explicit operator setup error.

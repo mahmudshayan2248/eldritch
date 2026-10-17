@@ -8,9 +8,10 @@ import { join, relative, resolve, sep } from "node:path";
 import { createHash } from "node:crypto";
 import { writeAtomicJSON, readJsonFile, readIdentity, readJournal, readRhythms } from "./store.mjs";
 import { inspectJournalCheckpoints } from "./journal-checkpoints.mjs";
+import { inspectOrganismCheckpoint } from "./organism-checkpoint.mjs";
 
 const ROOT_FILES = new Set([
-  "identity.json", "chronicle.jsonl", "chronicle-archive.json", "rhythms.json",
+  "identity.json", "chronicle.jsonl", "chronicle-archive.json", "organism-checkpoint.json", "rhythms.json",
   "approved-sources.json", "behavior-rules.json", "behavior-tasks.json",
   "evolution-control.json", "mesh-state.json", "intelligence-state.json",
   "resilience-state.json", "operational-metrics.json",
@@ -119,6 +120,10 @@ export function verifySnapshot(destination) {
   const checkpoint = inspectJournalCheckpoints(root);
   if (!checkpoint.verified || checkpoint.events !== events.length) {
     throw Error("Backup journal checkpoint does not match replay");
+  }
+  const hydrated = inspectOrganismCheckpoint(root, { verifyFullReplay: true });
+  if (hydrated.present && !hydrated.fullReplayEquivalent) {
+    throw Error("Backup typed state does not match original journal");
   }
   readRhythms(root);
   return {

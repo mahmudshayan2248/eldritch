@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { memoryStats } from "./memory.mjs";
 import { assertRunning } from "./resilience-state.mjs";
 import { createManifest } from "./backup-integrity.mjs";
+import { hydrateReplay } from "./organism-checkpoint.mjs";
 import * as organism from "../build/dev/javascript/eldritch_native/eldritch_native.mjs";
 import * as clock from "../build/dev/javascript/eldritch_native/eldritch_native/clock.mjs";
 import * as evolution from "../build/dev/javascript/eldritch_native/eldritch_native/evolution.mjs";
@@ -29,10 +30,7 @@ export function replay(directory = dataDirectory()) {
   ensure(directory);
   const id = readIdentity(directory).id;
   const events = readJournal(directory);
-  let state = organism.birth(id);
-  for (const event of events) {
-    state = organism.apply_event(state, event.kind, event.magnitude);
-  }
+  const { state } = hydrateReplay(directory, events);
   return { id, state, events };
 }
 
@@ -72,10 +70,7 @@ export function recordSignal(kind, magnitude = 1, options = {}) {
 function project(directory) {
   const id = readIdentity(directory).id;
   const events = readJournal(directory);
-  let state = organism.birth(id);
-  for (const event of events) {
-    state = organism.apply_event(state, event.kind, event.magnitude);
-  }
+  const { state } = hydrateReplay(directory, events);
   return {
     identity: id,
     line: organism.status_line(state),
@@ -129,11 +124,7 @@ export function tick(directory = dataDirectory(), now = Date.now()) {
 }
 
 function replayState(directory, events) {
-  let state = organism.birth(readIdentity(directory).id);
-  for (const event of events) {
-    state = organism.apply_event(state, event.kind, event.magnitude);
-  }
-  return state;
+  return hydrateReplay(directory, events).state;
 }
 
 export function evolve(seed = 13) {
@@ -167,7 +158,7 @@ export function backup(destination, directory = dataDirectory()) {
   return withExclusive(directory, () => {
     mkdirSync(target, { recursive: true, mode: 0o700 });
     let files = 0;
-    for (const file of ["identity.json", "chronicle.jsonl", "chronicle-archive.json",
+    for (const file of ["identity.json", "chronicle.jsonl", "chronicle-archive.json", "organism-checkpoint.json",
                         "rhythms.json", "approved-sources.json", "behavior-rules.json", "behavior-tasks.json",
                         "evolution-control.json", "mesh-state.json",
                         "intelligence-state.json", "resilience-state.json",
