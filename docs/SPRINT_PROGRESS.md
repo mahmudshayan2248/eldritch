@@ -270,3 +270,54 @@ remote resume. Worker resolution history caps at 64; subscription dead letters
 cap at 64. Memory indexes are opt-in and explicitly rebuilt after new records.
 See `docs/PHASE10_RECOVERY.md` for commands, proof boundaries and recovery limits.
 All work used isolated state; no production writes or deployment occurred.
+
+
+## Milestone 24 — Atomic terminal mesh-job archives (isolated assistant branch)
+
+**Base:** pushed `codex/phase10-integration` at `7a812fa`.  
+**Work branch:** `assistant/phase10-mesh-retention` (draft PR #3).
+This is an independent proposal, not a modification to the user's
+`main` or cumulative Phase 10 branch.
+
+Delivered and tested:
+
+- Optional bounded `jobArchives` in existing `mesh-state.json`, with
+  full original terminal records: spec, source provenance, fingerprint,
+  idempotency key, completion result, lease fence and receipt.
+- Explicit paused/emergency operator command
+  `mesh archive-jobs ARCHIVE_TERMINAL_MESH_JOBS`; any active lease
+  blocks archival. New read-only `mesh job-archives` inspection.
+- Maximum 64 terminal jobs per archive, 16 archives. Limit exhaustion
+  fails without overwriting historic records. Active pending jobs never
+  leave the queue.
+- Each archive and its link to the prior archive is validated on read;
+  active/archived job IDs and idempotency keys must stay globally unique.
+- Duplicate submissions and repeated verified completion responses
+  reconcile against both active and archived jobs; stale archived
+  completions remain rejected.
+- Existing private snapshot/restore logic includes the archives because
+  they remain inside the same mesh-state file.
+- Added aggregate archive pressure to mesh status without exposing
+  private worker credentials or job specifications.
+
+**GitHub Actions:** `39031857993`, October 17 2026.
+Both JavaScript and Erlang jobs succeeded. **132 Node tests passed,
+zero failures**, including seven new retention/crash tests. Local
+process SIGKILL tests validate atomic old/new generation visibility;
+they do not establish physical disk power-loss durability.
+
+Relative to pushed `7a812fa`, this PR adds **296 implementation/test
+lines** (111 mesh runtime, 183 tests and 2 CLI; plus 48 documentation
+lines) and deletes five runtime lines. This is a separate candidate,
+not yet incorporated into the 1,905 added-line sprint base.
+
+**Still bounded:** at most 1,024 archived terminal jobs across 16
+archives, in addition to 256 active job slots; audit capacity and
+journal/behavior task capacity are separate limits. Cross-host
+transactional storage, actual hosting and physical Windows worker
+validation remain unverified.
+
+**Next:** review both independent draft PRs, then design replay-equivalent
+journal checkpoints and canonical sequence retention with full backup
+restoration before considering any removal of the journal. No
+destructive compaction is authorized.
