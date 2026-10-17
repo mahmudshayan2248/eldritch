@@ -189,3 +189,53 @@ test("archive manifest symlinks are rejected, including dangling links", t => {
   unlinkSync(hidden);
   assert.throws(() => readJournal(dir), /symlink/);
 });
+
+for (const [target, when] of [
+  ["chronicle-archive.json", "before"],
+  ["chronicle-archive.json", "after"],
+  ["identity.json", "after"],
+  ["chronicle.jsonl", "before"],
+  ["chronicle.jsonl", "after"],
+]) {
+  test("SIGKILL " + when + " " + target + " rename preserves full journal", t => {
+    const dir = fixture(t, 4);
+    const before = readJournal(dir);
+    const line = status(dir).line;
+    pause(dir);
+    const script = [
+      'import fs from "node:fs";',
+      'import { syncBuiltinESMExports } from "node:module";',
+      'const original = fs.renameSync;',
+      'fs.renameSync = (from, to) => {',
+      '  const match = to.endsWith("/" + process.env.CRASH_TARGET);',
+      '  if (match && process.env.CRASH_WHEN === "before") process.kill(process.pid, "SIGKILL");',
+      '  original(from, to);',
+      '  if (match && process.env.CRASH_WHEN === "after") process.kill(process.pid, "SIGKILL");',
+      '};',
+      'syncBuiltinESMExports();',
+      'const { archiveJournal } = await import("./journal-checkpoints.mjs");',
+      'archiveJournal(process.env.TEST_DATA, "ARCHIVE_ELDRITCH_JOURNAL", 2);',
+    ].join("\n");
+    const child = spawnSync(process.execPath,
+      ["--input-type=module", "-e", script], {
+        cwd: new URL(".", import.meta.url),
+        env: { ...process.env, TEST_DATA: dir,
+          CRASH_TARGET: target, CRASH_WHEN: when },
+        timeout: 10000,
+      });
+    assert.equal(child.signal, "SIGKILL", child.stderr.toString());
+    assert.deepEqual(readJournal(dir), before);
+    assert.equal(status(dir).line, line);
+    assert.equal(inspectJournalCheckpoints(dir).typedReplayEquivalent, true);
+    const old = new Date(Date.now() - 31000);
+    utimesSync(join(dir, "runtime.lock"), old, old);
+    const repaired = archiveJournal(dir, ACK, 2);
+    assert.ok(repaired.archived === 0 || repaired.archived === 2);
+    assert.deepEqual(readJournal(dir), before);
+    assert.equal(inspectJournalCheckpoints(dir).typedReplayEquivalent, true);
+    resume(dir);
+    recordSignal("heartbeat", 2,
+      { directory: dir, key: "post-crash:" + target + ":" + when });
+    assert.deepEqual(readJournal(dir).map(row => row.seq), [1, 2, 3, 4, 5]);
+  });
+}
