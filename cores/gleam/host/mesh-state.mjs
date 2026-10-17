@@ -11,6 +11,9 @@ import { validatePersistedJob } from "./mesh-integrity.mjs";
 
 const MAX_WORKERS = 16;
 const MAX_JOBS = 256;
+const MAX_JOB_ARCHIVES = 16;
+const MAX_TERMINAL_PER_ARCHIVE = 64;
+const TERMINAL = new Set(["done", "dead", "cancelled"]);
 const MAX_AUDIT = 2048;
 const LEASE_MS = 60_000;
 const MAX_ATTEMPTS = 3;
@@ -113,7 +116,8 @@ function load(dir) {
       throw new Error("Invalid worker record");
     }
   }
-  for (const job of data.jobs) {
+  const workerIds = new Set(data.workers.map(worker => worker.id));
+  const verifyJob = job => {
     validateWork(job.spec);
     if (!JOB_KEY.test(job.key || "") ||
         !["pending", "leased", "done", "dead", "cancelled"].includes(job.state) ||
@@ -122,7 +126,38 @@ function load(dir) {
         job.attempts < 0 || job.attempts > MAX_ATTEMPTS) {
       throw new Error("Invalid job ledger record");
     }
-    validatePersistedJob(job, new Set(data.workers.map(worker => worker.id)));
+    validatePersistedJob(job, workerIds);
+  };
+  for (const job of data.jobs) verifyJob(job);
+  const jobArchives = data.jobArchives ?? [];
+  if (!Array.isArray(jobArchives) || jobArchives.length > MAX_JOB_ARCHIVES) {
+    throw Error("Invalid terminal-job archives");
+  }
+  let previousJobArchive = "0".repeat(64);
+  const seenIds = new Set(data.jobs.map(job => job.id));
+  const seenKeys = new Set(data.jobs.map(job => job.key));
+  for (const [index, archive] of jobArchives.entries()) {
+    if (!archive || typeof archive !== "object") throw Error("Invalid terminal-job archive");
+    const { hash, ...body } = archive;
+    if (body.number !== index + 1 || body.previous !== previousJobArchive ||
+        !Number.isSafeInteger(body.at) || body.at < 0 ||
+        !Array.isArray(body.jobs) || !body.jobs.length ||
+        body.jobs.length > MAX_TERMINAL_PER_ARCHIVE ||
+        hash !== digest(JSON.stringify(body))) {
+      throw Error("Terminal-job archive integrity mismatch");
+    }
+    for (const job of body.jobs) {
+      verifyJob(job);
+      if (!TERMINAL.has(job.state) || seenIds.has(job.id) || seenKeys.has(job.key)) {
+        throw Error("Archived job must be terminal with unique identity and key");
+      }
+      seenIds.add(job.id);
+      seenKeys.add(job.key);
+    }
+    previousJobArchive = hash;
+  }
+  if ((data.jobArchiveHead ?? "0".repeat(64)) !== previousJobArchive) {
+    throw Error("Terminal-job archive anchor mismatch");
   }
   return data;
 }
@@ -265,7 +300,8 @@ export function submitJob(dir = dataDirectory(), rawSpec, key = null, now = Date
   }
   return mutate(dir, (state) => {
     assertRunning(dir, "submitJob");
-    const existing = state.jobs.find(j => j.key === idempotencyKey);
+    const existing = [...state.jobs, ...(state.jobArchives ?? []).flatMap(a => a.jobs)]
+      .find(j => j.key === idempotencyKey);
     if (existing) {
       if (existing.specFingerprint !== fingerprint) {
         throw new Error("Idempotency key was previously used with different content");
@@ -409,7 +445,8 @@ export function inspectReceipt(dir, workerId, jobId, leaseId, fence, now = Date.
   requireWorker(state, workerId);
   if (typeof jobId !== "string" || typeof leaseId !== "string" ||
       !Number.isSafeInteger(fence) || fence < 1) throw Error("Invalid lease receipt");
-  const job = state.jobs.find(row => row.id === jobId);
+  const job = [...state.jobs, ...(state.jobArchives ?? []).flatMap(a => a.jobs)]
+    .find(row => row.id === jobId);
   if (!job || fence > job.fence) throw Error("Unknown lease receipt");
   const accepted = job.state === "done" && job.receipt?.workerId === workerId &&
     job.receipt.leaseId === leaseId && job.receipt.fence === fence;
@@ -438,13 +475,17 @@ export function finishJob(dir, workerId, jobId, leaseId, fence, result, now = Da
   return mutate(dir, (state) => {
     assertRunning(dir, "finishJob");
     const worker = requireWorker(state, workerId);
-    const job = state.jobs.find(j => j.id === jobId);
+    const job = [...state.jobs, ...(state.jobArchives ?? []).flatMap(a => a.jobs)]
+      .find(j => j.id === jobId);
     if (!job) throw new Error("Unknown job");
     if (job.state === "done" && job.receipt &&
         job.receipt.workerId === workerId &&
         job.receipt.leaseId === leaseId && job.receipt.fence === fence) {
       verifyResult(job.spec, result);
       return { duplicate: true, job: safeJob(job) };
+    }
+    if (!state.jobs.includes(job)) {
+      throw Error("Stale, expired, or unauthorized archived completion receipt");
     }
     leaseMatches(state, workerId, jobId, leaseId, fence, now);
     const verified = verifyResult(job.spec, result);
@@ -521,11 +562,76 @@ export function meshStatus(dir = dataDirectory(), now = Date.now()) {
       auditSlotsRemaining: MAX_AUDIT - state.audit.length,
       archives: (state.auditArchives ?? []).length,
       archiveSlotsRemaining: 16 - (state.auditArchives ?? []).length,
+      terminalArchivedJobs: (state.jobArchives ?? []).reduce((total, a) => total + a.jobs.length, 0),
+      terminalJobArchives: (state.jobArchives ?? []).length,
+      terminalJobArchiveSlotsRemaining: MAX_JOB_ARCHIVES - (state.jobArchives ?? []).length,
       queueCapacityReached: state.jobs.length === MAX_JOBS,
       auditCapacityReached: state.audit.length === MAX_AUDIT,
     },
     coordinator: "single-host-file-ledger",
     multiHostWriteSafe: false,
+  };
+}
+
+// Explicit operator-only retention of terminal jobs. Full specs, results,
+// receipts, fences and idempotency keys remain inside the SAME atomic ledger:
+// archiving releases active queue slots without weakening retries or replay.
+export function archiveTerminalJobs(
+  dir = dataDirectory(), acknowledgement, now = Date.now(),
+) {
+  timestamp(now);
+  if (acknowledgement !== "ARCHIVE_TERMINAL_MESH_JOBS") {
+    throw Error("Explicit ARCHIVE_TERMINAL_MESH_JOBS acknowledgement required");
+  }
+  return mutate(dir, state => {
+    if (interlockStatus(dir).workAllowed) throw Error("Pause ELDRITCH before terminal-job archival");
+    if (state.jobs.some(job => job.state === "leased")) {
+      throw Error("Active leases prevent terminal-job archival");
+    }
+    const archives = state.jobArchives ?? [];
+    if (archives.length >= MAX_JOB_ARCHIVES) {
+      throw Error("Terminal-job archive capacity reached; inspect and plan verified offline migration");
+    }
+    const jobs = state.jobs.filter(job => TERMINAL.has(job.state))
+      .slice(0, MAX_TERMINAL_PER_ARCHIVE);
+    if (!jobs.length) return { archived: 0, archives: archives.length };
+    if (state.audit.length >= MAX_AUDIT) {
+      throw Error("Mesh audit capacity reached; archive audit before terminal-job archival");
+    }
+    const body = {
+      number: archives.length + 1,
+      previous: state.jobArchiveHead ?? "0".repeat(64),
+      at: now, jobs,
+    };
+    const archive = { ...body, hash: digest(JSON.stringify(body)) };
+    const selected = new Set(jobs.map(job => job.id));
+    state.jobs = state.jobs.filter(job => !selected.has(job.id));
+    state.jobArchives = [...archives, archive];
+    state.jobArchiveHead = archive.hash;
+    audit(state, "terminal-job-archive", now, {
+      number: archive.number, count: jobs.length, hash: archive.hash,
+    });
+    return {
+      archived: jobs.length, archives: state.jobArchives.length,
+      active: state.jobs.length, hash: archive.hash,
+    };
+  });
+}
+
+export function inspectTerminalJobArchives(dir = dataDirectory()) {
+  const state = load(dir);
+  return {
+    verified: true,
+    active: state.jobs.length,
+    totalArchived: (state.jobArchives ?? []).reduce((count, entry) =>
+      count + entry.jobs.length, 0),
+    archives: (state.jobArchives ?? []).map(({ number, at, hash, jobs }) => ({
+      number, at, hash, jobs: jobs.length,
+      states: jobs.reduce((counts, job) => {
+        counts[job.state] = (counts[job.state] ?? 0) + 1;
+        return counts;
+      }, {}),
+    })),
   };
 }
 
