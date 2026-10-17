@@ -265,3 +265,16 @@ test("existing identity cannot silently initialize a missing hot journal", t => 
   assert.throws(() => birth(dir), /Existing organism journal missing/);
   assert.throws(() => readJournal(dir), /ENOENT/);
 });
+
+test("journal CLI plan refuses uninitialized storage without creating an identity", t => {
+  const root = mkdtempSync(join(tmpdir(), "eldritch-journal-uninitialized-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const absent = join(root, "should-not-be-created");
+  const result = spawnSync(process.execPath,
+    ["host/cli.mjs", "journal", "plan", "256"], {
+      cwd: new URL("..", import.meta.url),
+      env: { ...process.env, ELDRITCH_NATIVE_DATA: absent }, timeout: 10000,
+    });
+  assert.equal(result.status, 2, result.stderr.toString());
+  assert.equal(existsSync(absent), false);
+});
