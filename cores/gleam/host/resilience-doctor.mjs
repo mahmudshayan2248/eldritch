@@ -21,6 +21,7 @@ import { deliveryStatus } from "./event-delivery.mjs";
 import { subscriptionStatus } from "./event-subscriptions.mjs";
 import { memoryIndexStatus } from "./memory-index.mjs";
 import { inspectJournalCheckpoints } from "./journal-checkpoints.mjs";
+import { inspectOrganismCheckpoint } from "./organism-checkpoint.mjs";
 
 const LOW_DISK = 100 * 1024 * 1024;
 const HIGH_RSS = 512 * 1024 * 1024;
@@ -70,6 +71,7 @@ export function doctor(directory = dataDirectory(), now = Date.now()) {
       };
     }),
     check("journal-checkpoints", () => inspectJournalCheckpoints(directory)),
+    check("typed-organism-checkpoint", () => inspectOrganismCheckpoint(directory, { verifyFullReplay: true })),
     check("resilience-interlock", () => interlockStatus(directory)),
     check("memory", () => memoryStats(directory)),
     check("memory-index", () => memoryIndexStatus(directory), { critical: false }),
