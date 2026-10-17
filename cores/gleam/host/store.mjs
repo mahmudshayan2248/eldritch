@@ -1,13 +1,30 @@
 // Node I/O adapter. All behavior decisions remain in typed Gleam.
 import {
   mkdirSync, existsSync, readFileSync, writeFileSync, renameSync,
-  openSync, closeSync, writeSync, fsyncSync, unlinkSync, statSync,
+  openSync, closeSync, writeSync, fsyncSync, unlinkSync, statSync, lstatSync,
 } from "node:fs";
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
 import { resolve, join, dirname } from "node:path";
 import os from "node:os";
 
 const MAX_JOURNAL_BYTES = 32 * 1024 * 1024;
+const MAX_ARCHIVE_BYTES = 16 * 1024 * 1024;
+const MAX_ARCHIVE_SEGMENTS = 16;
+const MAX_SEGMENT_EVENTS = 256;
+const MAX_EVENTS = 100_000;
+const ZERO = "0".repeat(64);
+const sha256 = value => createHash("sha256").update(value).digest("hex");
+const journalArchiveFile = directory => join(directory, "chronicle-archive.json");
+
+// Legacy journals and archived journals expose exactly the same 1-based
+// logical sequence. Archived events are immutable, not deleted.
+function validateEvent(value, seq) {
+  if (!value || value.seq !== seq || typeof value.kind !== "string" ||
+      !Number.isSafeInteger(value.magnitude) || !Number.isSafeInteger(value.at) ||
+      typeof value.id !== "string" || value.id.length > 128) {
+    throw Error("Invalid journal record at position " + seq);
+  }
+}
 
 export function dataDirectory() {
   return resolve(process.env.ELDRITCH_NATIVE_DATA || ".eldritch-native");
@@ -18,10 +35,11 @@ function parse(text, label) {
   catch { throw new Error(label + " is corrupt; restore from a backup"); }
 }
 
-function atomicJSON(file, object) {
+function atomicText(file, text) {
+  if (typeof text !== "string") throw Error("Atomic text must be UTF-8");
   const tmp = file + "." + process.pid + "." + randomUUID() + ".tmp";
   try {
-    writeFileSync(tmp, JSON.stringify(object, null, 2) + "\n",
+    writeFileSync(tmp, text,
       { encoding: "utf8", mode: 0o600, flag: "wx" });
     // Flush bytes before atomic rename; protect leases against abrupt power loss.
     const descriptor = openSync(tmp, "r");
@@ -44,15 +62,27 @@ function atomicJSON(file, object) {
   }
 }
 
+function atomicJSON(file, object) {
+  atomicText(file, JSON.stringify(object, null, 2) + "\n");
+}
+
+export function writeAtomicText(file, text) {
+  atomicText(file, text);
+}
+
 export function initialize(directory = dataDirectory()) {
   mkdirSync(directory, { recursive: true, mode: 0o700 });
   const identityFile = join(directory, "identity.json");
   const journalFile = join(directory, "chronicle.jsonl");
   const scheduleFile = join(directory, "rhythms.json");
-  if (!existsSync(identityFile)) {
+  const newIdentity = !existsSync(identityFile);
+  if (newIdentity) {
     atomicJSON(identityFile, { id: "eldritch-" + randomUUID(), createdAt: Date.now(), schema: 1 });
   }
   if (!existsSync(journalFile)) {
+    if (!newIdentity) {
+      throw Error("Existing organism journal missing; restore verified backup");
+    }
     writeFileSync(journalFile, "", { flag: "wx", mode: 0o600 });
   }
   if (!existsSync(scheduleFile)) {
@@ -90,32 +120,136 @@ export function readIdentity(directory = dataDirectory()) {
   return doc;
 }
 
+// A single bounded, identity-bound manifest contains immutable event segments.
+// The chain covers each segment's original event content, full typed replay
+// checkpoint and previous segment digest. This is an integrity check rather
+// than a signature against attackers who can rewrite the entire data root.
+export function readJournalArchive(directory = dataDirectory()) {
+  const identity = readIdentity(directory);
+  const file = journalArchiveFile(directory);
+  if (!existsSync(file)) {
+    // lstat catches broken symlinks that existsSync intentionally follows.
+    try {
+      const dangling = lstatSync(file);
+      if (dangling.isSymbolicLink()) throw Error("Journal archive must not be a symlink");
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+    if (identity.journalArchiveRequired === true) {
+      throw Error("Required journal archive missing; restore verified backup");
+    }
+    return { schema: 1, identity: identity.id, segments: [], head: ZERO, events: [] };
+  }
+  const st = lstatSync(file);
+  if (!st.isFile() || st.isSymbolicLink() || st.size > MAX_ARCHIVE_BYTES) {
+    throw Error("Journal archive must be a bounded regular file");
+  }
+  const state = parse(readFileSync(file, "utf8"), "Journal archive");
+  if (state?.schema !== 1 || state.identity !== identity.id ||
+      !Array.isArray(state.segments) ||
+      state.segments.length < 1 || state.segments.length > MAX_ARCHIVE_SEGMENTS) {
+    throw Error("Journal archive schema or identity mismatch");
+  }
+  let previous = ZERO;
+  const all = [];
+  for (const [index, segment] of state.segments.entries()) {
+    if (!segment || typeof segment !== "object") throw Error("Invalid journal archive segment");
+    const { digest, ...body } = segment;
+    const checkpoint = body.checkpoint;
+    const replayAnchor = body.replayAnchor;
+    if (!Number.isSafeInteger(replayAnchor?.count) ||
+        replayAnchor.count < body.end || replayAnchor.count > MAX_EVENTS ||
+        !/^[a-f0-9]{64}$/.test(replayAnchor.digest || "")) {
+      throw Error("Journal retained-tail replay anchor invalid");
+    }
+    if (body.number !== index + 1 || body.previous !== previous ||
+        body.start !== all.length + 1 ||
+        !Array.isArray(body.events) || !body.events.length ||
+        body.events.length > MAX_SEGMENT_EVENTS ||
+        body.end !== all.length + body.events.length ||
+        typeof checkpoint?.line !== "string" ||
+        checkpoint.line.length > 512 ||
+        typeof checkpoint.quarantined !== "boolean" ||
+        !/^[a-f0-9]{64}$/.test(checkpoint.stateHash || "") ||
+        sha256(JSON.stringify([identity.id, checkpoint.line, checkpoint.quarantined])) !==
+          checkpoint.stateHash ||
+        !/^[a-f0-9]{64}$/.test(digest || "") ||
+        digest !== sha256(JSON.stringify(body))) {
+      throw Error("Journal archive segment integrity mismatch");
+    }
+    for (const event of body.events) {
+      validateEvent(event, all.length + 1);
+      all.push(event);
+    }
+    previous = digest;
+  }
+  if (state.head !== previous) throw Error("Journal archive chain head mismatch");
+  return { ...state, events: all };
+}
+
 export function readJournal(directory = dataDirectory()) {
+  const archive = readJournalArchive(directory);
   const file = join(directory, "chronicle.jsonl");
-  if (statSync(file).size > MAX_JOURNAL_BYTES) {
-    throw new Error("Journal capacity exceeded; archive before continuing");
+  const size = statSync(file).size;
+  if (size > MAX_JOURNAL_BYTES) {
+    throw Error("Journal capacity exceeded; archive before continuing");
   }
   const source = readFileSync(file, "utf8");
   if (source && !source.endsWith("\n")) {
-    throw new Error("Incomplete final journal record; recovery is required");
+    throw Error("Incomplete final journal record; recovery is required");
   }
   const lines = source.split("\n").filter(Boolean);
-  if (lines.length > 100_000) throw new Error("Event count limit exceeded");
-  return lines.map((line, index) => {
-    const value = parse(line, "Journal record " + (index + 1));
-    if (value.seq !== index + 1 || typeof value.kind !== "string" ||
-        !Number.isSafeInteger(value.magnitude) || !Number.isSafeInteger(value.at)) {
-      throw new Error("Invalid journal record at position " + (index + 1));
+  if (lines.length > MAX_EVENTS) {
+    throw Error("Event count limit exceeded");
+  }
+  // A process can die after the archive rename but before the hot journal
+  // rename. During this recoverable window the same events appear in both
+  // files: validate exact duplicates instead of reapplying them.
+  const events = [...archive.events];
+  let previousHot = null;
+  for (const line of lines) {
+    const value = parse(line, "Journal record");
+    const seq = value?.seq;
+    if (!Number.isSafeInteger(seq) || seq < 1 ||
+        previousHot !== null && seq !== previousHot + 1) {
+      throw Error("Hot journal sequence is not contiguous");
     }
-    return value;
-  });
+    validateEvent(value, seq);
+    previousHot = seq;
+    if (seq <= archive.events.length) {
+      if (JSON.stringify(value) !== JSON.stringify(archive.events[seq - 1])) {
+        throw Error("Hot journal/archive overlap integrity mismatch");
+      }
+    } else if (seq === events.length + 1) {
+      events.push(value);
+    } else {
+      throw Error("Journal sequence gap after archive");
+    }
+  }
+  if (events.length > MAX_EVENTS) throw Error("Event count limit exceeded");
+  // A manifest proves not only the archived prefix but also which hot
+  // suffix existed when each checkpoint was sealed. Detect subsequent
+  // accidental truncation of the tail instead of silently losing events.
+  for (const segment of archive.segments) {
+    const anchor = segment.replayAnchor;
+    if (events.length < anchor.count ||
+        sha256(JSON.stringify(events.slice(0, anchor.count))) !== anchor.digest) {
+      throw Error("Journal retained-tail replay anchor mismatch");
+    }
+  }
+  return events;
 }
 
 export function appendJournal(directory, record) {
   const file = join(directory, "chronicle.jsonl");
+  // Require a complete, valid archive before any new append, and preserve
+  // the global sequence across hot-journal compaction.
+  if (record?.seq !== readJournal(directory).length + 1) {
+    throw Error("Journal append sequence mismatch");
+  }
   const line = JSON.stringify(record) + "\n";
   if (statSync(file).size + Buffer.byteLength(line, "utf8") > MAX_JOURNAL_BYTES) {
-    throw new Error("Journal capacity exceeded");
+    throw Error("Journal capacity exceeded");
   }
   const fd = openSync(file, "a", 0o600);
   try {

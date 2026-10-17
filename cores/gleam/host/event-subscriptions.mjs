@@ -73,6 +73,22 @@ export function subscriptionStatus(dir) {
     deadLetters: state.deadLetters, deadLetterCapacity: 64 };
 }
 
+// After claiming a dispatch token, normal competing consumers may briefly
+// hold the single-host file lock while this process schedules a task. Such
+// contention is not a handler failure; retry only the exact lock-busy error.
+// The retry budget is finite and never relaxes the lock or interlock gates.
+function scheduleWithContentionRetry(dir, sequence) {
+  const pause = new Int32Array(new SharedArrayBuffer(4));
+  for (let attempt = 0; attempt < 8; attempt++) {
+    try { return schedule(dir, sequence); }
+    catch (error) {
+      if (error?.message !== "Another ELDRITCH process currently holds the lock" ||
+          attempt === 7) throw error;
+      Atomics.wait(pause, 0, 0, 10);
+    }
+  }
+}
+
 export function dispatchBehaviorEvent(dir, now = Date.now()) {
   time(now);
   const claimed = withExclusive(dir, () => {
@@ -94,7 +110,8 @@ export function dispatchBehaviorEvent(dir, now = Date.now()) {
   });
   if (!claimed.token) return claimed;
   let failed = false;
-  try { schedule(dir, claimed.sequence); } catch { failed = true; }
+  try { scheduleWithContentionRetry(dir, claimed.sequence); }
+  catch { failed = true; }
   return withExclusive(dir, () => {
     assertRunning(dir, "acknowledge-behavior-event");
     const state = load(dir);

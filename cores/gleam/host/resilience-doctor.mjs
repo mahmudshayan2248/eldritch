@@ -20,6 +20,7 @@ import { verifyRelease } from "./release-manifest.mjs";
 import { deliveryStatus } from "./event-delivery.mjs";
 import { subscriptionStatus } from "./event-subscriptions.mjs";
 import { memoryIndexStatus } from "./memory-index.mjs";
+import { inspectJournalCheckpoints } from "./journal-checkpoints.mjs";
 
 const LOW_DISK = 100 * 1024 * 1024;
 const HIGH_RSS = 512 * 1024 * 1024;
@@ -68,6 +69,7 @@ export function doctor(directory = dataDirectory(), now = Date.now()) {
         heartbeatNextDueMs: rhythms.heartbeat.nextDueMs,
       };
     }),
+    check("journal-checkpoints", () => inspectJournalCheckpoints(directory)),
     check("resilience-interlock", () => interlockStatus(directory)),
     check("memory", () => memoryStats(directory)),
     check("memory-index", () => memoryIndexStatus(directory), { critical: false }),

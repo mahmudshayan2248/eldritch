@@ -28,6 +28,7 @@ import { readFileSync } from "node:fs";
 import { deliverEvents, deliveryStatus, archiveDeliveries, inspectDeliveryArchives } from "./event-delivery.mjs";
 import { dispatchBehaviorEvent, subscriptionStatus } from "./event-subscriptions.mjs";
 import { rebuildMemoryIndex, memoryIndexStatus, retrieveMemory } from "./memory-index.mjs";
+import { inspectJournalCheckpoints, planJournalCompaction, archiveJournal } from "./journal-checkpoints.mjs";
 
 async function operationalCycle(directory = dataDirectory()) {
   const safety = interlockStatus(directory);
@@ -297,6 +298,21 @@ export function serve() {
 export async function main(argv = process.argv.slice(2)) {
   const command = argv[0] || "status";
   switch (command) {
+    case "journal": {
+      // Status/plan must never initialize or migrate a private organism.
+      // A missing data directory is an explicit operator setup error.
+      const dir = dataDirectory();
+      if (!argv[1] || argv[1] === "status") {
+        return output(inspectJournalCheckpoints(dir));
+      }
+      if (argv[1] === "plan") {
+        return output(planJournalCompaction(dir, Number(argv[2] ?? 256)));
+      }
+      if (argv[1] === "archive") {
+        return output(archiveJournal(dir, argv[2], Number(argv[3] ?? 256)));
+      }
+      throw Error("Usage: journal status|plan [1-256]|archive ARCHIVE_ELDRITCH_JOURNAL [1-256]");
+    }
     case "delivery": {
       const dir = dataDirectory();
       birth(dir);
