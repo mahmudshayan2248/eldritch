@@ -136,3 +136,56 @@ test("archive loss and tampering fail closed before new events are committed", t
   assert.throws(() => readJournal(dir), /Required journal archive/);
   assert.throws(() => status(dir), /Required journal archive/);
 });
+
+test("journal archive validation requires actual typed Gleam replay equivalence", t => {
+  const dir = fixture(t, 4);
+  pause(dir);
+  archiveJournal(dir, ACK, 3);
+  const path = join(dir, "chronicle-archive.json");
+  const doc = JSON.parse(readFileSync(path, "utf8"));
+  // A writer with filesystem privileges can recalculate unkeyed hashes.
+  // The independent typed state proof still rejects altered event meaning.
+  const segment = doc.segments[0];
+  segment.events[0].magnitude += 1;
+  const { digest, ...body } = segment;
+  segment.digest = sha(JSON.stringify(body));
+  doc.head = segment.digest;
+  writeFileSync(path, JSON.stringify(doc));
+  assert.equal(readJournal(dir).length, 4);
+  assert.throws(() => inspectJournalCheckpoints(dir), /typed replay checkpoint/);
+  assert.throws(() => planJournalCompaction(dir, 2), /typed replay checkpoint/);
+});
+
+test("paused archival enforces segment/count limits without dropping history", t => {
+  const dir = fixture(t, 17);
+  const original = readJournal(dir);
+  pause(dir);
+  for (let i = 0; i < 16; i++) {
+    assert.equal(archiveJournal(dir, ACK, 1).archived, 1);
+  }
+  assert.equal(inspectJournalCheckpoints(dir).archivedEvents, 16);
+  assert.equal(inspectJournalCheckpoints(dir).activeEvents, 1);
+  const hot = readFileSync(join(dir, "chronicle.jsonl"), "utf8");
+  const archive = readFileSync(join(dir, "chronicle-archive.json"), "utf8");
+  assert.equal(planJournalCompaction(dir, 1).capacityReached, true);
+  assert.throws(() => archiveJournal(dir, ACK, 1), /capacity/);
+  assert.throws(() => archiveJournal(dir, ACK, 0), /1–256/);
+  assert.throws(() => planJournalCompaction(dir, 257), /1–256/);
+  assert.equal(readFileSync(join(dir, "chronicle.jsonl"), "utf8"), hot);
+  assert.equal(readFileSync(join(dir, "chronicle-archive.json"), "utf8"), archive);
+  assert.deepEqual(readJournal(dir), original);
+});
+
+test("archive manifest symlinks are rejected, including dangling links", t => {
+  const dir = fixture(t);
+  pause(dir);
+  archiveJournal(dir, ACK, 2);
+  const archive = join(dir, "chronicle-archive.json");
+  const hidden = join(dir, "hidden-journal-backup");
+  writeFileSync(hidden, readFileSync(archive));
+  unlinkSync(archive);
+  symlinkSync(hidden, archive);
+  assert.throws(() => inspectJournalCheckpoints(dir), /bounded regular file/);
+  unlinkSync(hidden);
+  assert.throws(() => readJournal(dir), /symlink/);
+});
