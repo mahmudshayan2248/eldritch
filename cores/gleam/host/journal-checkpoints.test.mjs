@@ -225,10 +225,10 @@ for (const [target, when] of [
       });
     assert.equal(child.signal, "SIGKILL", child.stderr.toString());
     assert.deepEqual(readJournal(dir), before);
-    assert.equal(status(dir).line, line);
     assert.equal(inspectJournalCheckpoints(dir).typedReplayEquivalent, true);
     const old = new Date(Date.now() - 31000);
     utimesSync(join(dir, "runtime.lock"), old, old);
+    assert.equal(status(dir).line, line);
     const repaired = archiveJournal(dir, ACK, 2);
     assert.ok(repaired.archived === 0 || repaired.archived === 2);
     assert.deepEqual(readJournal(dir), before);
