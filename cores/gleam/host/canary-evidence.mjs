@@ -105,8 +105,12 @@ function reportSummary(report) {
 
 function readLedger(directory) {
   const file = join(root(directory), FILE);
-  if (!existsSync(file)) return { schema: 1, entries: [] };
-  const st = lstatSync(file);
+  let st;
+  try { st = lstatSync(file); }
+  catch (error) {
+    if (error.code === "ENOENT") return { schema: 1, entries: [] };
+    throw error;
+  }
   if (!st.isFile() || st.isSymbolicLink() || st.size > MAX_LEDGER_BYTES) {
     throw Error("Canary evidence ledger must be a bounded regular file");
   }
