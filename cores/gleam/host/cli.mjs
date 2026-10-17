@@ -299,8 +299,9 @@ export async function main(argv = process.argv.slice(2)) {
   const command = argv[0] || "status";
   switch (command) {
     case "journal": {
+      // Status/plan must never initialize or migrate a private organism.
+      // A missing data directory is an explicit operator setup error.
       const dir = dataDirectory();
-      birth(dir);
       if (!argv[1] || argv[1] === "status") {
         return output(inspectJournalCheckpoints(dir));
       }
