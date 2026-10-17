@@ -75,10 +75,14 @@ export function initialize(directory = dataDirectory()) {
   const identityFile = join(directory, "identity.json");
   const journalFile = join(directory, "chronicle.jsonl");
   const scheduleFile = join(directory, "rhythms.json");
-  if (!existsSync(identityFile)) {
+  const newIdentity = !existsSync(identityFile);
+  if (newIdentity) {
     atomicJSON(identityFile, { id: "eldritch-" + randomUUID(), createdAt: Date.now(), schema: 1 });
   }
   if (!existsSync(journalFile)) {
+    if (!newIdentity) {
+      throw Error("Existing organism journal missing; restore verified backup");
+    }
     writeFileSync(journalFile, "", { flag: "wx", mode: 0o600 });
   }
   if (!existsSync(scheduleFile)) {
