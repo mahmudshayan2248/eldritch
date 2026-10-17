@@ -108,3 +108,10 @@ pub fn checkpoint_result_state(result: Result(organism.Organism, Nil)) -> organi
     Error(_) -> organism.birth("")
   }
 }
+
+//// Bump this version when the deterministic event transition semantics or
+//// typed organism representation change. Older cached state must then be
+//// explicitly rebuilt by full replay rather than silently hydrated.
+pub fn checkpoint_semantics_version() -> Int {
+  1
+}
