@@ -102,28 +102,32 @@ function checkDocument(dir, events) {
   return data;
 }
 
+// This helper accepts only an internally validated checkpoint from
+// checkDocument(). Verification runs exactly once per inspection; read-only
+// inspection must never reopen or rehash the very same checkpoint twice.
+function replayValidated(identity, events, checkpoint) {
+  if (!checkpoint) return {
+    state: fullState(identity, events), mode: "full-replay",
+    checkpointSequence: 0, replayedEvents: events.length,
+  };
+  let state = hydrate(checkpoint);
+  for (let i = checkpoint.sequence; i < events.length; i++) {
+    const event = events[i];
+    state = core.apply_event(state, event.kind, event.magnitude);
+  }
+  return { state, mode: "typed-checkpoint",
+    checkpointSequence: checkpoint.sequence,
+    replayedEvents: events.length - checkpoint.sequence };
+}
+
 // The event store still validates all archived and hot records on each
 // read. Only the typed Gleam transition loop is shortened.
 export function hydrateReplay(dir, events = readJournal(dir), {
   fullReplay = false,
 } = {}) {
   const identity = readIdentity(dir).id;
-  if (fullReplay) return {
-    state: fullState(identity, events), mode: "full-replay",
-    checkpointSequence: 0, replayedEvents: events.length,
-  };
-  const checkpoint = checkDocument(dir, events);
-  if (!checkpoint) return {
-    state: fullState(identity, events), mode: "full-replay",
-    checkpointSequence: 0, replayedEvents: events.length,
-  };
-  let state = hydrate(checkpoint);
-  for (const event of events.slice(checkpoint.sequence)) {
-    state = core.apply_event(state, event.kind, event.magnitude);
-  }
-  return { state, mode: "typed-checkpoint",
-    checkpointSequence: checkpoint.sequence,
-    replayedEvents: events.length - checkpoint.sequence };
+  if (fullReplay) return replayValidated(identity, events, null);
+  return replayValidated(identity, events, checkDocument(dir, events));
 }
 
 export function inspectOrganismCheckpoint(dir, { verifyFullReplay = false } = {}) {
@@ -133,7 +137,7 @@ export function inspectOrganismCheckpoint(dir, { verifyFullReplay = false } = {}
     return { present: false, sourceHistoryRetained: true,
       fullReplayAvailable: true, readOnly: true };
   }
-  const hydrated = hydrateReplay(dir, events);
+  const hydrated = replayValidated(checkpoint.identity, events, checkpoint);
   let fullReplayEquivalent = null;
   if (verifyFullReplay) {
     const expected = fullState(readIdentity(dir).id, events);

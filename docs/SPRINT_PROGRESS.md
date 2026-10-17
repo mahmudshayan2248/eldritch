@@ -508,3 +508,69 @@ If all approved, stage reviewed integration into the long-lived
 branch without destructive migrations. Future truly history-free
 checkpoints require durable cross-subsystem state snapshots and
 independently verifiable retired-history proofs.
+
+
+## Milestone 29 — Verified in-lock snapshots and measured replay/startup costs
+
+**Review branch:** `assistant/phase10-replay-performance` (draft PR #8),
+based on `assistant/phase10-typed-checkpoint-hydration` at
+`637ce35`. Separate from `main` and `codex/phase10-integration`.
+
+Delivered:
+- Durable signal appends retain the existing independent
+  `appendJournal()` full-history integrity and absolute sequence
+  check. The caller reuses its already verified event array to
+  project post-write status under the same exclusive lock; events
+  are added to the in-memory copy **only after persistence succeeds**.
+- Heartbeat ticks similarly avoid redundant whole-history rescans
+  after a recovery emission and before final status. Unscheduled
+  ticks perform a single journal read and preserve current rhythms.
+- Typed checkpoint inspection validates/hashes its stored event
+  prefix once per inspection rather than invoking `hydrateReplay`
+  and repeating the entire document validation. Explicit full
+  replay proof remains an independent safety gate.
+- Seven new Node tests instrument `readFileSync` from an isolated
+  subprocess and prove actual hot-file reads: new signals 2,
+  duplicates 1, unscheduled ticks 1, scheduled ticks 2, and
+  recover+tick 3. They also assert idempotency, full projected
+  event counts, unchanged corruption rejection, and offline
+  benchmark bounds.
+- `host/replay-benchmark.mjs` uses bounded 1–8192 synthetic
+  records in a newly allocated temporary organism. It prints
+  median/p95 warm journal validation, full Gleam replay, typed
+  hydration, projected status, and fresh Node process startup
+  for both replay modes. No real data path, network or external
+  deployment is used. CI collects observational measurements.
+
+**CI verification:** run `39044584118` passed JavaScript and Erlang
+jobs, **180 Node tests passed, 0 failed**, plus the existing
+packaging, network failure and topology checks. Earlier run
+`39044330554` had an intermittent coordinator restart/network
+failure drill while the new read-count tests passed; the final
+unmodified runtime/harness drill subsequently passed.
+No runtime integrity gate, lease duration or failure injection
+was weakened to resolve that flake.
+
+**2,048-event, five-sample CI benchmark example (medians):**
+complete journal validation 4.298 ms; full typed transitions
+1.324 ms; checkpoint hydration 1.177 ms; full fresh-process
+replay 63.337 ms; checkpoint fresh-process replay 56.463 ms.
+Those are *one runner's observational values*, not promised
+speedups. The fixture's checkpoint covers all 2,048 records;
+there are no suffix events in this upper-bound checkpoint case.
+See `docs/PHASE10_REPLAY_PERFORMANCE.md`.
+
+**Diff relative to 637ce35:** 319 added / 22 removed
+implementation/test lines (297 net), plus 3 CI-workflow lines
+and documentation. All remain **unmerged**, so do not count
+these lines as landed in `codex/phase10-integration`.
+
+**Next:** Mac/Node 26 replication of the offline benchmark;
+independent PR #8 review of in-memory projection consistency and
+the existing append fence. Profile large (>8k) event fixtures
+before pursuing streaming digest indexes or reducing authoritative
+history reads; such changes must preserve crash-overlap, archive
+chains, typed checkpoint compatibility, duplicate rejection and
+identity-bound emergency-stop behavior. No destructive
+compaction, deployment, history deletion or physical host
+tests are authorized.
