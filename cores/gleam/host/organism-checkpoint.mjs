@@ -49,8 +49,7 @@ function hydrate(data) {
     v.identity, v.generation, v.heartbeats, v.energy,
     v.discoveries, v.alarms, v.phase,
   );
-  if (!typed || typeof typed.isOk !== "function" ||
-      !typed.isOk() || !typed.value) {
+  if (!typed || !core.checkpoint_result_ok(typed) || !typed.value) {
     throw Error("Gleam rejected typed organism checkpoint");
   }
   const state = typed.value;
