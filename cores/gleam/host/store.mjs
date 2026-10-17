@@ -151,6 +151,7 @@ export function readJournalArchive(directory = dataDirectory()) {
     throw Error("Journal archive schema or identity mismatch");
   }
   let previous = ZERO;
+  let anchorCountFloor = 0;
   const all = [];
   for (const [index, segment] of state.segments.entries()) {
     if (!segment || typeof segment !== "object") throw Error("Invalid journal archive segment");
@@ -159,6 +160,7 @@ export function readJournalArchive(directory = dataDirectory()) {
     const replayAnchor = body.replayAnchor;
     if (!Number.isSafeInteger(replayAnchor?.count) ||
         replayAnchor.count < body.end || replayAnchor.count > MAX_EVENTS ||
+        replayAnchor.count < anchorCountFloor ||
         !/^[a-f0-9]{64}$/.test(replayAnchor.digest || "")) {
       throw Error("Journal retained-tail replay anchor invalid");
     }
@@ -182,6 +184,7 @@ export function readJournalArchive(directory = dataDirectory()) {
       all.push(event);
     }
     previous = digest;
+    anchorCountFloor = replayAnchor.count;
   }
   if (state.head !== previous) throw Error("Journal archive chain head mismatch");
   return { ...state, events: all };
@@ -227,13 +230,26 @@ export function readJournal(directory = dataDirectory()) {
     }
   }
   if (events.length > MAX_EVENTS) throw Error("Event count limit exceeded");
-  // A manifest proves not only the archived prefix but also which hot
-  // suffix existed when each checkpoint was sealed. Detect subsequent
-  // accidental truncation of the tail instead of silently losing events.
-  for (const segment of archive.segments) {
-    const anchor = segment.replayAnchor;
-    if (events.length < anchor.count ||
-        sha256(JSON.stringify(events.slice(0, anchor.count))) !== anchor.digest) {
+  // Each segment seals the complete logical stream that existed at its
+  // creation, including the then-unarchived suffix. Verify each historical
+  // high-water mark by extending one SHA-256 stream, not by serializing and
+  // rehashing the full prefix once per archive (quadratic over segments).
+  // hash.copy() closes the JSON array without disturbing the rolling hash.
+  const anchors = archive.segments.map(({ replayAnchor }) => replayAnchor);
+  if (anchors.length) {
+    const digest = createHash("sha256").update("[");
+    let next = 0;
+    for (let i = 0; i < events.length && next < anchors.length; i++) {
+      if (i) digest.update(",");
+      digest.update(JSON.stringify(events[i]));
+      while (next < anchors.length && anchors[next].count === i + 1) {
+        if (digest.copy().update("]").digest("hex") !== anchors[next].digest) {
+          throw Error("Journal retained-tail replay anchor mismatch");
+        }
+        next++;
+      }
+    }
+    if (next !== anchors.length) {
       throw Error("Journal retained-tail replay anchor mismatch");
     }
   }
