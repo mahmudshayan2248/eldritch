@@ -270,3 +270,60 @@ remote resume. Worker resolution history caps at 64; subscription dead letters
 cap at 64. Memory indexes are opt-in and explicitly rebuilt after new records.
 See `docs/PHASE10_RECOVERY.md` for commands, proof boundaries and recovery limits.
 All work used isolated state; no production writes or deployment occurred.
+
+
+## Milestone 25 — Lossless journal checkpoints and hot-file compaction
+
+**Base:** published `codex/phase10-integration` at `7a812fa`.  
+**Review branch:** `assistant/phase10-journal-checkpoints` (draft PR #4).
+This is independent from the earlier dead-letter and mesh-job archive PRs;
+it is not a merge to `main` or a modification to live state.
+
+Implemented:
+- Identity-bound, bounded `chronicle-archive.json` segments with
+  contiguous absolute sequence IDs, complete original event records,
+  chain digests, typed Gleam prefix-state checkpoints and replay high-water
+  fingerprints for the remaining hot suffix.
+- `readJournal` transparently merges verified archive history and hot JSONL.
+  Subscribers, behavioral planning, event delivery, identity replay and
+  idempotency continue to see exactly the same logical event stream.
+- Explicit local CLI: `journal status`, read-only
+  `journal plan [COUNT]` and pause-only
+  `journal archive ARCHIVE_ELDRITCH_JOURNAL [COUNT]`.
+- Archive-first / bind-identity-second / hot-trim-last commit ordering.
+  Recovery tolerates identical prefix overlap after SIGKILL and refuses
+  missing or altered archive data, truncated unarchived tails and
+  missing hot journals for previously initialized identities.
+- Existing backup snapshot, independent typed verification, restore
+  rehearsal, runtime doctor, release packaging and CLI updated.
+- Maximum 16 segments of up to 256 original events each and an archive
+  limit of 16 MiB. Event history is **not deleted**; full replay remains
+  authoritative and normal logical sequence IDs remain global.
+- A finite retry for exactly the known transient, nonconsequential
+  filesystem lock-busy error prevents competing subscription dispatchers
+  from consuming handler failure attempts under routine contention.
+  The underlying exclusive filesystem lock and safety gates are unchanged.
+
+**CI verification:** GitHub Actions run `39033995790` passed both
+Gleam JavaScript and Erlang jobs. Node regression suite: **141 passed,
+0 failed**. Separate-process topology, network failure and Hostinger
+packaging/release checks passed within that workflow. New tests cover
+all main atomic rename crash stages, typed state equivalence,
+retained-tail data-loss rejection, archive corruption/symlinks,
+backup recovery, cross-consumer offsets and no-op CLI safety.
+No live Hostinger or physical Mac mini test has been performed.
+
+**Diff versus 7a812fa:** 621 added / 20 deleted implementation/test
+lines; documentation added separately. This remains **unmerged** and
+must not be counted as already incorporated into the published
+Phase 10 branch's 1,905 source/test additions.
+
+**Operator runbook:** `docs/PHASE10_JOURNAL_CHECKPOINTS.md`.
+
+**Next:** independent review of draft PR #4 alongside PRs #2–3;
+then test all three together in a fresh integration branch.
+Future true snapshot-only compaction would require a compatible typed
+state rehydration API, segmented journal indexes, and verified
+cross-subsystem replay equivalence before any historic event deletion.
+Transactional multi-host persistence and real-world hardware/provider
+restart testing remain pending.
