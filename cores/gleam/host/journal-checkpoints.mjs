@@ -49,3 +49,26 @@ export function inspectJournalCheckpoints(dir) {
     sourceHistoryRetained: true, physicalPowerLossValidated: false,
   };
 }
+
+export function planJournalCompaction(dir, count = MAX_PER_SEGMENT) {
+  validateCount(count);
+  const verified = inspectJournalCheckpoints(dir);
+  const archive = readJournalArchive(dir);
+  const events = readJournal(dir);
+  const raw = readFileSync(hotFile(dir), "utf8");
+  const suffix = hotText(events.slice(archive.events.length));
+  const needsFinalize = archive.segments.length > 0 && raw !== suffix;
+  const capacityReached = archive.segments.length >= MAX_SEGMENTS;
+  const candidate = Math.min(count, events.length - archive.events.length);
+  return {
+    ...verified, requested: count,
+    wouldArchive: needsFinalize || capacityReached ? 0 : candidate,
+    needsFinalize, capacityReached,
+    archiveSlotsRemaining: MAX_SEGMENTS - archive.segments.length,
+    hotBytes: Buffer.byteLength(raw),
+    expectedHotBytesAfter: Buffer.byteLength(needsFinalize ? suffix :
+      hotText(events.slice(archive.events.length + (capacityReached ? 0 : candidate)))),
+    replayStatusHash: typedProof(verified.identity, events).stateHash,
+    readOnly: true,
+  };
+}
