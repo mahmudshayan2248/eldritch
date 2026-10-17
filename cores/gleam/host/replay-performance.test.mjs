@@ -81,7 +81,7 @@ function traceOperation(dir, operation) {
 
 test("signal append uses exactly one preflight and one append revalidation", t => {
   const dir = fixture(t, { checkpoint: true });
-  assert.deepEqual(traceOperation(dir, "new"), { reads: 2, count: 13 });
+  assert.deepEqual(traceOperation(dir, "new"), { reads: 2, count: 13, duplicate: false });
   assert.equal(readJournal(dir).length, 13);
   assert.equal(status(dir).eventCount, 13);
 });
