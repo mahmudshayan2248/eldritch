@@ -574,3 +574,81 @@ chains, typed checkpoint compatibility, duplicate rejection and
 identity-bound emergency-stop behavior. No destructive
 compaction, deployment, history deletion or physical host
 tests are authorized.
+
+
+## Milestone 30 — Bounded selective journal range index
+
+**Review branch:** `assistant/phase10-journal-range-index`,
+draft PR #9, based on the tested milestone-29 branch
+`assistant/phase10-replay-performance` at `0343c67`.
+No change to `main`, long-lived `codex/phase10-integration`,
+the user's worktree, physical worker, Hostinger or live organism.
+
+Implemented:
+- Optional private 2-MiB-bounded `chronicle-range-index.json`
+  for **read-only, physical hot-log ranges** (1–200 events).
+  Contiguous chunks hold up to 64 events or 1 MiB. The manifest
+  contains an identity/archive-head binding, a full hot-file SHA-256,
+  a complete bounded chunk-offset/hash table, and a checksummed
+  index generation.
+- `journal-index build BUILD_JOURNAL_RANGE_INDEX` requires
+  explicit operator pause and existing exclusive file lock. It
+  first validates the entire authoritative `readJournal()` stream,
+  then atomically writes a rebuildable index. An interrupted archive
+  overlap must be finalized before indexing.
+- `journal-index status` reports missing/stale state without
+  mutating or initializing an organism. `journal-index range START
+  [LIMIT]` verifies the archive identity/head and source file
+  signature, selectively reads and hashes the requested physical
+  chunks, validates event sequence and bounds, and returns
+  `fullHistoryVerified:false` explicitly.
+- `journal-index verify` independently validates the entire
+  source journal and compares all byte offsets, chunks and hashes.
+  Ordinary appends/compaction invalidate the optional index until
+  explicit paused rebuild. Missing/corrupt/stale sidecars cannot
+  authorize indexed reads; authoritative replay/append are unaffected.
+- Index is *not* backed up as source history: it is rebuildable and
+  its inode/time signature is intentionally not portable.
+  Runtime replay, subscriptions, workers, emergency stop, approvals,
+  journal append fencing and backup restore continue to use the
+  fully verified authoritative event store.
+- 12 isolated core regressions check cross-chunk sequences,
+  archived source boundaries, append/compaction invalidation,
+  corrupted source archive, spoofed index metadata/chunk bytes,
+  malformed manifests, missing/symlinked files, backup exclusion,
+  CLI read-only safety, SIGKILL immediately before/after atomic
+  index rename. One additional test verifies the safe offline
+  200–8,192-event index-vs-full benchmark.
+
+**CI evidence:** GitHub Actions `39054415305` passed both Gleam
+JavaScript and Erlang, with **193 Node tests passed, 0 failed**.
+Existing separate-process topology/network failure and managed
+hosting packaging drills remain in that matrix.
+
+**Benchmark (single 2,048-event disposable fixture, five samples):**
+full authoritative `readJournal().slice(-100)` median 4.187 ms;
+100-event bounded indexed range median 0.384 ms; explicit full
+index/history audit median 17.057 ms. These procedures intentionally
+have **different integrity scope**. No speed ratio should be used
+to justify replacing full validation in safety-critical operations.
+The benchmark uses a warm CI runner and not real host storage or data.
+
+**Diff relative to milestone-29 branch `0343c67`:** 708
+implementation/test source additions (includes the benchmarking
+module, local CLI and 13 regressions), plus three CI-workflow lines
+and documentation. This is a standalone **unmerged** proposal,
+not part of the published original Phase 10 cumulative line count.
+
+**Operator documentation:**
+`docs/PHASE10_JOURNAL_RANGE_INDEX.md`.
+The sole approved use of indexed access is read-only source
+inspection; indexed reads do NOT attest untouched unrelated
+history and are not authenticated against a privileged attacker
+who can rewrite all on-disk evidence.
+
+**Next:** Mac verification of PR #9 using disposable fixtures;
+independent review of cross-platform fsync/read portability,
+metadata staleness and indexed chunk validation. Consider more
+durable indexed archive locators or streaming full-audit checkpoints
+only if they preserve the existing proof model. Do not delete
+original history or bypass `readJournal()` for sensitive writes.
