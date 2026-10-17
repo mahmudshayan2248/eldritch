@@ -79,7 +79,9 @@ function checkDocument(dir, events) {
   }
   const data = readJsonFile(file, "Typed organism checkpoint");
   const identity = readIdentity(dir).id;
-  if (!data || data.schema !== 1 || data.identity !== identity ||
+  if (!data || data.schema !== 1 ||
+      data.stateVersion !== core.checkpoint_semantics_version() ||
+      data.identity !== identity ||
       !Number.isSafeInteger(data.sequence) || data.sequence < 1 ||
       data.sequence > events.length || !SHA.test(data.eventsDigest || "") ||
       !data.proof || typeof data.proof.line !== "string" ||
@@ -168,7 +170,8 @@ export function createOrganismCheckpoint(dir, acknowledgement) {
     checkDocument(dir, events); // Refuse to overwrite corrupted evidence.
     const state = fullState(identity, events);
     const body = {
-      schema: 1, identity, sequence: events.length,
+      schema: 1, stateVersion: core.checkpoint_semantics_version(),
+      identity, sequence: events.length,
       eventsDigest: digest(JSON.stringify(events)),
       state: snapshot(state), proof: proof(state),
     };
