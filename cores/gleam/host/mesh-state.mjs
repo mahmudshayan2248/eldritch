@@ -8,6 +8,10 @@ import { dataDirectory, readJsonFile, writeAtomicJSON, withExclusive, readIdenti
 import { validateWork, verifyResult, workFingerprint } from "./mesh-work.mjs";
 import { assertRunning, interlockStatus } from "./resilience-state.mjs";
 import { validatePersistedJob } from "./mesh-integrity.mjs";
+import {
+  MAX_TASK_PLANS, STAGE_ACK, DISPATCH_ACK, prepareTaskPlan,
+  assertTaskPlans, findTaskPlan, taskPlanProjection, eligibleTaskNodes, taskKey,
+} from "./phase17-task-plans.mjs";
 
 const MAX_WORKERS = 16;
 const MAX_JOBS = 256;
@@ -221,6 +225,7 @@ function load(dir) {
       throw Error("Recovery receipt is not anchored in mesh audit");
     }
   }
+  assertTaskPlans(data);
   return data;
 }
 
@@ -913,5 +918,135 @@ export function runScheduledRecovery(dir = dataDirectory(),
       nextDueAt: now + schedule.intervalMs,
       automaticWorkerAssignment: false,
     };
+  });
+}
+
+// Phase 17: atomic and explicitly owner-approved DAG-to-mesh bridge.
+// Plans and their idempotency keys are inside the same single-host ledger.
+export function dryRunTaskPlan(raw) {
+  const compiled = prepareTaskPlan(raw);
+  return {
+    schema: 1, id: compiled.id, digest: compiled.digest,
+    nodes: compiled.nodes.map(n => ({
+      id: n.id, type: n.type, dependsOn: n.dependsOn, cost: n.cost,
+    })),
+    waves: compiled.waves, totalCost: compiled.totalCost,
+    readOnly: true, staged: false, dispatched: false,
+    automaticExecution: false,
+  };
+}
+
+export function stageTaskPlan(dir = dataDirectory(), raw,
+  acknowledgement, now = Date.now()) {
+  timestamp(now);
+  if (acknowledgement !== STAGE_ACK) {
+    throw Error("Explicit STAGE_APPROVED_MESH_PLAN acknowledgement required");
+  }
+  const compiled = prepareTaskPlan(raw);
+  readIdentity(dir); // Never create a new organism because of a plan.
+  return mutate(dir, state => {
+    assertRunning(dir, "stageTaskPlan");
+    const existing = (state.phase17Plans ?? []).find(p => p.id === compiled.id);
+    if (existing) {
+      if (existing.digest !== compiled.digest) {
+        throw Error("Plan ID reused with different content");
+      }
+      return { duplicate: true, id: existing.id, digest: existing.digest,
+        stagedAt: existing.stagedAt };
+    }
+    if ((state.phase17Plans ?? []).length >= MAX_TASK_PLANS) {
+      throw Error("Phase 17 plan capacity exhausted");
+    }
+    if (state.audit.length + 1 > MAX_AUDIT) {
+      throw Error("Mesh audit capacity prevents staging");
+    }
+    const row = { schema: 1, id: compiled.id, digest: compiled.digest,
+      compiled, stagedAt: now, updatedAt: now, launched: {}, ticks: 0 };
+    state.phase17Plans = [...(state.phase17Plans ?? []), row];
+    state.phase17PlansRequired = true;
+    audit(state, "phase17-plan-stage", now, {
+      id: compiled.id, digest: compiled.digest,
+      nodes: compiled.nodes.length, cost: compiled.totalCost,
+    });
+    return { duplicate: false, id: compiled.id,
+      digest: compiled.digest, stagedAt: now };
+  });
+}
+
+export function inspectTaskPlan(dir = dataDirectory(), id, now = Date.now()) {
+  timestamp(now);
+  return taskPlanProjection(load(dir), id, now);
+}
+
+export function listTaskPlans(dir = dataDirectory(), now = Date.now()) {
+  timestamp(now);
+  const state = load(dir);
+  return { schema: 1, readOnly: true,
+    plans: (state.phase17Plans ?? []).map(row => {
+      const view = taskPlanProjection(state, row.id, now);
+      return { id: view.id, digest: view.digest, stagedAt: view.stagedAt,
+        ticks: view.ticks, counts: view.counts };
+    }) };
+}
+
+export function dispatchTaskPlan(dir = dataDirectory(), id,
+  acknowledgement, limit = 4, now = Date.now()) {
+  timestamp(now);
+  if (acknowledgement !== DISPATCH_ACK) {
+    throw Error("Explicit DISPATCH_APPROVED_MESH_PLAN acknowledgement required");
+  }
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 8) {
+    throw Error("Phase 17 dispatch batch must be 1–8");
+  }
+  readIdentity(dir);
+  return mutate(dir, state => {
+    assertRunning(dir, "dispatchTaskPlan");
+    const plan = findTaskPlan(state, id);
+    if (now < plan.updatedAt) throw Error("Plan coordinator clock moved backwards");
+    const candidates = eligibleTaskNodes(state, id, limit);
+    if (!candidates.length) {
+      return { id: plan.id, digest: plan.digest,
+        dispatched: 0, skipped: true, reason: "no-eligible-nodes" };
+    }
+    if (state.jobs.length + candidates.length > MAX_JOBS) {
+      throw Error("Mesh queue capacity prevents atomic plan dispatch");
+    }
+    if (state.audit.length + candidates.length + 1 > MAX_AUDIT) {
+      throw Error("Mesh audit capacity prevents atomic plan dispatch");
+    }
+    const existingKeys = new Set([...state.jobs,
+      ...(state.jobArchives ?? []).flatMap(a => a.jobs)].map(j => j.key));
+    const prepared = candidates.map(node => {
+      const key = taskKey(plan.digest, node.id);
+      if (existingKeys.has(key)) throw Error("Plan key collision in mesh ledger");
+      const spec = validateWork({ type: node.type, ...node.input });
+      return { node, key, spec, fingerprint: workFingerprint(spec) };
+    });
+    const delivered = [];
+    for (const { node, key, spec, fingerprint } of prepared) {
+      const job = {
+        id: randomUUID(), key, spec, specFingerprint: fingerprint,
+        sourceHash: spec.sourceHash ?? null,
+        state: "pending", attempts: 0, fence: 0, lease: null,
+        readyAt: now, createdAt: now, updatedAt: now,
+        result: null, receipt: null, lastError: null,
+      };
+      state.jobs.push(job);
+      plan.launched[node.id] = key;
+      delivered.push({ nodeId: node.id, jobId: job.id, key });
+      audit(state, "phase17-plan-node-enqueue", now, {
+        planId: plan.id, digest: plan.digest, nodeId: node.id,
+        jobId: job.id, key,
+      });
+    }
+    plan.ticks++;
+    plan.updatedAt = now;
+    audit(state, "phase17-plan-dispatch", now, {
+      id: plan.id, digest: plan.digest,
+      batch: delivered.length, ticks: plan.ticks,
+    });
+    return { id: plan.id, digest: plan.digest,
+      dispatched: delivered.length, skipped: false, jobs: delivered,
+      workerAssignment: "existing-authorized-workers-only" };
   });
 }
