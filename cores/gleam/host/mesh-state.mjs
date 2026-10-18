@@ -21,6 +21,9 @@ const WORKER_OFFLINE_MS = 90_000;
 const WORKER_ID = /^[a-z][a-z0-9-]{1,47}$/;
 const JOB_KEY = /^[a-zA-Z0-9:_./-]{1,128}$/;
 const MAX_BACKOFF_MS = 300_000;
+const MIN_RECOVERY_INTERVAL_MS = 60_000;
+const MAX_RECOVERY_INTERVAL_MS = 3_600_000;
+const MAX_RECOVERY_BATCH = 8;
 const digest = (v) => createHash("sha256").update(v).digest("hex");
 const location = (dir) => join(dir, "mesh-state.json");
 
@@ -158,6 +161,20 @@ function load(dir) {
   }
   if ((data.jobArchiveHead ?? "0".repeat(64)) !== previousJobArchive) {
     throw Error("Terminal-job archive anchor mismatch");
+  }
+  const schedule = data.recoverySchedule;
+  if (schedule !== undefined && (!schedule || typeof schedule !== "object" ||
+      Array.isArray(schedule) || typeof schedule.enabled !== "boolean" ||
+      !Number.isSafeInteger(schedule.intervalMs) ||
+      schedule.intervalMs < MIN_RECOVERY_INTERVAL_MS ||
+      schedule.intervalMs > MAX_RECOVERY_INTERVAL_MS ||
+      !Number.isSafeInteger(schedule.maxPerRun) || schedule.maxPerRun < 1 ||
+      schedule.maxPerRun > MAX_RECOVERY_BATCH ||
+      (schedule.lastRunAt !== null &&
+        (!Number.isSafeInteger(schedule.lastRunAt) || schedule.lastRunAt < 0)) ||
+      !Number.isSafeInteger(schedule.runs) || schedule.runs < 0 ||
+      !Number.isSafeInteger(schedule.recovered) || schedule.recovered < 0)) {
+    throw Error("Mesh recovery schedule invalid");
   }
   return data;
 }
@@ -701,5 +718,116 @@ export function revokeActiveLeases(
     }
     if (revoked) audit(state, "operator-revoke-leases", now, { revoked });
     return { revoked };
+  });
+}
+
+// Phase 14: operator-configured, bounded local recovery cadence.
+// External cron may invoke a tick, but no background task is installed.
+// All changes (including cooldown) share ONE durable mesh ledger commit.
+export function recoveryScheduleStatus(dir = dataDirectory()) {
+  const schedule = load(dir).recoverySchedule;
+  return schedule ? { configured: true, ...schedule } :
+    { configured: false, enabled: false };
+}
+
+export function configureRecoverySchedule(dir = dataDirectory(), enabled,
+  intervalMs = 300_000, maxPerRun = 4, acknowledgement, now = Date.now()) {
+  timestamp(now);
+  if (acknowledgement !== "CONFIGURE_MESH_RECOVERY_SCHEDULE") {
+    throw Error("Explicit CONFIGURE_MESH_RECOVERY_SCHEDULE required");
+  }
+  if (typeof enabled !== "boolean" ||
+      !Number.isSafeInteger(intervalMs) ||
+      intervalMs < MIN_RECOVERY_INTERVAL_MS ||
+      intervalMs > MAX_RECOVERY_INTERVAL_MS ||
+      !Number.isSafeInteger(maxPerRun) ||
+      maxPerRun < 1 || maxPerRun > MAX_RECOVERY_BATCH) {
+    throw Error("Recovery schedule requires boolean enabled, 60000–3600000 ms interval and 1–8 leases");
+  }
+  return mutate(dir, state => {
+    if (interlockStatus(dir).mode !== "paused") {
+      throw Error("Pause ELDRITCH before changing recovery schedule");
+    }
+    state.recoverySchedule = {
+      enabled, intervalMs, maxPerRun, lastRunAt: null, runs: 0, recovered: 0,
+    };
+    audit(state, "recovery-schedule-configured", now, {
+      enabled, intervalMs, maxPerRun,
+    });
+    return { configured: true, ...state.recoverySchedule };
+  });
+}
+
+export function planScheduledRecovery(dir = dataDirectory(), now = Date.now()) {
+  timestamp(now);
+  const state = load(dir);
+  const schedule = state.recoverySchedule;
+  const safety = interlockStatus(dir);
+  const expired = state.jobs.filter(job =>
+    job.state === "leased" && job.lease.expiresAt <= now);
+  const due = Boolean(schedule?.enabled &&
+    (schedule.lastRunAt === null || now >= schedule.lastRunAt + schedule.intervalMs));
+  const clockRegressed = Boolean(schedule && schedule.lastRunAt !== null &&
+    now < schedule.lastRunAt);
+  return {
+    configured: Boolean(schedule),
+    enabled: Boolean(schedule?.enabled),
+    mode: safety.mode,
+    due: due && safety.workAllowed,
+    clockRegressed,
+    totalExpired: expired.length,
+    batchLimit: schedule?.maxPerRun ?? 0,
+    wouldReclaim: schedule?.enabled && due && safety.workAllowed ?
+      Math.min(expired.length, schedule.maxPerRun) : 0,
+    nextDueAt: schedule?.lastRunAt === null || !schedule ? null :
+      schedule.lastRunAt + schedule.intervalMs,
+    readOnly: true, executionPerformed: false,
+    // No remote worker is chosen; work may only be claimed under a new fence.
+    automaticFailover: false,
+  };
+}
+
+export function runScheduledRecovery(dir = dataDirectory(),
+  acknowledgement, now = Date.now()) {
+  timestamp(now);
+  if (acknowledgement !== "RUN_SCHEDULED_MESH_RECOVERY") {
+    throw Error("Explicit RUN_SCHEDULED_MESH_RECOVERY required");
+  }
+  return mutate(dir, state => {
+    // This check happens INSIDE the existing exclusive ledger lock, making
+    // an interlock transition and a sweep mutually exclusive on this host.
+    assertRunning(dir, "scheduledRecovery");
+    const schedule = state.recoverySchedule;
+    if (!schedule?.enabled) throw Error("Mesh recovery schedule disabled");
+    if (schedule.lastRunAt !== null && now < schedule.lastRunAt) {
+      throw Error("Coordinator clock moved backwards; recovery blocked");
+    }
+    if (schedule.lastRunAt !== null &&
+        now - schedule.lastRunAt < schedule.intervalMs) {
+      return { skipped: true, reason: "cooldown", recovered: 0,
+        nextDueAt: schedule.lastRunAt + schedule.intervalMs };
+    }
+    if (schedule.runs === Number.MAX_SAFE_INTEGER ||
+        schedule.recovered > Number.MAX_SAFE_INTEGER - schedule.maxPerRun) {
+      throw Error("Recovery counters exhausted; operator review required");
+    }
+    const candidates = state.jobs.filter(job =>
+      job.state === "leased" && job.lease.expiresAt <= now)
+      .sort((a, b) => a.lease.expiresAt - b.lease.expiresAt ||
+        a.id.localeCompare(b.id)).slice(0, schedule.maxPerRun);
+    if (state.audit.length + candidates.length > MAX_AUDIT) {
+      throw Error("Mesh audit capacity prevents scheduled recovery");
+    }
+    for (const job of candidates) revoke(state, job, now, "scheduled-lease-expired");
+    schedule.lastRunAt = now;
+    schedule.runs++;
+    schedule.recovered += candidates.length;
+    return {
+      skipped: false, recovered: candidates.length,
+      remainingExpired: state.jobs.filter(job =>
+        job.state === "leased" && job.lease.expiresAt <= now).length,
+      nextDueAt: now + schedule.intervalMs,
+      automaticWorkerAssignment: false,
+    };
   });
 }
