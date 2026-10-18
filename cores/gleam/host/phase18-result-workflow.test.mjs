@@ -213,7 +213,7 @@ test("workflow definition tampering, key mismatch and missing evidence fail clos
   const path=join(dir,"mesh-state.json");
   const original=readFileSync(path,"utf8");
   for(const damage of [
-    d=>{d.phase18Workflows[0].definitions[0].input.samples=[90,100]},
+    d=>{d.phase18Workflows[0].definitions.find(n=>n.id==="profile").input.samples=[90,100]},
     d=>{d.phase18Workflows[0].digest="0".repeat(64)},
     d=>{d.phase18Workflows[0].launched.profile="phase18:bad-key"},
     d=>{delete d.phase18Workflows},
