@@ -25,7 +25,7 @@ const nodes=[{id:"observe",type:"mesh_health",cost:1},
  {id:"report",type:"text_analysis",dependsOn:["analyze"],cost:2}];
 const h="a".repeat(64);
 
-test("contract registry covers eight areas with seven distinct bounded contracts each",()=>{
+test("contract registry covers eight areas with eight distinct bounded contracts each",()=>{
  assert.equal(Object.keys(groups).length,8);
  const names=[];
  for(const contracts of Object.values(groups))for(const schema of Object.values(contracts)){
@@ -35,8 +35,8 @@ test("contract registry covers eight areas with seven distinct bounded contracts
    assert.ok(schema.entries.some(f=>f.name==="credentialBound"));
    assert.ok(schema.entries.some(f=>f.name==="observations"));
  }
- assert.equal(names.length,56);
- assert.equal(new Set(names).size,56);
+ assert.equal(names.length,64);
+ assert.equal(new Set(names).size,64);
 });
 
 for(const [area,contracts] of Object.entries(groups)){
@@ -110,12 +110,12 @@ test("compiled plan is deterministic despite input node ordering",()=>{
 });
 test("DAG compiler rejects cycles, unknown actions, unknown nodes and overbudget",()=>{
  assert.throws(()=>compilePlan({id:"phase16-plan",nodes:[
-  {id:"a",type:"mesh_health",dependsOn:["b"]},
-  {id:"b",type:"mesh_health",dependsOn:["a"]}]}),/cycle/);
+  {id:"aa",type:"mesh_health",dependsOn:["bb"]},
+  {id:"bb",type:"mesh_health",dependsOn:["aa"]}]}),/cycle/);
  assert.throws(()=>compilePlan({id:"phase16-plan",nodes:[
-  {id:"a",type:"run_shell"}]}),/allowlisted/);
+  {id:"aa",type:"run_shell"}]}),/allowlisted/);
  assert.throws(()=>compilePlan({id:"phase16-plan",nodes:[
-  {id:"a",type:"mesh_health",dependsOn:["absent"]}]}),/Unknown/);
+  {id:"aa",type:"mesh_health",dependsOn:["absent"]}]}),/Unknown/);
  assert.throws(()=>compilePlan({id:"phase16-plan",nodes},{maxCost:7}),/budget/);
  assert.throws(()=>compilePlan({id:"phase16-plan",nodes:[nodes[0],nodes[0]]}),/Duplicate/);
 });
