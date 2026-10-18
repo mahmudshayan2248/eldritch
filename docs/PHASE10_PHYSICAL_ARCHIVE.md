@@ -163,3 +163,50 @@ topology, and managed hosting packaging tests.
 
 Do not deploy or run this build against valuable live data without
 a verified offline backup, review and explicit release authorization.
+
+
+## Reproducible, scope-aware performance comparison
+
+The optional `host/physical-archive-benchmark.mjs` generates its own
+disposable private organism with 256–2,048 synthetic events in
+256-event increments and 3–10 timing samples. It never reads or
+modifies the operator's real identity, configured data directory,
+live worker or external network. Its materialization stage fully
+validates and archives the original events, builds the earlier
+logical index, and creates the new physical segment copies.
+
+From `cores/gleam` after building JavaScript:
+
+```sh
+node host/physical-archive-benchmark.mjs 1024 5
+```
+
+It first confirms that both archived lookup modes reproduce the
+exact last 100 source event objects from `readJournal()`.
+It reports median, minimum, maximum and p95 observed latencies for
+the previous monolithic archive locator, the physical selective
+segment read, and complete authoritative history validation.
+
+GitHub Actions run `39096128233` recorded the following medians on
+one warmed CI runner, 1,024 archived events in four segments and
+three timing samples:
+
+| Path | Median milliseconds |
+|---|---:|
+| Previous monolithic archive-range lookup | 5.358 |
+| Physical selected-segment lookup | 0.733 |
+| Complete authoritative journal verification | 2.703 |
+
+This is a single observational benchmark, **not a guaranteed
+production speedup** or a cold-disk test. The selective read checks
+the catalog and requested immutable files against a previous
+verified source generation; full authoritative validation checks
+current archive source, hot history and replay anchors. Their
+integrity guarantees are not interchangeable. CI intentionally
+does not use timing thresholds as acceptance criteria.
+
+The full GitHub Actions run passed **224 Node tests with zero failures**,
+both Gleam JavaScript and Erlang jobs, and existing topology,
+network-fault and managed-hosting packaging checks. Physical
+power-loss durability, provider-specific storage latency and
+multi-host concurrency remain untested.
