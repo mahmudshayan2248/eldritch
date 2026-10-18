@@ -26,7 +26,7 @@ export function normalizeMachine(raw) {
     const event = identifier(item.event);
     assert(states.includes(from) && states.includes(to),
       "E_MACHINE_EDGE", "Transition references unknown state");
-    const guard = item.guard === undefined ? null :
+    const guard = item.guard == null ? null :
       validatePredicate(item.guard);
     const effects = boundedArray(item.effects ?? [], 16)
       .map(value => identifier(value));
