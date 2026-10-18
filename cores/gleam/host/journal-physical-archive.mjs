@@ -72,7 +72,8 @@ function ensureRoot(dir, create = false) {
   for (const name of files) {
     if (name !== CATALOG &&
         !/^segment-[0-9]{4}-[a-f0-9]{64}\.json$/.test(name) &&
-        !/^\.[a-f0-9-]+\.tmp$/.test(name)) {
+        !/^\.[a-f0-9-]+\.tmp$/.test(name) &&
+        !/^catalog\.json\.[0-9]+\.[a-f0-9-]+\.tmp$/.test(name)) {
       throw Error("Unexpected file in physical archive segment root");
     }
   }
