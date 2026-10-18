@@ -24,6 +24,8 @@ const MAX_BACKOFF_MS = 300_000;
 const MIN_RECOVERY_INTERVAL_MS = 60_000;
 const MAX_RECOVERY_INTERVAL_MS = 3_600_000;
 const MAX_RECOVERY_BATCH = 8;
+const MAX_RECOVERY_RECEIPTS = 64;
+const SHA256_HEX = /^[a-f0-9]{64}$/;
 const digest = (v) => createHash("sha256").update(v).digest("hex");
 const location = (dir) => join(dir, "mesh-state.json");
 
@@ -175,6 +177,39 @@ function load(dir) {
       !Number.isSafeInteger(schedule.runs) || schedule.runs < 0 ||
       !Number.isSafeInteger(schedule.recovered) || schedule.recovered < 0)) {
     throw Error("Mesh recovery schedule invalid");
+  }
+  // The recovery evidence lives in this SAME atomic ledger, not a sidecar.
+  // Old Phase 14 ledgers legitimately have no history until the first tick.
+  const receipts = data.recoveryReceipts ?? [];
+  if (!Array.isArray(receipts) || receipts.length > MAX_RECOVERY_RECEIPTS ||
+      (data.recoveryReceiptsRequired === true && !Array.isArray(data.recoveryReceipts))) {
+    throw Error("Recovery receipt history missing or exceeds capacity");
+  }
+  let receiptHead = "0".repeat(64);
+  let receiptTime = -1;
+  for (const [index, receipt] of receipts.entries()) {
+    if (!receipt || typeof receipt !== "object" || Array.isArray(receipt)) {
+      throw Error("Recovery receipt malformed");
+    }
+    const { hash, ...body } = receipt;
+    if (body.number !== index + 1 || body.previous !== receiptHead ||
+        !Number.isSafeInteger(body.at) || body.at <= receiptTime ||
+        !Number.isSafeInteger(body.recovered) || body.recovered < 0 ||
+        body.recovered > MAX_RECOVERY_BATCH ||
+        !Number.isSafeInteger(body.remainingExpired) || body.remainingExpired < 0 ||
+        !Number.isSafeInteger(body.intervalMs) ||
+        body.intervalMs < MIN_RECOVERY_INTERVAL_MS ||
+        body.intervalMs > MAX_RECOVERY_INTERVAL_MS ||
+        !Number.isSafeInteger(body.maxPerRun) || body.maxPerRun < 1 ||
+        body.maxPerRun > MAX_RECOVERY_BATCH ||
+        body.recovered > body.maxPerRun ||
+        !SHA256_HEX.test(body.fencedBatchDigest || "") ||
+        !SHA256_HEX.test(hash || "") ||
+        digest(JSON.stringify(body)) !== hash) {
+      throw Error("Recovery receipt chain integrity mismatch");
+    }
+    receiptHead = hash;
+    receiptTime = body.at;
   }
   return data;
 }
@@ -787,6 +822,18 @@ export function planScheduledRecovery(dir = dataDirectory(), now = Date.now()) {
   };
 }
 
+// Read-only receipt inspection, never changes the durable mesh ledger.
+export function inspectRecoveryReceipts(dir = dataDirectory(), limit = 20) {
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > MAX_RECOVERY_RECEIPTS) {
+    throw Error("Recovery receipt limit must be 1–64");
+  }
+  const state = load(dir);
+  const receipts = state.recoveryReceipts ?? [];
+  return { verified: true, readOnly: true, capacity: MAX_RECOVERY_RECEIPTS,
+    count: receipts.length, head: receipts.at(-1)?.hash ?? "0".repeat(64),
+    entries: receipts.slice(-limit) };
+}
+
 export function runScheduledRecovery(dir = dataDirectory(),
   acknowledgement, now = Date.now()) {
   timestamp(now);
@@ -815,17 +862,44 @@ export function runScheduledRecovery(dir = dataDirectory(),
       job.state === "leased" && job.lease.expiresAt <= now)
       .sort((a, b) => a.lease.expiresAt - b.lease.expiresAt ||
         a.id.localeCompare(b.id)).slice(0, schedule.maxPerRun);
-    if (state.audit.length + candidates.length > MAX_AUDIT) {
+    const receipts = state.recoveryReceipts ?? [];
+    if (receipts.length >= MAX_RECOVERY_RECEIPTS) {
+      throw Error("Recovery receipt history full; operator review required");
+    }
+    if (receipts.length && now <= receipts.at(-1).at) {
+      throw Error("Recovery receipt clock not monotonic");
+    }
+    // Reserve one additional audit slot for a durable tick-level reference.
+    // Fail BEFORE any revocation if audit or receipt storage has run out.
+    if (state.audit.length + candidates.length + 1 > MAX_AUDIT) {
       throw Error("Mesh audit capacity prevents scheduled recovery");
     }
+    const batchProof = candidates.map(job => ({
+      id: job.id, fence: job.fence, expiresAt: job.lease.expiresAt,
+    }));
+    const fencedBatchDigest = digest(JSON.stringify(batchProof));
     for (const job of candidates) revoke(state, job, now, "scheduled-lease-expired");
+    const remainingExpired = state.jobs.filter(job =>
+      job.state === "leased" && job.lease.expiresAt <= now).length;
+    const body = {
+      number: receipts.length + 1, at: now, recovered: candidates.length,
+      remainingExpired, intervalMs: schedule.intervalMs,
+      maxPerRun: schedule.maxPerRun, fencedBatchDigest,
+      previous: receipts.at(-1)?.hash ?? "0".repeat(64),
+    };
+    const receipt = { ...body, hash: digest(JSON.stringify(body)) };
+    state.recoveryReceipts = [...receipts, receipt];
+    state.recoveryReceiptsRequired = true;
+    audit(state, "scheduled-recovery-tick", now, {
+      receiptHash: receipt.hash, recovered: candidates.length,
+    });
     schedule.lastRunAt = now;
     schedule.runs++;
     schedule.recovered += candidates.length;
     return {
       skipped: false, recovered: candidates.length,
-      remainingExpired: state.jobs.filter(job =>
-        job.state === "leased" && job.lease.expiresAt <= now).length,
+      receiptHash: receipt.hash,
+      remainingExpired,
       nextDueAt: now + schedule.intervalMs,
       automaticWorkerAssignment: false,
     };
