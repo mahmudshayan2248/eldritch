@@ -18,7 +18,9 @@ import { engageInterlock, resumeInterlock } from "../host/resilience-actions.mjs
 const project = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const MAX_OUTPUT = 16 * 1024;
 const TIMEOUT_MS = 15_000;
-const LEASE_MS = 1_200;
+// Allow independent child processes to start under heavily loaded CI runners.
+// Expiry is still explicitly tested with a real timer and stale-fence rejection.
+const LEASE_MS = 5_000;
 const BACKOFF_MS = 50;
 
 // The drill itself is a second local writer while the coordinator heartbeat
