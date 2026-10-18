@@ -50,6 +50,9 @@ jobs:
       - name: Measure bounded indexed hot-journal range inspection
         if: matrix.target == 'javascript'
         run: node host/journal-index-benchmark.mjs 2048 5
+      - name: Measure isolated physical archive lookups
+        if: matrix.target == 'javascript'
+        run: node host/physical-archive-benchmark.mjs 1024 3
       - name: Package compiled JavaScript for managed Node hosting
         if: matrix.target == 'javascript'
         run: |
