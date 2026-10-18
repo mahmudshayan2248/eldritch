@@ -13,6 +13,7 @@ import * as behavior from "./behavior-runtime.mjs";
 import * as laboratory from "./evolution-control.mjs";
 import * as mesh from "./mesh-state.mjs";
 import { inspectMeshHealth } from "./mesh-health.mjs";
+import { readMeshHealthHistory, recordMeshHealth } from "./mesh-health-history.mjs";
 import * as intelligence from "./intelligence-control.mjs";
 import { localWorkOnce } from "./mesh-local.mjs";
 import { verifySnapshot } from "./backup-integrity.mjs";
@@ -540,6 +541,24 @@ export async function main(argv = process.argv.slice(2)) {
       const action = argv[1] || "status";
       // Health inspection must not initialize or mutate an absent organism.
       if (action === "health") return output(inspectMeshHealth(directory));
+      if (action === "health-history") return output(readMeshHealthHistory(directory));
+      if (action === "health-record") return output(recordMeshHealth(directory, argv[2]));
+      if (action === "recovery") {
+        const operation = argv[2] || "status";
+        if (operation === "status") return output(mesh.recoveryScheduleStatus(directory));
+        if (operation === "plan") return output(mesh.planScheduledRecovery(directory));
+        if (operation === "configure") {
+          if (!["enable", "disable"].includes(argv[3])) {
+            throw Error("Usage: mesh recovery configure enable|disable INTERVAL_MS MAX_PER_RUN CONFIGURE_MESH_RECOVERY_SCHEDULE");
+          }
+          return output(mesh.configureRecoverySchedule(directory,
+            argv[3] === "enable", Number(argv[4]), Number(argv[5]), argv[6]));
+        }
+        if (operation === "tick") {
+          return output(mesh.runScheduledRecovery(directory, argv[3]));
+        }
+        throw Error("Usage: mesh recovery status|plan|configure|tick");
+      }
       birth(directory);
       if (action === "status") return output(mesh.meshStatus(directory));
       if (action === "workers") return output(mesh.listWorkers(directory));
@@ -583,7 +602,7 @@ export async function main(argv = process.argv.slice(2)) {
           added: results.filter(result => !result.duplicate).length,
           duplicates: results.filter(result => result.duplicate).length });
       }
-      throw Error("Usage: mesh health|status|workers|jobs|audit|sweep|provision|disable|cancel|local-once|enqueue-text|enqueue-numbers|seed-memory");
+      throw Error("Usage: mesh health|health-history|health-record RECORD_MESH_HEALTH|recovery status|plan|configure|tick|status|workers|jobs|audit|sweep|provision|disable|cancel|local-once|enqueue-text|enqueue-numbers|seed-memory");
     }
     case "run": {
       const interval = Number(process.env.ELDRITCH_NATIVE_POLL_MS || 5000);
