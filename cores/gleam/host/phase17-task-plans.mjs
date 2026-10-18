@@ -127,24 +127,29 @@ export function taskPlanProjection(state, id, now = Date.now()) {
   const plan = findTaskPlan(state, id);
   const jobs = new Map([...state.jobs,
     ...(state.jobArchives ?? []).flatMap(a => a.jobs)].map(j => [j.key, j]));
-  const outcome = {};
+  const byId = new Map(plan.compiled.nodes.map(node => [node.id, node]));
+  const memo = new Map();
+  const stateOf = id => {
+    if (memo.has(id)) return memo.get(id);
+    const node = byId.get(id);
+    const key = plan.launched[id];
+    const job = key ? jobs.get(key) : null;
+    let status;
+    if (job) status = job.state;
+    else {
+      const dependencies = node.dependsOn.map(stateOf);
+      status = dependencies.some(s => ["dead","cancelled","blocked"].includes(s)) ?
+        "blocked" : dependencies.every(s => s === "done") ? "ready" : "waiting";
+    }
+    memo.set(id, status);
+    return status;
+  };
   const nodes = plan.compiled.nodes.map(node => {
     const key = plan.launched[node.id] ?? null;
-    const job = key === null ? null : jobs.get(key);
-    const deps = node.dependsOn.map(dep => outcome[dep] ??
-      (plan.launched[dep] ? jobs.get(plan.launched[dep])?.state : null));
-    // Independent of sorted compilation order: dependency lookup always comes
-    // from the durable work ledger, not a forward loop's partial cache.
-    const dependencyStates = node.dependsOn.map(dep =>
-      plan.launched[dep] ? jobs.get(plan.launched[dep])?.state : "not-dispatched");
-    const blocked = dependencyStates.some(status =>
-      status === "dead" || status === "cancelled" || status === "blocked");
-    const status = job ? job.state : blocked ? "blocked" :
-      dependencyStates.every(status => status === "done") ? "ready" : "waiting";
-    outcome[node.id] = status;
+    const job = key ? jobs.get(key) : null;
     return {
       id: node.id, type: node.type, dependsOn: node.dependsOn,
-      cost: node.cost, state: status, key,
+      cost: node.cost, state: stateOf(node.id), key,
       jobId: job?.id ?? null, attempts: job?.attempts ?? 0,
     };
   });
