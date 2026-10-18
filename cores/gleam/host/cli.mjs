@@ -34,6 +34,10 @@ import {
   readIndexedHotRange, readIndexedArchivedRange, readIndexedLogicalRange,
 } from "./journal-range-index.mjs";
 import { inspectOrganismCheckpoint, createOrganismCheckpoint } from "./organism-checkpoint.mjs";
+import {
+  physicalArchiveStatus, materializePhysicalArchive, readPhysicalArchivedRange,
+  verifyPhysicalArchive,
+} from "./journal-physical-archive.mjs";
 
 async function operationalCycle(directory = dataDirectory()) {
   const safety = interlockStatus(directory);
@@ -315,6 +319,23 @@ export async function main(argv = process.argv.slice(2)) {
         return output(createOrganismCheckpoint(dir, argv[2]));
       }
       throw Error("Usage: checkpoint status|verify|create CREATE_TYPED_ORGANISM_CHECKPOINT");
+    }
+    case "journal-segments": {
+      const dir = dataDirectory();
+      if (!argv[1] || argv[1] === "status") {
+        return output(physicalArchiveStatus(dir));
+      }
+      if (argv[1] === "build") {
+        return output(materializePhysicalArchive(dir, argv[2]));
+      }
+      if (argv[1] === "verify") {
+        return output(verifyPhysicalArchive(dir));
+      }
+      if (argv[1] === "range") {
+        return output(readPhysicalArchivedRange(dir, Number(argv[2]),
+          Number(argv[3] ?? 50)));
+      }
+      throw Error("Usage: journal-segments status|build BUILD_PHYSICAL_ARCHIVE_SEGMENTS|verify|range START [1-200]");
     }
     case "journal-index": {
       // An explicitly rebuildable read-only lookup aid, never a replacement
