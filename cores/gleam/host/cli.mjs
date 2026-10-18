@@ -547,6 +547,8 @@ export async function main(argv = process.argv.slice(2)) {
         const operation = argv[2] || "status";
         if (operation === "status") return output(mesh.recoveryScheduleStatus(directory));
         if (operation === "plan") return output(mesh.planScheduledRecovery(directory));
+        if (operation === "receipts") return output(mesh.inspectRecoveryReceipts(
+          directory, Number(argv[3] ?? 20)));
         if (operation === "configure") {
           if (!["enable", "disable"].includes(argv[3])) {
             throw Error("Usage: mesh recovery configure enable|disable INTERVAL_MS MAX_PER_RUN CONFIGURE_MESH_RECOVERY_SCHEDULE");
@@ -557,7 +559,7 @@ export async function main(argv = process.argv.slice(2)) {
         if (operation === "tick") {
           return output(mesh.runScheduledRecovery(directory, argv[3]));
         }
-        throw Error("Usage: mesh recovery status|plan|configure|tick");
+        throw Error("Usage: mesh recovery status|plan|receipts [1-64]|configure|tick");
       }
       birth(directory);
       if (action === "status") return output(mesh.meshStatus(directory));
