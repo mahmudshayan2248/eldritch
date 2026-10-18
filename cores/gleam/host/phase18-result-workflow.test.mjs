@@ -223,7 +223,7 @@ test("workflow definition tampering, key mismatch and missing evidence fail clos
     assert.throws(()=>inspectResultWorkflow(dir,numeric().id,T+2),/Phase 18|workflow|compiled/i);
   }
   writeFileSync(path,original);
-  assert.equal(inspectResultWorkflow(dir,numeric().id,T+2).nodes[0].jobId,first.jobs[0].jobId);
+  assert.equal(inspectResultWorkflow(dir,numeric().id,T+2).nodes.find(n=>n.id==="profile").jobId,first.jobs[0].jobId);
 });
 
 test("CLI preview, stage, list, inspect, step use approved local JSON", t => {
