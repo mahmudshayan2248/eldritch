@@ -13,6 +13,7 @@ import * as behavior from "./behavior-runtime.mjs";
 import * as laboratory from "./evolution-control.mjs";
 import * as mesh from "./mesh-state.mjs";
 import { inspectMeshHealth } from "./mesh-health.mjs";
+import { listOfflineCapabilities, describeCapability, inspectOfflineProgram, runOfflineProgram } from "./phase16/offline-runtime.mjs";
 import { readMeshHealthHistory, recordMeshHealth } from "./mesh-health-history.mjs";
 import * as intelligence from "./intelligence-control.mjs";
 import { localWorkOnce } from "./mesh-local.mjs";
@@ -535,6 +536,25 @@ export async function main(argv = process.argv.slice(2)) {
         return output(await intelligence.classifyIntelligence(argv[2], { directory }));
       }
       throw Error("Usage: ai status|gap|audit|configure|benchmark|enable|disable|classify");
+    }
+    case "offline": {
+      // Local-only, pure, allowlisted interpreter: no data directory, I/O,
+      // user-supplied JavaScript, network, worker lease, or external tools.
+      const action = argv[1] || "list";
+      if (action === "list") return output(listOfflineCapabilities());
+      if (action === "describe") return output(describeCapability(argv[2]));
+      if (["inspect", "run"].includes(action)) {
+        if (typeof argv[2] !== "string" ||
+            Buffer.byteLength(argv[2]) > 262144) {
+          throw Error("Offline JSON program missing or exceeds 256 KiB");
+        }
+        let program;
+        try { program = JSON.parse(argv[2]); }
+        catch { throw Error("Invalid offline JSON program"); }
+        if (action === "inspect") return output(inspectOfflineProgram(program));
+        return output(runOfflineProgram(program));
+      }
+      throw Error("Usage: offline list|describe CAPABILITY|inspect JSON|run JSON");
     }
     case "mesh": {
       const directory = dataDirectory();
