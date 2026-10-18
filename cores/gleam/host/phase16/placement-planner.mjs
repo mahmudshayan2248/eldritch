@@ -20,7 +20,7 @@ export function normalizePlacementJob(raw) {
   const trustRequired = raw.trustRequired ?? "private";
   assert(["private", "public", "isolated"].includes(trustRequired),
     "E_PLACEMENT_TRUST", "Invalid trust requirement");
-  const adjacentTo = raw.adjacentTo === undefined ? null :
+  const adjacentTo = raw.adjacentTo == null ? null :
     identifier(raw.adjacentTo);
   return { id, requiredRoles, allowedZones,
     forbiddenHosts, demand, priority, trustRequired, adjacentTo };
