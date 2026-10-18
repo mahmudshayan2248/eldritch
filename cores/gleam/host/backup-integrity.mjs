@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 import { writeAtomicJSON, readJsonFile, readIdentity, readJournal, readRhythms } from "./store.mjs";
 import { inspectJournalCheckpoints } from "./journal-checkpoints.mjs";
 import { inspectOrganismCheckpoint } from "./organism-checkpoint.mjs";
+import { readMeshHealthHistory } from "./mesh-health-history.mjs";
 
 const ROOT_FILES = new Set([
   "identity.json", "chronicle.jsonl", "chronicle-archive.json", "organism-checkpoint.json", "rhythms.json",
@@ -17,7 +18,7 @@ const ROOT_FILES = new Set([
   "resilience-state.json", "operational-metrics.json",
   "event-outbox.json",
   "event-subscriptions.json",
-  "memory-index.json",
+  "memory-index.json", "mesh-health-history.json",
 ]);
 const MAX_FILES = 10_016;
 const MAX_TOTAL_BYTES = 128 * 1024 * 1024;
@@ -126,6 +127,8 @@ export function verifySnapshot(destination) {
     throw Error("Backup typed state does not match original journal");
   }
   readRhythms(root);
+  // Optional operational telemetry is verified when included in a snapshot.
+  readMeshHealthHistory(root);
   return {
     valid: true, identity: identity.id,
     events: events.length,
