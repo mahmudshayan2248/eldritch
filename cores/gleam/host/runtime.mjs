@@ -174,7 +174,8 @@ export function backup(destination, directory = dataDirectory()) {
                         "rhythms.json", "approved-sources.json", "behavior-rules.json", "behavior-tasks.json",
                         "evolution-control.json", "mesh-state.json",
                         "intelligence-state.json", "resilience-state.json",
-                        "operational-metrics.json", "event-outbox.json", "event-subscriptions.json", "memory-index.json"]) {
+                        "operational-metrics.json", "event-outbox.json", "event-subscriptions.json", "memory-index.json",
+                        "mesh-health-history.json"]) {
       if (existsSync(join(directory, file))) {
         copyFileSync(join(directory, file), join(target, file));
         files++;
