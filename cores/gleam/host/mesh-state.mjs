@@ -12,6 +12,11 @@ import {
   MAX_TASK_PLANS, STAGE_ACK, DISPATCH_ACK, prepareTaskPlan,
   assertTaskPlans, findTaskPlan, taskPlanProjection, eligibleTaskNodes, taskKey,
 } from "./phase17-task-plans.mjs";
+import {
+  WORKFLOW_STAGE_ACK, WORKFLOW_STEP_ACK, MAX_WORKFLOWS,
+  compileWorkflow, validateWorkflowLedger, workflowById,
+  workflowView, eligibleWorkflowJobs,
+} from "./phase18-result-workflow.mjs";
 
 const MAX_WORKERS = 16;
 const MAX_JOBS = 256;
@@ -226,6 +231,7 @@ function load(dir) {
     }
   }
   assertTaskPlans(data);
+  validateWorkflowLedger(data);
   return data;
 }
 
@@ -1048,5 +1054,135 @@ export function dispatchTaskPlan(dir = dataDirectory(), id,
     return { id: plan.id, digest: plan.digest,
       dispatched: delivered.length, skipped: false, jobs: delivered,
       workerAssignment: "existing-authorized-workers-only" };
+  });
+}
+
+// Phase 18: explicitly staged/stepped result-dependent workflows.
+// All workflow state, emitted jobs, and mesh audit entries commit atomically.
+export function previewResultWorkflow(raw) {
+  const workflow = compileWorkflow(raw);
+  return {
+    schema: 1, id: workflow.id, digest: workflow.digest,
+    nodes: workflow.definitions.map(node => ({
+      id: node.id, type: node.type,
+      dependsOn: node.dependsOn, cost: node.cost,
+      bindingSource: node.binding?.source ?? null,
+      boundFields: node.binding?.fields ?? [],
+    })),
+    waves: workflow.compiled.waves, totalCost: workflow.compiled.totalCost,
+    readOnly: true, staged: false, autoRun: false,
+  };
+}
+
+export function stageResultWorkflow(dir = dataDirectory(), raw,
+  acknowledgement, now = Date.now()) {
+  timestamp(now);
+  if (acknowledgement !== WORKFLOW_STAGE_ACK) {
+    throw Error("Explicit STAGE_VERIFIED_RESULT_WORKFLOW acknowledgement required");
+  }
+  const compiled = compileWorkflow(raw);
+  readIdentity(dir);
+  return mutate(dir, state => {
+    assertRunning(dir, "stageResultWorkflow");
+    const existing = (state.phase18Workflows ?? []).find(w => w.id === compiled.id);
+    if (existing) {
+      if (existing.digest !== compiled.digest) {
+        throw Error("Workflow ID reused with different immutable definition");
+      }
+      return { duplicate: true, id: existing.id, digest: existing.digest };
+    }
+    if ((state.phase18Workflows ?? []).length >= MAX_WORKFLOWS) {
+      throw Error("Phase 18 workflow limit reached");
+    }
+    if (state.audit.length >= MAX_AUDIT) {
+      throw Error("Mesh audit capacity prevents workflow staging");
+    }
+    state.phase18Workflows = [...(state.phase18Workflows ?? []), {
+      ...compiled, stagedAt: now, updatedAt: now, ticks: 0, launched: {},
+    }];
+    state.phase18WorkflowsRequired = true;
+    audit(state, "phase18-workflow-stage", now, {
+      id: compiled.id, digest: compiled.digest,
+      nodes: compiled.definitions.length,
+    });
+    return { duplicate: false, id: compiled.id, digest: compiled.digest };
+  });
+}
+
+export function inspectResultWorkflow(dir = dataDirectory(), id, now = Date.now()) {
+  timestamp(now);
+  return workflowView(load(dir), id, now);
+}
+
+export function listResultWorkflows(dir = dataDirectory(), now = Date.now()) {
+  timestamp(now);
+  const state = load(dir);
+  return { schema: 1, readOnly: true,
+    workflows: (state.phase18Workflows ?? []).map(w => {
+      const view = workflowView(state, w.id, now);
+      return { id: view.id, digest: view.digest,
+        ticks: view.ticks, counts: view.counts };
+    }),
+  };
+}
+
+export function stepResultWorkflow(dir = dataDirectory(), id,
+  acknowledgement, limit = 4, now = Date.now()) {
+  timestamp(now);
+  if (acknowledgement !== WORKFLOW_STEP_ACK) {
+    throw Error("Explicit STEP_VERIFIED_RESULT_WORKFLOW acknowledgement required");
+  }
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 4) {
+    throw Error("Workflow step limit must be 1–4");
+  }
+  readIdentity(dir);
+  return mutate(dir, state => {
+    assertRunning(dir, "stepResultWorkflow");
+    const flow = workflowById(state, id);
+    if (now < flow.updatedAt) throw Error("Workflow clock moved backwards");
+    const prepared = eligibleWorkflowJobs(state, id, limit);
+    if (!prepared.length) {
+      return { id: flow.id, digest: flow.digest,
+        dispatched: 0, skipped: true, reason: "no-eligible-nodes" };
+    }
+    if (state.jobs.length + prepared.length > MAX_JOBS) {
+      throw Error("Mesh queue capacity prevents workflow batch");
+    }
+    if (state.audit.length + prepared.length + 1 > MAX_AUDIT) {
+      throw Error("Mesh audit capacity prevents workflow batch");
+    }
+    const existing = new Set([...state.jobs,
+      ...(state.jobArchives ?? []).flatMap(a => a.jobs)].map(j => j.key));
+    if (prepared.some(item => existing.has(item.key))) {
+      throw Error("Workflow job key already exists");
+    }
+    const dispatched = [];
+    for (const item of prepared) {
+      const { nodeId, key, spec, fingerprint } = item;
+      const job = {
+        id: randomUUID(), key, spec, specFingerprint: fingerprint,
+        sourceHash: spec.sourceHash ?? null,
+        state: "pending", attempts: 0, fence: 0, lease: null,
+        readyAt: now, createdAt: now, updatedAt: now,
+        result: null, receipt: null, lastError: null,
+      };
+      state.jobs.push(job);
+      flow.launched[nodeId] = key;
+      dispatched.push({ nodeId, jobId: job.id, key });
+      audit(state, "phase18-workflow-node-enqueue", now, {
+        id: flow.id, digest: flow.digest,
+        nodeId, jobId: job.id,
+        specFingerprint: fingerprint,
+      });
+    }
+    flow.ticks++;
+    flow.updatedAt = now;
+    audit(state, "phase18-workflow-step", now, {
+      id: flow.id, digest: flow.digest, batch: dispatched.length,
+      ticks: flow.ticks,
+    });
+    return { id: flow.id, digest: flow.digest,
+      dispatched: dispatched.length, skipped: false, jobs: dispatched,
+      noWorkerAssigned: true, autoScheduleEnabled: false };
   });
 }
