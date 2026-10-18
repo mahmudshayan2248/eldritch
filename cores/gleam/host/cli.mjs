@@ -540,6 +540,30 @@ export async function main(argv = process.argv.slice(2)) {
       const directory = dataDirectory();
       const action = argv[1] || "status";
       // Health inspection must not initialize or mutate an absent organism.
+      if (action === "workflow") {
+        const operation = argv[2] || "list";
+        if (operation === "list") return output(mesh.listResultWorkflows(directory));
+        if (operation === "inspect") {
+          if (!argv[3]) throw Error("Usage: mesh workflow inspect ID");
+          return output(mesh.inspectResultWorkflow(directory, argv[3]));
+        }
+        if (operation === "step") {
+          if (!argv[3]) throw Error("Usage: mesh workflow step ID STEP_VERIFIED_RESULT_WORKFLOW [1-4]");
+          return output(mesh.stepResultWorkflow(directory, argv[3], argv[4],
+            Number(argv[5] ?? 4)));
+        }
+        if (operation === "preview" || operation === "stage") {
+          if (!argv[3]) throw Error("Usage: mesh workflow preview|stage JSON_PATH [STAGE_VERIFIED_RESULT_WORKFLOW]");
+          const size = statSync(argv[3]);
+          if (!size.isFile() || size.size > 128 * 1024) {
+            throw Error("Workflow input must be a regular JSON file under 128 KiB");
+          }
+          const spec = JSON.parse(readFileSync(argv[3], "utf8"));
+          if (operation === "preview") return output(mesh.previewResultWorkflow(spec));
+          return output(mesh.stageResultWorkflow(directory, spec, argv[4]));
+        }
+        throw Error("Usage: mesh workflow list|inspect ID|preview PATH|stage PATH STAGE_VERIFIED_RESULT_WORKFLOW|step ID STEP_VERIFIED_RESULT_WORKFLOW [1-4]");
+      }
       if (action === "plan") {
         const operation = argv[2] || "list";
         if (operation === "list") return output(mesh.listTaskPlans(directory));
@@ -625,7 +649,7 @@ export async function main(argv = process.argv.slice(2)) {
           added: results.filter(result => !result.duplicate).length,
           duplicates: results.filter(result => result.duplicate).length });
       }
-      throw Error("Usage: mesh plan|health|health-history|health-record RECORD_MESH_HEALTH|recovery status|plan|configure|tick|status|workers|jobs|audit|sweep|provision|disable|cancel|local-once|enqueue-text|enqueue-numbers|seed-memory");
+      throw Error("Usage: mesh workflow|plan|health|health-history|health-record RECORD_MESH_HEALTH|recovery status|plan|configure|tick|status|workers|jobs|audit|sweep|provision|disable|cancel|local-once|enqueue-text|enqueue-numbers|seed-memory");
     }
     case "run": {
       const interval = Number(process.env.ELDRITCH_NATIVE_POLL_MS || 5000);
