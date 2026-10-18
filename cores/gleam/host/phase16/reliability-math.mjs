@@ -17,7 +17,7 @@ export function normalizeObservation(raw) {
   const category = typeof raw.category === "string" ?
     raw.category.slice(0, 128) : "default";
   return { at, ok, durationMs, category,
-    value: raw.value === undefined ? null : finite(raw.value) };
+    value: raw.value == null ? null : finite(raw.value) };
 }
 export function normalizeObservations(raw) {
   return boundedArray(raw, 8192).map(normalizeObservation)
