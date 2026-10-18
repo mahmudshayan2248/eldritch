@@ -17,6 +17,22 @@ import * as events from "./event-log.mjs";
 import * as projections from "./event-projections.mjs";
 import * as patches from "./document-diff.mjs";
 import * as envelopes from "./envelopes.mjs";
+import * as queue from "./queue-model.mjs";
+import * as machines from "./state-machines.mjs";
+import * as lineage from "./data-lineage.mjs";
+import * as quality from "./data-quality.mjs";
+import * as vectors from "./vector-math.mjs";
+import * as reliability from "./reliability-math.mjs";
+import * as quotas from "./rate-limits.mjs";
+import * as network from "./network-topology.mjs";
+import * as constraints from "./constraint-solver.mjs";
+import * as placement from "./placement-planner.mjs";
+import * as metrics from "./observability.mjs";
+import * as experiments from "./experiment-lab.mjs";
+import * as memory from "./memory-planner.mjs";
+import * as privacy from "./privacy-controls.mjs";
+import * as formats from "./data-formats.mjs";
+import * as reasoning from "./graph-reasoning.mjs";
 
 const FUNCTIONS = new Map();
 function register(name, execute, options = {}) {
@@ -190,6 +206,91 @@ register("protocol.verify", ({ input, args }) =>
   envelopes.verifyEnvelope(input, args.now));
 register("protocol.negotiate", ({ input, args }) =>
   envelopes.negotiateCapabilities(input, args.remote));
+
+register("queue.summary", ({ input, args }) =>
+  queue.queueSummary(input, args.now ?? 0));
+register("queue.preview", ({ input, args }) =>
+  queue.queuePreview(input, args.now ?? 0));
+register("queue.expire-preview", ({ input, args }) =>
+  queue.expireLeases(input, args.now, args.limit ?? 8));
+register("machine.diagnostics", ({ input }) =>
+  machines.machineDiagnostics(input));
+register("machine.replay", ({ input, args }) =>
+  machines.replayMachine(input, args.events, args.context ?? {}));
+register("lineage.diagnostics", ({ input }) =>
+  lineage.lineageDiagnostics(input));
+register("lineage.evidence", ({ input, args }) =>
+  lineage.lineageEvidence(input, args.assetId));
+register("lineage.impact", ({ input, args }) =>
+  lineage.assetBlastRadius(input, args.assetId));
+register("quality.profile", ({ input }) =>
+  quality.datasetProfile(input));
+register("quality.schema", ({ input, args }) =>
+  quality.validateSchema(input, args.rules));
+register("quality.drift", ({ input, args }) =>
+  quality.schemaDrift(input, args.previous));
+register("vectors.nearest", ({ input, args }) =>
+  vectors.nearestVectors(args.query, input, args));
+register("vectors.project", ({ input, args }) =>
+  vectors.projectedSimilarity(input, args.query, args.limit ?? 20));
+register("vectors.centroid", ({ input }) =>
+  vectors.centroid(input));
+register("reliability.slo", ({ input, args }) =>
+  reliability.serviceLevel(input, args.target ?? 0.99));
+register("reliability.latency", ({ input, args }) =>
+  reliability.percentileLatency(input, args.percentiles));
+register("reliability.incidents", ({ input }) =>
+  reliability.incidentSummary(input));
+register("quotas.preview", ({ input, args }) =>
+  quotas.previewTokenSpend(input, args.cost, args.now));
+register("quotas.audit", ({ input }) =>
+  quotas.quotaHealth(input));
+register("topology.diagnostics", ({ input }) =>
+  network.topologyDiagnostics(input));
+register("topology.route", ({ input, args }) =>
+  network.shortestRoute(input, args.from, args.to, args));
+register("topology.failure", ({ input, args }) =>
+  network.simulateHostFailure(input, args.hostId));
+register("constraint.solve", ({ input, args }) =>
+  constraints.solveConstraints(input, args));
+register("constraint.satisfiable", ({ input }) =>
+  constraints.satisfiable(input));
+register("placement.plan", ({ input }) =>
+  placement.planPlacement(input));
+register("placement.review", ({ input }) =>
+  placement.deploymentRiskPreview(input));
+register("metrics.profile", ({ input, args }) =>
+  metrics.metricSummary(input, args));
+register("metrics.alarms", ({ input, args }) =>
+  metrics.evaluateAlarms(input, args.rules, args.now));
+register("experiments.diagnostics", ({ input }) =>
+  experiments.experimentDiagnostics(input));
+register("experiments.rank", ({ input, args }) =>
+  experiments.rankCandidates(input, args));
+register("experiments.promotion-preview", ({ input, args }) =>
+  experiments.promotionPreview(input, args.baseline, args.candidate));
+register("memory.stats", ({ input, args }) =>
+  memory.memoryStats(input, args.now ?? 0));
+register("memory.retrieve", ({ input, args }) =>
+  memory.retrieveMemory(input, args.query, args.now, args));
+register("memory.retention", ({ input, args }) =>
+  memory.retentionPreview(input, args.now, args));
+register("privacy.review", ({ input }) =>
+  privacy.privacyThreatScan(input));
+register("privacy.redact", ({ input, args }) =>
+  privacy.redactFields(input, args.policies, args.clearance));
+register("privacy.classify", ({ input }) =>
+  privacy.privacySummary(input));
+register("format.csv.parse", ({ input, args }) =>
+  formats.parseCsv(input, args));
+register("format.csv.write", ({ input, args }) =>
+  formats.writeCsv(input, args));
+register("format.jsonl.parse", ({ input }) =>
+  formats.parseJsonLines(input));
+register("format.jsonl.write", ({ input }) =>
+  formats.writeJsonLines(input));
+register("knowledge.infer", ({ input, args }) =>
+  reasoning.inferRelations(input, args.rules, args));
 
 export function listOfflineCapabilities() {
   return [...FUNCTIONS.values()].sort((a, b) =>
