@@ -728,3 +728,104 @@ immutable archive format with external/rooted commitments, a
 non-destructive migration and verified backup/restore before
 changing on-disk authority. Never replace original records
 with an unverified summarized index.
+
+
+## Milestone 32 — Non-destructive immutable physical archive segment copies
+
+**Review branch:** `assistant/phase10-physical-archive-sidecar`,
+draft PR #11, based on `assistant/phase10-archived-range-locators`
+at `cbfbd69`. The original long-lived
+`codex/phase10-integration`, stable `main`, Mac worktrees, and
+production Hostinger/worker state are untouched.
+
+Delivered:
+- A separate, optional `chronicle-segments/` directory holds
+  content-addressed, application-immutable physical copies of
+  the original ≤16 fully verified archive segments. The original
+  `chronicle-archive.json` and hot JSONL remain authoritative,
+  unchanged and fully preserved.
+- Each original segment copy contains the original absolute
+  event sequence IDs, records, replay anchor, typed Gleam proof,
+  preceding digest and segment digest. Files are created under
+  a trusted paused-only exclusive lock and committed via an
+  **exclusive hard link**: existing content-addressed segment paths
+  are verified and reused, never silently overwritten.
+- Commit-last `catalog.json` binds the original archive identity,
+  whole-source SHA-256, metadata/source generation and bounded
+  per-file hash/range table. The catalog is atomically written
+  only after all segment files pass SHA/content checks.
+  File count, segment sizes, catalog size and maximum range are
+  bounded.
+- `journal-segments status` provides read-only catalog/source
+  metadata inspection; `journal-segments range START [1–200]`
+  reads/validates only requested physical segment files (not
+  the original monolithic source or unrelated hot journal).
+  It explicitly reports `fullHistoryVerified:false`,
+  `sourceArchiveFullyRead:false` and `typedReplayVerified:false`.
+- `journal-segments verify` independently performs the **full**
+  original event/journal integrity verification and typed Gleam
+  checkpoint replay, comparing every source segment and physical
+  file byte-for-byte as parsed records.
+- `journal-segments build BUILD_PHYSICAL_ARCHIVE_SEGMENTS`
+  requires an explicit pause and acknowledgement. Archive growth
+  invalidates the catalog until a fresh verified build; old valid
+  copies are safely reused. Ordinary hot-only appends leave
+  immutable archived data untouched.
+- The entire derived directory remains excluded from portable
+  manifest-verified backups and restoration; the original
+  authoritative journal/event history is always preserved.
+- Interrupted segment-link and catalog-rename commit windows
+  are recoverable without deleting or rewriting the original
+  journal. A known atomic catalog `.tmp` filename is now
+  explicitly permitted as bounded crash residue while all
+  unexpected paths still fail closed.
+
+**Regression proof:** 15 new physical segment tests plus a
+bounded benchmark regression exercise materialization/reuse,
+cross-segment selective reads, source-file read interception,
+archive growth and hot appends, corrupted and symlinked copies,
+tampered catalog bounds, empty archives, read-only CLI,
+snapshot verification/restore, and actual child SIGKILL before/
+after the file-link and catalog-rename commits.
+
+**GitHub Actions:** run `39096128233` passed both Gleam JS and
+Erlang, with **224 Node tests passing, 0 failed**, along with
+existing network-failure, coordinator topology and managed
+hosting release-packaging checks. Earlier failed runs detected
+a legitimate orphaned catalog-temp-file recovery bug; the
+bounded allowlist was corrected and the final test run passed.
+
+**Source/test diff from cbfbd69:** 838 added, zero deleted
+implementation/test lines, plus three workflow lines and
+operator documentation. These changes remain **unmerged**.
+
+**Scoped performance evidence:** disposable 1,024-event, four-
+segment CI fixture (3 samples) measured monolithic logical
+archive lookup median 5.358 ms versus physical selective
+segment lookup 0.733 ms. Full authoritative journal validation
+median was 2.703 ms. The lookup paths have **different
+verification scopes**, so the observed numbers must not
+justify substituting fast reads for safety-critical ones.
+Warm CI measurements do not prove hardware cold-start performance.
+
+**Security/operational limits:** 16 authoritative archive
+segments (each at most 256 original events), 16 MiB bounded
+source file, ≤128 KiB derived catalog and ≤64 derived files.
+Application-level immutability is not WORM hardware and
+checksums are not external signatures. The selective route
+checks original archive file metadata rather than fully
+rehashing that source on every call. An attacker with privilege
+to forge the entire filesystem evidence or signatures can
+defeat this local trust model. No live Hostinger data, physical
+power-loss durability, multi-host consensus or worker hardware
+testing has been performed.
+
+**Operator runbook:** `docs/PHASE10_PHYSICAL_ARCHIVE.md`.
+
+**Next:** obtain independent source review of draft PR #11,
+reproduce the suite/benchmark on macOS Node 26 with disposable
+data, then design versioned cross-host root attestations and
+provider-specific persistence tests before any live-data
+migration. Do not delete original archival history, bypass
+`readJournal()` in sensitive runtime paths or merge to stable
+branches without explicit approval.
