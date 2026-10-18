@@ -12,6 +12,7 @@ import { exportFile, importFile } from "./replication.mjs";
 import * as behavior from "./behavior-runtime.mjs";
 import * as laboratory from "./evolution-control.mjs";
 import * as mesh from "./mesh-state.mjs";
+import { inspectMeshHealth } from "./mesh-health.mjs";
 import * as intelligence from "./intelligence-control.mjs";
 import { localWorkOnce } from "./mesh-local.mjs";
 import { verifySnapshot } from "./backup-integrity.mjs";
@@ -252,6 +253,9 @@ export function serve() {
       }
       if (request.method === "GET" && url.pathname === "/api/v1/mesh/status") {
         return respond(response, 200, { data: mesh.meshStatus() });
+      }
+      if (request.method === "GET" && url.pathname === "/api/v1/mesh/health") {
+        return respond(response, 200, { data: inspectMeshHealth() });
       }
       if (request.method === "GET" && url.pathname === "/api/v1/mesh/workers") {
         return respond(response, 200, { data: mesh.listWorkers() });
@@ -533,8 +537,10 @@ export async function main(argv = process.argv.slice(2)) {
     }
     case "mesh": {
       const directory = dataDirectory();
-      birth(directory);
       const action = argv[1] || "status";
+      // Health inspection must not initialize or mutate an absent organism.
+      if (action === "health") return output(inspectMeshHealth(directory));
+      birth(directory);
       if (action === "status") return output(mesh.meshStatus(directory));
       if (action === "workers") return output(mesh.listWorkers(directory));
       if (action === "jobs") return output(mesh.listJobs(directory, Number(argv[2] ?? 30)));
@@ -577,7 +583,7 @@ export async function main(argv = process.argv.slice(2)) {
           added: results.filter(result => !result.duplicate).length,
           duplicates: results.filter(result => result.duplicate).length });
       }
-      throw Error("Usage: mesh status|workers|jobs|audit|sweep|provision|disable|cancel|local-once|enqueue-text|enqueue-numbers|seed-memory");
+      throw Error("Usage: mesh health|status|workers|jobs|audit|sweep|provision|disable|cancel|local-once|enqueue-text|enqueue-numbers|seed-memory");
     }
     case "run": {
       const interval = Number(process.env.ELDRITCH_NATIVE_POLL_MS || 5000);
