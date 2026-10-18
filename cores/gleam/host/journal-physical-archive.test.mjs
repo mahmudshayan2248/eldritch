@@ -14,6 +14,7 @@ import { archiveJournal } from "./journal-checkpoints.mjs";
 import { changeInterlock } from "./resilience-state.mjs";
 import { verifySnapshot } from "./backup-integrity.mjs";
 import { restoreDrill } from "./restore-drill.mjs";
+import { benchmarkPhysicalArchive } from "./physical-archive-benchmark.mjs";
 import {
   physicalArchiveStatus, materializePhysicalArchive,
   readPhysicalArchivedRange, verifyPhysicalArchive,
@@ -277,4 +278,21 @@ test("local CLI supports non-mutating status, archive range and explicit full ve
   assert.equal(report.fullHistoryVerified, false);
   assert.equal(childRun(dir, ["journal-segments", "verify"]).typedReplayVerified, true);
   assert.equal(childRun(dir, ["journal-segments", "status"]).stale, false);
+});
+
+
+test("disposable physical archive benchmark matches full original records and remains bounded", () => {
+  const evidence = benchmarkPhysicalArchive({ count: 256, samples: 3 });
+  assert.equal(evidence.offline, true);
+  assert.equal(evidence.isolatedFixture, true);
+  assert.equal(evidence.authoritativeComparisonPassed, true);
+  assert.equal(evidence.events, 256);
+  assert.equal(evidence.selectedEvents, 100);
+  for (const metric of Object.values(evidence.measurements)) {
+    assert.ok(metric.medianMs >= 0);
+    assert.ok(metric.p95Ms >= metric.minMs);
+  }
+  assert.throws(() => benchmarkPhysicalArchive({ count: 255 }), /256–2048/);
+  assert.throws(() => benchmarkPhysicalArchive({ count: 2304 }), /256–2048/);
+  assert.throws(() => benchmarkPhysicalArchive({ samples: 2 }), /3–10/);
 });
