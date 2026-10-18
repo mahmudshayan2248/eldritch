@@ -2,16 +2,12 @@
 // No network, persistence writes, model calls, or unauthorized side effects.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { compileRecordSchema,validateRecord,fingerprintRecord,diffRecords } from "./phase16-record-schema.mjs";
-import { compilePlan,verifyCompiledPlan,replayPlan,nextRunnable,ACTIONS } from "./phase16-plan-compiler.mjs";
-import { meshContracts } from "./phase16-contracts/mesh.mjs";
-import { recoveryContracts } from "./phase16-contracts/recovery.mjs";
-import { planningContracts } from "./phase16-contracts/planning.mjs";
-import { memoryContracts } from "./phase16-contracts/memory.mjs";
-import { securityContracts } from "./phase16-contracts/security.mjs";
-import { networkContracts } from "./phase16-contracts/network.mjs";
-import { operationsContracts } from "./phase16-contracts/operations.mjs";
-import { intelligenceContracts } from "./phase16-contracts/intelligence.mjs";
+import {
+  compileRecordSchema,validateRecord,fingerprintRecord,diffRecords,
+  compilePlan,verifyCompiledPlan,replayPlan,nextRunnable,ACTIONS,
+  meshContracts,recoveryContracts,planningContracts,memoryContracts,
+  securityContracts,networkContracts,operationsContracts,intelligenceContracts,
+} from "./phase16-single-file.mjs";
 const groups={mesh:meshContracts,recovery:recoveryContracts,planning:planningContracts,
   memory:memoryContracts,security:securityContracts,network:networkContracts,
   operations:operationsContracts,intelligence:intelligenceContracts};
