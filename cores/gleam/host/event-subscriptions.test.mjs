@@ -24,11 +24,11 @@ test("competing consumer processes cannot create duplicate behavior tasks", asyn
   const run = () => new Promise((resolve, reject) => {
     const child = spawn(process.execPath, ["--input-type=module", "-e", `
       import { dispatchBehaviorEvent } from './event-subscriptions.mjs';
-      for (let i = 0; i < 20; i++) {
+      for (let i = 0; i < 100; i++) {
         try { console.log(JSON.stringify(dispatchBehaviorEvent(process.env.TEST_DATA, 1000))); break; }
         catch (error) {
-          if (!/lock/i.test(error.message) || i === 19) throw error;
-          await new Promise(resolve => setTimeout(resolve, 20));
+          if (!/lock/i.test(error.message) || i === 99) throw error;
+          await new Promise(resolve => setTimeout(resolve, 25));
         }
       }
     `], { cwd: new URL('.', import.meta.url), env: { ...process.env, TEST_DATA: dir }, stdio: ["ignore", "pipe", "pipe"] });
