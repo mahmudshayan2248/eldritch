@@ -89,7 +89,7 @@ export function normalizeAlarm(raw) {
   assert(["gt", "gte", "lt", "lte", "outside", "inside"].includes(operator),
     "E_ALARM_OP", "Unsupported alert comparator");
   const threshold = finite(raw.threshold);
-  const second = raw.second === undefined ? null : finite(raw.second);
+  const second = raw.second == null ? null : finite(raw.second);
   if (["outside", "inside"].includes(operator)) {
     assert(second !== null && threshold <= second,
       "E_ALARM_BOUNDS", "Invalid double threshold");
