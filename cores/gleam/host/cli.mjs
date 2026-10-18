@@ -26,7 +26,7 @@ import { interlockStatus, interlockAudit, archiveResilienceAudit, resilienceArch
 import { engageInterlock, resumeInterlock } from "./resilience-actions.mjs";
 import { doctor, hostingPreflight } from "./resilience-doctor.mjs";
 import { metricsStatus, recordCycle } from "./operational-metrics.mjs";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { deliverEvents, deliveryStatus, archiveDeliveries, inspectDeliveryArchives } from "./event-delivery.mjs";
 import { dispatchBehaviorEvent, subscriptionStatus, replaySubscriptionDeadLetter } from "./event-subscriptions.mjs";
 import { rebuildMemoryIndex, memoryIndexStatus, retrieveMemory } from "./memory-index.mjs";
@@ -540,6 +540,27 @@ export async function main(argv = process.argv.slice(2)) {
       const directory = dataDirectory();
       const action = argv[1] || "status";
       // Health inspection must not initialize or mutate an absent organism.
+      if (action === "plan") {
+        const operation = argv[2] || "list";
+        if (operation === "list") return output(mesh.listTaskPlans(directory));
+        if (operation === "inspect") return output(mesh.inspectTaskPlan(directory, argv[3]));
+        if (operation === "dispatch") {
+          if (!argv[3]) throw Error("Usage: mesh plan dispatch PLAN_ID DISPATCH_APPROVED_MESH_PLAN [1-8]");
+          return output(mesh.dispatchTaskPlan(directory, argv[3], argv[4],
+            Number(argv[5] ?? 4)));
+        }
+        if (["dry-run", "stage"].includes(operation)) {
+          if (!argv[3]) throw Error("Usage: mesh plan dry-run|stage PATH [STAGE_APPROVED_MESH_PLAN]");
+          const size = statSync(argv[3]);
+          if (!size.isFile() || size.size > 128 * 1024) {
+            throw Error("Plan input must be a regular JSON file under 128 KiB");
+          }
+          const spec = JSON.parse(readFileSync(argv[3], "utf8"));
+          if (operation === "dry-run") return output(mesh.dryRunTaskPlan(spec));
+          return output(mesh.stageTaskPlan(directory, spec, argv[4]));
+        }
+        throw Error("Usage: mesh plan list|inspect ID|dry-run PATH|stage PATH STAGE_APPROVED_MESH_PLAN|dispatch ID DISPATCH_APPROVED_MESH_PLAN [1-8]");
+      }
       if (action === "health") return output(inspectMeshHealth(directory));
       if (action === "health-history") return output(readMeshHealthHistory(directory));
       if (action === "health-record") return output(recordMeshHealth(directory, argv[2]));
@@ -604,7 +625,7 @@ export async function main(argv = process.argv.slice(2)) {
           added: results.filter(result => !result.duplicate).length,
           duplicates: results.filter(result => result.duplicate).length });
       }
-      throw Error("Usage: mesh health|health-history|health-record RECORD_MESH_HEALTH|recovery status|plan|configure|tick|status|workers|jobs|audit|sweep|provision|disable|cancel|local-once|enqueue-text|enqueue-numbers|seed-memory");
+      throw Error("Usage: mesh plan|health|health-history|health-record RECORD_MESH_HEALTH|recovery status|plan|configure|tick|status|workers|jobs|audit|sweep|provision|disable|cancel|local-once|enqueue-text|enqueue-numbers|seed-memory");
     }
     case "run": {
       const interval = Number(process.env.ELDRITCH_NATIVE_POLL_MS || 5000);
