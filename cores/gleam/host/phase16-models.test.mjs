@@ -105,7 +105,7 @@ test("duplicate event id is idempotent only for identical content", () => {
   assert.equal(identical.log.head, log.head);
   assert.throws(() => events.appendEvent(log, sampleEvent(
     "start-job", "task-created", T,
-    { taskId: "job-two" })), /conflicts/);
+    { taskId: "job-two" })), /different payload/);
   assert.throws(() => events.appendEvent(log, sampleEvent(
     "late-entry", "task-failed", T - 1, {})), /monotonic/);
 });
@@ -366,7 +366,7 @@ test("topology routes and offline failure previews never probe network", () => {
     { encryptionRequired: true }).reachable, false);
   assert.equal(network.topologyDiagnostics(graph).networkProbes, 0);
   assert.equal(network.simulateHostFailure(graph, "backup")
-    .simulated, true);
+    .hypothetical, true);
   assert.equal(network.placementCandidates(graph, "worker").length, 2);
 });
 
