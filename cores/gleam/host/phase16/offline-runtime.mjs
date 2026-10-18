@@ -226,7 +226,7 @@ export function normalizeInstruction(raw) {
     "Program references an unsupported capability");
   const input = Object.hasOwn(raw, "input") ?
     safeClone(raw.input) : null;
-  const from = raw.from === undefined ? null :
+  const from = raw.from == null ? null :
     identifier(raw.from, "source instruction");
   const select = raw.select ?? "";
   if (from !== null) text(select, 512);
