@@ -1,30 +1,28 @@
-# Phase 16 — Contract-first 10K source sprint
+# ELDRITCH Phase 16 — one-file 10K-line JavaScript distribution
 
-## Scope
+**The consolidated Phase 16 source code lives in ONE real JavaScript file:**
 
-This first Phase 16 increment adds **pure JavaScript, data-contract-driven infrastructure**, with no new remote capabilities or automatic execution privileges:
+`cores/gleam/host/phase16-single-file.mjs`
 
-- Deterministic DAG compiler with bounded allowlisted task classes, dependency cycle rejection, explicit per-node budgets, canonical digests and concurrent waves.
-- Fail-closed event replay state transitions with dependency validation, retry budgets, result receipt hashes and deterministic scheduling.
-- Schema compiler to validate bounded numeric observations, boolean evidence, text metadata, structured records and fingerprints.
-- Eight contract families, each containing eight executable evidence schemas: mesh, recovery, planning, memory, security, network, operations, intelligence. Each schema has 35 bounded fields; therefore 64 independently importable schemas protect 2,240 field definitions. A shared runtime validates all of them.
-- Tests for every contract family and field class, plus DAG invalid inputs, tamper resistance, ordering, replay and budget checks.
+- **10,223 physical source lines** within this one file, verified by the dedicated `phase16-single-file.test.mjs` test and GitHub source inspection.
+- **274 named ES-module exports**, including the deterministic DAG planner, schema-validation engine, and all eight contract families (64 executable schemas, 2,240 bounded fields).
+- The file needs only Node's built-in `node:crypto` module; it no longer imports other Phase 16 source files.
+- Its content is almost entirely **declarative schema definitions and validation utilities**. A 10K-line single file is less maintainable than modular code; this layout is for the requested single-file source view, not proof of advanced autonomous behavior.
+- Existing earlier-phase files and separate automated tests remain necessary for the rest of ELDRITCH. Combining Phase 16 does not combine the *entire ELDRITCH repository* into this file.
 
-**These contracts are read-only evidence shapes, not live integrations.** They do not themselves provision workers, start tasks, initiate network calls, retrieve secrets, execute model outputs or operate deployed hosts. Their high source-line volume is largely expanded schema metadata and validation wrappers; it must not be represented as equivalent to 10,000 lines of distinct execution logic.
-
-## Verification
+**Open the file directly in VS Code:**
 
 ```sh
-cd cores/gleam
-node --test host/phase16-capabilities.test.mjs
-node --test host/*.test.mjs
-gleam build --target javascript
-gleam test --target javascript
-gleam test --target erlang
+code ~/Desktop/eldritch-phase16/cores/gleam/host/phase16-single-file.mjs
 ```
 
-Review exact addition counts in GitHub PR file statistics, comparing **Phase 16 directly against Phase 15**, not against `main`. Include only added non-generated source and tests. The calculated source total is deliberately separate from claims about runtime capabilities or integration completeness.
+**Verify exact line count after fetching this branch:**
 
-## Continuation
+```sh
+wc -l cores/gleam/host/phase16-single-file.mjs
+node --test cores/gleam/host/phase16-single-file.test.mjs
+```
 
-Before deploying any entity-level autonomous planning, a later change must provide explicit adapters to existing owner-approved task types, interlock enforcement, receipt persistence, budget authorization, and independent fault tests. Keep PR in draft; no merge, deployment, scheduler activation, or production worker changes.
+## Safety and scope
+
+The planner is pure and allowlisted; no arbitrary code, shell, network, automatic worker actions, or integrated AI models are enabled by this file. Changes are confined to the Phase 16 draft branch and do not update production services or the main branch. Full JavaScript/Node and Gleam JS/Erlang CI is required before using the consolidated module.
