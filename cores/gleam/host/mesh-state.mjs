@@ -211,6 +211,16 @@ function load(dir) {
     receiptHead = hash;
     receiptTime = body.at;
   }
+  // An internally checksummed receipt must also be anchored to the mesh's
+  // pre-existing auditable event chain (including archived audit pages).
+  const auditProofs = new Set([...archives.flatMap(page => page.entries),
+    ...data.audit].filter(row => row.action === "scheduled-recovery-tick")
+    .map(row => row.details?.receiptHash + ":" + row.at + ":" + row.details?.recovered));
+  for (const receipt of receipts) {
+    if (!auditProofs.has(receipt.hash + ":" + receipt.at + ":" + receipt.recovered)) {
+      throw Error("Recovery receipt is not anchored in mesh audit");
+    }
+  }
   return data;
 }
 
