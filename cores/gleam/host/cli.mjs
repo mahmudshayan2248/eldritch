@@ -543,6 +543,24 @@ export async function main(argv = process.argv.slice(2)) {
       if (action === "workflow") {
         const operation = argv[2] || "list";
         if (operation === "list") return output(mesh.listResultWorkflows(directory));
+        if (operation === "continuation") {
+          if (!argv[3]) throw Error("Usage: mesh workflow continuation ID");
+          return output(mesh.workflowContinuation(directory, argv[3]));
+        }
+        if (operation === "history") {
+          if (!argv[3]) throw Error("Usage: mesh workflow history ID [LIMIT]");
+          return output(mesh.workflowCheckpointHistory(directory, argv[3],
+            Number(argv[4] ?? 12)));
+        }
+        if (operation === "checkpoint") {
+          if (!argv[3]) throw Error("Usage: mesh workflow checkpoint ID CHECKPOINT_VERIFIED_WORKFLOW");
+          return output(mesh.checkpointResultWorkflow(directory, argv[3], argv[4]));
+        }
+        if (operation === "policy") {
+          if (!argv[3]) throw Error("Usage: mesh workflow policy ID MAX_JOBS MIN_INTERVAL_MS CONFIGURE_VERIFIED_WORKFLOW_POLICY");
+          return output(mesh.configureResultWorkflowPolicy(directory,
+            argv[3], Number(argv[4]), Number(argv[5]), argv[6]));
+        }
         if (operation === "inspect") {
           if (!argv[3]) throw Error("Usage: mesh workflow inspect ID");
           return output(mesh.inspectResultWorkflow(directory, argv[3]));
@@ -562,7 +580,7 @@ export async function main(argv = process.argv.slice(2)) {
           if (operation === "preview") return output(mesh.previewResultWorkflow(spec));
           return output(mesh.stageResultWorkflow(directory, spec, argv[4]));
         }
-        throw Error("Usage: mesh workflow list|inspect ID|preview PATH|stage PATH STAGE_VERIFIED_RESULT_WORKFLOW|step ID STEP_VERIFIED_RESULT_WORKFLOW [1-4]");
+        throw Error("Usage: mesh workflow list|inspect ID|continuation ID|history ID [LIMIT]|checkpoint ID CHECKPOINT_VERIFIED_WORKFLOW|policy ID MAX_JOBS MIN_INTERVAL_MS CONFIGURE_VERIFIED_WORKFLOW_POLICY|preview PATH|stage PATH STAGE_VERIFIED_RESULT_WORKFLOW|step ID STEP_VERIFIED_RESULT_WORKFLOW [1-4]");
       }
       if (action === "plan") {
         const operation = argv[2] || "list";
