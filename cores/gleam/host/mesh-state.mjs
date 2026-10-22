@@ -17,6 +17,13 @@ import {
   compileWorkflow, validateWorkflowLedger, workflowById,
   workflowView, eligibleWorkflowJobs,
 } from "./phase18-result-workflow.mjs";
+import {
+  WORKFLOW_POLICY_ACK, WORKFLOW_CHECKPOINT_ACK,
+  MAX_WORKFLOW_CHECKPOINTS, MAX_WORKFLOW_INTERVAL,
+  validateWorkflowCheckpoints, validateWorkflowPolicy,
+  enforceWorkflowPolicy, buildWorkflowCheckpoint,
+  inspectWorkflowCheckpoints, planWorkflowContinuation,
+} from "./phase19-workflow-checkpoints.mjs";
 
 const MAX_WORKERS = 16;
 const MAX_JOBS = 256;
@@ -232,6 +239,7 @@ function load(dir) {
   }
   assertTaskPlans(data);
   validateWorkflowLedger(data);
+  validateWorkflowCheckpoints(data);
   return data;
 }
 
@@ -1140,7 +1148,12 @@ export function stepResultWorkflow(dir = dataDirectory(), id,
     assertRunning(dir, "stepResultWorkflow");
     const flow = workflowById(state, id);
     if (now < flow.updatedAt) throw Error("Workflow clock moved backwards");
-    const prepared = eligibleWorkflowJobs(state, id, limit);
+    const guard = enforceWorkflowPolicy(flow, now, limit);
+    if (guard.allowed === 0) {
+      return { id: flow.id, digest: flow.digest,
+        dispatched: 0, skipped: true, reason: guard.reason };
+    }
+    const prepared = eligibleWorkflowJobs(state, id, guard.allowed);
     if (!prepared.length) {
       return { id: flow.id, digest: flow.digest,
         dispatched: 0, skipped: true, reason: "no-eligible-nodes" };
@@ -1177,6 +1190,7 @@ export function stepResultWorkflow(dir = dataDirectory(), id,
     }
     flow.ticks++;
     flow.updatedAt = now;
+    if (flow.policy) flow.policy.lastDispatchAt = now;
     audit(state, "phase18-workflow-step", now, {
       id: flow.id, digest: flow.digest, batch: dispatched.length,
       ticks: flow.ticks,
@@ -1185,4 +1199,94 @@ export function stepResultWorkflow(dir = dataDirectory(), id,
       dispatched: dispatched.length, skipped: false, jobs: dispatched,
       noWorkerAssigned: true, autoScheduleEnabled: false };
   });
+}
+
+// Phase 19: read-only replay recovery and owner-controlled bounded checkpoints.
+export function configureResultWorkflowPolicy(dir = dataDirectory(), id,
+  maxJobs, minIntervalMs, acknowledgement, now = Date.now()) {
+  timestamp(now);
+  if (acknowledgement !== WORKFLOW_POLICY_ACK) {
+    throw Error("Explicit CONFIGURE_VERIFIED_WORKFLOW_POLICY required");
+  }
+  if (!Number.isSafeInteger(maxJobs) || maxJobs < 1 || maxJobs > 16 ||
+      !Number.isSafeInteger(minIntervalMs) ||
+      minIntervalMs < 0 || minIntervalMs > MAX_WORKFLOW_INTERVAL) {
+    throw Error("Workflow policy requires maxJobs 1–16 and interval 0–3600000");
+  }
+  readIdentity(dir);
+  return mutate(dir, state => {
+    // Editing the policy is permitted only while paused. This prevents the
+    // operator from silently moving quotas during live job dispatch.
+    if (interlockStatus(dir).mode !== "paused") {
+      throw Error("Pause ELDRITCH before changing workflow policy");
+    }
+    const flow = workflowById(state, id);
+    if (now < flow.updatedAt) throw Error("Workflow policy clock moved backwards");
+    if (maxJobs < Object.keys(flow.launched).length) {
+      throw Error("Workflow policy cannot invalidate already dispatched jobs");
+    }
+    if (state.audit.length >= MAX_AUDIT) {
+      throw Error("Mesh audit capacity prevents workflow policy change");
+    }
+    const previous = validateWorkflowPolicy(flow);
+    flow.policy = {
+      configuredAt: now, maxJobs, minIntervalMs,
+      lastDispatchAt: previous?.lastDispatchAt ?? null,
+    };
+    flow.updatedAt = now;
+    audit(state, "phase19-workflow-policy", now, {
+      workflowId: flow.id, digest: flow.digest, maxJobs, minIntervalMs,
+    });
+    return { id: flow.id, configured: true, ...flow.policy };
+  });
+}
+
+export function checkpointResultWorkflow(dir = dataDirectory(), id,
+  acknowledgement, now = Date.now()) {
+  timestamp(now);
+  if (acknowledgement !== WORKFLOW_CHECKPOINT_ACK) {
+    throw Error("Explicit CHECKPOINT_VERIFIED_WORKFLOW required");
+  }
+  readIdentity(dir);
+  return mutate(dir, state => {
+    // Evidence can be recorded while paused/emergency-stopped. No worker
+    // lease, workflow dispatch, or safety interlock is modified.
+    const flow = workflowById(state, id);
+    const history = state.phase19Checkpoints ?? [];
+    if (history.length >= MAX_WORKFLOW_CHECKPOINTS) {
+      throw Error("Workflow checkpoint capacity reached");
+    }
+    if (history.length && now <= history.at(-1).at) {
+      throw Error("Workflow checkpoint time must strictly increase");
+    }
+    if (now < flow.updatedAt) throw Error("Workflow checkpoint clock moved backwards");
+    if (state.audit.length >= MAX_AUDIT) {
+      throw Error("Mesh audit capacity prevents workflow checkpoint");
+    }
+    const body = {
+      number: history.length + 1, at: now,
+      ...buildWorkflowCheckpoint(state, id, now),
+      previous: history.at(-1)?.hash ?? "0".repeat(64),
+    };
+    const checkpoint = { ...body, hash: digest(JSON.stringify(body)) };
+    state.phase19Checkpoints = [...history, checkpoint];
+    state.phase19CheckpointsRequired = true;
+    audit(state, "phase19-workflow-checkpoint", now, {
+      workflowId: flow.id, hash: checkpoint.hash,
+      ticks: flow.ticks, evidenceHash: body.evidenceHash,
+    });
+    return { recorded: true, id: flow.id, checkpoint,
+      count: state.phase19Checkpoints.length, noExecution: true };
+  });
+}
+
+export function workflowCheckpointHistory(dir = dataDirectory(), id,
+  limit = 12) {
+  return inspectWorkflowCheckpoints(load(dir), id, limit);
+}
+
+export function workflowContinuation(dir = dataDirectory(), id,
+  now = Date.now()) {
+  timestamp(now);
+  return planWorkflowContinuation(load(dir), id, now);
 }
