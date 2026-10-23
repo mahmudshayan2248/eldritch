@@ -540,6 +540,17 @@ export async function main(argv = process.argv.slice(2)) {
       const directory = dataDirectory();
       const action = argv[1] || "status";
       // Health inspection must not initialize or mutate an absent organism.
+      if (action === "routing") {
+        const operation = argv[2] || "status";
+        if (operation === "status") return output(mesh.inspectWorkerRouting(directory));
+        if (operation === "configure") {
+          if (!argv[3] || !argv[4]) throw Error(
+            "Usage: mesh routing configure WORKER_ID both|numeric|text MAX_SAMPLES MAX_TEXT_BYTES CONFIGURE_WORKER_ROUTING");
+          return output(mesh.configureWorkerRouting(directory,
+            argv[3], argv[4], Number(argv[5]), Number(argv[6]), argv[7]));
+        }
+        throw Error("Usage: mesh routing status|configure WORKER_ID both|numeric|text MAX_SAMPLES MAX_TEXT_BYTES CONFIGURE_WORKER_ROUTING");
+      }
       if (action === "workflow") {
         const operation = argv[2] || "list";
         if (operation === "list") return output(mesh.listResultWorkflows(directory));
@@ -681,7 +692,7 @@ export async function main(argv = process.argv.slice(2)) {
           added: results.filter(result => !result.duplicate).length,
           duplicates: results.filter(result => result.duplicate).length });
       }
-      throw Error("Usage: mesh workflow|plan|health|health-history|health-record RECORD_MESH_HEALTH|recovery status|plan|configure|tick|status|workers|jobs|audit|sweep|provision|disable|cancel|local-once|enqueue-text|enqueue-numbers|seed-memory");
+      throw Error("Usage: mesh routing|workflow|plan|health|health-history|health-record RECORD_MESH_HEALTH|recovery status|plan|configure|tick|status|workers|jobs|audit|sweep|provision|disable|cancel|local-once|enqueue-text|enqueue-numbers|seed-memory");
     }
     case "run": {
       const interval = Number(process.env.ELDRITCH_NATIVE_POLL_MS || 5000);
