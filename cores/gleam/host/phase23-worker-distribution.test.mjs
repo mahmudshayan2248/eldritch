@@ -69,8 +69,8 @@ test("enabled fairness briefly prefers another compatible idle worker without re
   const config=approved(dir);
   assert.equal(config.enabled,true);
   const first=work(dir,"phase23:first",T+3);
-  const second=work(dir,"phase23:second",T+3);
-  const third=work(dir,"phase23:third",T+3);
+  const second=work(dir,"phase23:second",T+4);
+  const third=work(dir,"phase23:third",T+5);
   const initial=claimJob(dir,"worker-a",T+4).job;
   assert.equal(initial.id,first.id);
   assert.equal(completed(dir,"worker-a",initial,T+5).state,"done");
@@ -98,7 +98,7 @@ test("bounded grace guarantees that a polled older compatible job is not reserve
   heartbeatWorker(dir,"worker-b",T+1,healthy);
   approved(dir,1,4000);
   const first=work(dir,"phase23:old",T+3);
-  work(dir,"phase23:later",T+3);
+  work(dir,"phase23:later",T+4);
   const claim=claimJob(dir,"worker-a",T+4).job;
   assert.equal(claim.id,first.id);
   completed(dir,"worker-a",claim,T+5);
