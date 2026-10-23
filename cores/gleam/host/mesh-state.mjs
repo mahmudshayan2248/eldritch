@@ -24,6 +24,12 @@ import {
   enforceWorkflowPolicy, buildWorkflowCheckpoint,
   inspectWorkflowCheckpoints, planWorkflowContinuation,
 } from "./phase19-workflow-checkpoints.mjs";
+import {
+  WORKFLOW_RECOVERY_ACK, MAX_WORKFLOW_RECOVERY_RECEIPTS,
+  expiredWorkflowCandidates, workflowFailureDiagnostics,
+  newWorkflowRecoveryReceipt, validateWorkflowRecoveryReceipts,
+  inspectWorkflowRecoveries,
+} from "./phase20-workflow-recovery.mjs";
 
 const MAX_WORKERS = 16;
 const MAX_JOBS = 256;
@@ -240,6 +246,7 @@ function load(dir) {
   assertTaskPlans(data);
   validateWorkflowLedger(data);
   validateWorkflowCheckpoints(data);
+  validateWorkflowRecoveryReceipts(data);
   return data;
 }
 
@@ -1289,4 +1296,74 @@ export function workflowContinuation(dir = dataDirectory(), id,
   now = Date.now()) {
   timestamp(now);
   return planWorkflowContinuation(load(dir), id, now);
+}
+
+// Phase 20: zero-side-effect failure diagnostics from an already verified ledger.
+export function diagnoseResultWorkflow(dir = dataDirectory(), id,
+  now = Date.now()) {
+  timestamp(now);
+  const report = workflowFailureDiagnostics(load(dir), id, now);
+  const safety = interlockStatus(dir);
+  return { ...report,
+    safetyMode: safety.mode,
+    recoveryAllowedNow: safety.workAllowed && report.recovery.candidates.length > 0 };
+}
+
+export function workflowRecoveryHistory(dir = dataDirectory(), id, limit = 16) {
+  return inspectWorkflowRecoveries(load(dir), id, limit);
+}
+
+// Only explicitly authorized, already-expired leases are fenced. Do not
+// create a new job, retry a dead letter, or automatically assign a worker.
+export function recoverExpiredWorkflowLeases(dir = dataDirectory(), id,
+  acknowledgement, limit = 4, now = Date.now()) {
+  timestamp(now);
+  if (acknowledgement !== WORKFLOW_RECOVERY_ACK) {
+    throw Error("Explicit RECOVER_EXPIRED_WORKFLOW_LEASES acknowledgement required");
+  }
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 4) {
+    throw Error("Workflow recovery limit must be 1–4");
+  }
+  readIdentity(dir);
+  return mutate(dir, state => {
+    assertRunning(dir, "recoverExpiredWorkflowLeases");
+    const flow = workflowById(state, id);
+    if (now < flow.updatedAt) {
+      throw Error("Workflow recovery coordinator clock moved backwards");
+    }
+    const targets = expiredWorkflowCandidates(state, id, now, limit);
+    if (!targets.length) {
+      return { id, recovered: 0, skipped: true,
+        reason: "no-expired-leases", noWorkerAssigned: true };
+    }
+    if ((state.phase20RecoveryReceipts ?? []).length >= MAX_WORKFLOW_RECOVERY_RECEIPTS) {
+      throw Error("Workflow recovery receipts at capacity");
+    }
+    const history = state.phase20RecoveryReceipts ?? [];
+    if (history.length && now <= history.at(-1).at) {
+      throw Error("Workflow recovery receipt time must strictly increase");
+    }
+    if (state.audit.length + targets.length + 1 > MAX_AUDIT) {
+      throw Error("Mesh audit capacity prevents atomic workflow recovery");
+    }
+    const evidence = [];
+    for (const {nodeId, job} of targets) {
+      const oldFence = job.fence;
+      revoke(state, job, now, "operator-workflow-lease-expired");
+      evidence.push({ nodeId, id: job.id, oldFence,
+        newFence: job.fence, state: job.state });
+    }
+    const receipt = newWorkflowRecoveryReceipt(state, id, now, evidence);
+    state.phase20RecoveryReceipts = [...history, receipt];
+    state.phase20RecoveryReceiptsRequired = true;
+    audit(state, "phase20-workflow-recover", now, {
+      id, digest: flow.digest, receiptHash: receipt.hash,
+      recovered: evidence.length,
+      deadLettered: receipt.deadLettered,
+    });
+    return { id, recovered: evidence.length,
+      deadLettered: receipt.deadLettered,
+      receiptHash: receipt.hash, jobs: evidence,
+      skipped: false, newJobsCreated: 0, noWorkerAssigned: true };
+  });
 }
