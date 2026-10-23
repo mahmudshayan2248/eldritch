@@ -547,6 +547,18 @@ export async function main(argv = process.argv.slice(2)) {
       const directory = dataDirectory();
       const action = argv[1] || "status";
       // Health inspection must not initialize or mutate an absent organism.
+      if (action === "distribution") {
+        const actionName = argv[2] || "status";
+        if (actionName === "status") return output(mesh.inspectWorkerDistribution(directory));
+        if (actionName === "configure") {
+          if (!["enable","disable"].includes(argv[3])) {
+            throw Error("Usage: mesh distribution configure enable|disable MAX_AHEAD GRACE_MS CONFIGURE_BOUNDED_WORKER_DISTRIBUTION");
+          }
+          return output(mesh.configureWorkerDistribution(directory,
+            argv[3] === "enable", Number(argv[4]), Number(argv[5]), argv[6]));
+        }
+        throw Error("Usage: mesh distribution status|configure");
+      }
       if (action === "capacity") {
         return output(mesh.inspectWorkerCapacity(directory));
       }
@@ -702,7 +714,7 @@ export async function main(argv = process.argv.slice(2)) {
           added: results.filter(result => !result.duplicate).length,
           duplicates: results.filter(result => result.duplicate).length });
       }
-      throw Error("Usage: mesh capacity|routing|workflow|plan|health|health-history|health-record RECORD_MESH_HEALTH|recovery status|plan|configure|tick|status|workers|jobs|audit|sweep|provision|disable|cancel|local-once|enqueue-text|enqueue-numbers|seed-memory");
+      throw Error("Usage: mesh distribution|capacity|routing|workflow|plan|health|health-history|health-record RECORD_MESH_HEALTH|recovery status|plan|configure|tick|status|workers|jobs|audit|sweep|provision|disable|cancel|local-once|enqueue-text|enqueue-numbers|seed-memory");
     }
     case "run": {
       const interval = Number(process.env.ELDRITCH_NATIVE_POLL_MS || 5000);
