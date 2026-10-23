@@ -39,6 +39,10 @@ import {
   validateWorkerTelemetry, validateWorkerCapacityLedger,
   workerCapacityState, capacityDiagnostics,
 } from "./phase22-worker-telemetry.mjs";
+import {
+  DISTRIBUTION_ACK, configuredDistribution, distributionDigest,
+  validateDistributionLedger, distributionDecision, distributionDiagnostics,
+} from "./phase23-worker-distribution.mjs";
 
 const MAX_WORKERS = 16;
 const MAX_JOBS = 256;
@@ -258,6 +262,7 @@ function load(dir) {
   validateWorkflowRecoveryReceipts(data);
   validateRoutingLedger(data);
   validateWorkerCapacityLedger(data);
+  validateDistributionLedger(data);
   return data;
 }
 
@@ -507,6 +512,15 @@ export function claimJob(dir, id, now = Date.now()) {
     const pending = capacity.eligible ?
       selectPendingForWorker(state, worker, now) : null;
     if (!pending) return { job: null, coordinatorMs: now };
+    const decision = distributionDecision(state, worker, pending, now);
+    if (!decision.permit) {
+      return { job: null, coordinatorMs: now,
+        reason: decision.reason, retryAfterMs: decision.retryAfterMs };
+    }
+    if (state.phase23Distribution?.enabled &&
+        (worker.phase23Claims??0) >= Number.MAX_SAFE_INTEGER) {
+      throw Error("Worker distribution claim counter exhausted");
+    }
     pending.attempts++;
     pending.fence++;
     pending.state = "leased";
@@ -516,6 +530,9 @@ export function claimJob(dir, id, now = Date.now()) {
       fence: pending.fence, issuedAt: now,
       expiresAt: now + leaseDurationMs(),
     };
+    if (state.phase23Distribution?.enabled) {
+      worker.phase23Claims = (worker.phase23Claims??0) + 1;
+    }
     audit(state, "claim", now, {
       jobId: pending.id, workerId: id,
       fence: pending.fence, attempts: pending.attempts,
@@ -1445,4 +1462,43 @@ export function inspectWorkerRouting(dir = dataDirectory(), now = Date.now()) {
 export function inspectWorkerCapacity(dir = dataDirectory(), now = Date.now()) {
   timestamp(now);
   return capacityDiagnostics(load(dir), now, WORKER_OFFLINE_MS);
+}
+
+// Phase 23: opt-in distribution is configured only while safely paused.
+// Never reset worker identity, lease fencing, or job idempotency keys.
+export function configureWorkerDistribution(dir = dataDirectory(),
+  enabled, maxAhead, graceMs, acknowledgement, now = Date.now()) {
+  timestamp(now);
+  if (acknowledgement !== DISTRIBUTION_ACK) {
+    throw Error("Explicit CONFIGURE_BOUNDED_WORKER_DISTRIBUTION required");
+  }
+  readIdentity(dir);
+  return mutate(dir,state=>{
+    if (interlockStatus(dir).mode !== "paused") {
+      throw Error("Pause ELDRITCH before changing worker distribution");
+    }
+    const old=state.phase23Distribution;
+    if (old && now<=old.updatedAt) {
+      throw Error("Distribution configuration clock must increase");
+    }
+    if (old?.revision === Number.MAX_SAFE_INTEGER) {
+      throw Error("Distribution revision capacity exhausted");
+    }
+    if (state.audit.length >= MAX_AUDIT) {
+      throw Error("Mesh audit capacity prevents distribution configuration");
+    }
+    const next=configuredDistribution(enabled,maxAhead,graceMs,now,
+      (old?.revision??0)+1);
+    state.phase23Distribution=next;
+    state.phase23DistributionRequired=true;
+    audit(state,"phase23-distribution-configure",now,{
+      revision:next.revision,digest:distributionDigest(next),
+    });
+    return {configured:true,...next,noAutomaticWorkerAssignment:true};
+  });
+}
+
+export function inspectWorkerDistribution(dir = dataDirectory(), now = Date.now()) {
+  timestamp(now);
+  return distributionDiagnostics(load(dir),now);
 }
