@@ -543,6 +543,20 @@ export async function main(argv = process.argv.slice(2)) {
       if (action === "workflow") {
         const operation = argv[2] || "list";
         if (operation === "list") return output(mesh.listResultWorkflows(directory));
+        if (operation === "diagnose") {
+          if (!argv[3]) throw Error("Usage: mesh workflow diagnose ID");
+          return output(mesh.diagnoseResultWorkflow(directory, argv[3]));
+        }
+        if (operation === "recoveries") {
+          if (!argv[3]) throw Error("Usage: mesh workflow recoveries ID [LIMIT]");
+          return output(mesh.workflowRecoveryHistory(directory, argv[3],
+            Number(argv[4] ?? 16)));
+        }
+        if (operation === "recover-expired") {
+          if (!argv[3]) throw Error("Usage: mesh workflow recover-expired ID RECOVER_EXPIRED_WORKFLOW_LEASES [1-4]");
+          return output(mesh.recoverExpiredWorkflowLeases(directory,
+            argv[3], argv[4], Number(argv[5] ?? 4)));
+        }
         if (operation === "continuation") {
           if (!argv[3]) throw Error("Usage: mesh workflow continuation ID");
           return output(mesh.workflowContinuation(directory, argv[3]));
@@ -580,7 +594,7 @@ export async function main(argv = process.argv.slice(2)) {
           if (operation === "preview") return output(mesh.previewResultWorkflow(spec));
           return output(mesh.stageResultWorkflow(directory, spec, argv[4]));
         }
-        throw Error("Usage: mesh workflow list|inspect ID|continuation ID|history ID [LIMIT]|checkpoint ID CHECKPOINT_VERIFIED_WORKFLOW|policy ID MAX_JOBS MIN_INTERVAL_MS CONFIGURE_VERIFIED_WORKFLOW_POLICY|preview PATH|stage PATH STAGE_VERIFIED_RESULT_WORKFLOW|step ID STEP_VERIFIED_RESULT_WORKFLOW [1-4]");
+        throw Error("Usage: mesh workflow diagnose ID|recoveries ID [LIMIT]|recover-expired ID RECOVER_EXPIRED_WORKFLOW_LEASES [1-4]|list|inspect ID|continuation ID|history ID [LIMIT]|checkpoint ID CHECKPOINT_VERIFIED_WORKFLOW|policy ID MAX_JOBS MIN_INTERVAL_MS CONFIGURE_VERIFIED_WORKFLOW_POLICY|preview PATH|stage PATH STAGE_VERIFIED_RESULT_WORKFLOW|step ID STEP_VERIFIED_RESULT_WORKFLOW [1-4]");
       }
       if (action === "plan") {
         const operation = argv[2] || "list";
