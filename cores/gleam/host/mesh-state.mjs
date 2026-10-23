@@ -35,6 +35,10 @@ import {
   routingProfileDigest, validateRoutingLedger,
   selectPendingForWorker, routingDiagnostics,
 } from "./phase21-worker-routing.mjs";
+import {
+  validateWorkerTelemetry, validateWorkerCapacityLedger,
+  workerCapacityState, capacityDiagnostics,
+} from "./phase22-worker-telemetry.mjs";
 
 const MAX_WORKERS = 16;
 const MAX_JOBS = 256;
@@ -253,6 +257,7 @@ function load(dir) {
   validateWorkflowCheckpoints(data);
   validateWorkflowRecoveryReceipts(data);
   validateRoutingLedger(data);
+  validateWorkerCapacityLedger(data);
   return data;
 }
 
@@ -454,12 +459,22 @@ export function sweepExpired(dir = dataDirectory(), now = Date.now()) {
   return mutate(dir, (state) => ({ expired: sweepInPlace(state, now) }));
 }
 
-export function heartbeatWorker(dir, id, now = Date.now()) {
+export function heartbeatWorker(dir, id, now = Date.now(), telemetry = undefined) {
   timestamp(now);
+  // Validate before entering the lock: malformed reports never advance liveness.
+  const normalized = telemetry === undefined ? null :
+    validateWorkerTelemetry(telemetry);
   return mutate(dir, (state) => {
     const worker = requireWorker(state, id);
+    if (normalized && now < worker.lastSeenMs) {
+      throw Error("Worker telemetry coordinator clock moved backwards");
+    }
     worker.lastSeenMs = Math.max(worker.lastSeenMs, now);
-    return { workerId: id, coordinatorMs: now, status: "available" };
+    if (normalized) {
+      worker.telemetry = { ...normalized, receivedAt: now };
+    }
+    return { workerId: id, coordinatorMs: now, status: "available",
+      telemetryAccepted: Boolean(normalized) };
   });
 }
 
@@ -488,7 +503,9 @@ export function claimJob(dir, id, now = Date.now()) {
     }
     // First honor idempotent existing leases, then route only a compatible
     // bounded job. Incompatible work stays queued for a capable worker.
-    const pending = selectPendingForWorker(state, worker, now);
+    const capacity = workerCapacityState(worker, now);
+    const pending = capacity.eligible ?
+      selectPendingForWorker(state, worker, now) : null;
     if (!pending) return { job: null, coordinatorMs: now };
     pending.attempts++;
     pending.fence++;
@@ -1421,4 +1438,11 @@ export function configureWorkerRouting(dir = dataDirectory(), id, mode,
 export function inspectWorkerRouting(dir = dataDirectory(), now = Date.now()) {
   timestamp(now);
   return routingDiagnostics(load(dir), now, WORKER_OFFLINE_MS);
+}
+
+// Phase 22: read-only resource hints from authenticated worker heartbeat data.
+// Capacity is not hardware attestation and never overrides existing allowlists.
+export function inspectWorkerCapacity(dir = dataDirectory(), now = Date.now()) {
+  timestamp(now);
+  return capacityDiagnostics(load(dir), now, WORKER_OFFLINE_MS);
 }

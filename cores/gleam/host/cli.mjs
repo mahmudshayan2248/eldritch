@@ -172,8 +172,15 @@ export function serve() {
           });
         }
         if (url.pathname.endsWith("/heartbeat")) {
+          // An authenticated worker may update only its own bounded capacity
+          // hints; arbitrary body keys and telemetry-bearing admin routes fail.
+          if (!body || typeof body !== "object" || Array.isArray(body) ||
+              Object.keys(body).some(key => key !== "telemetry")) {
+            throw Error("Heartbeat permits only an optional telemetry object");
+          }
           return respond(response, 200, {
-            data: mesh.heartbeatWorker(directory, workerId),
+            data: mesh.heartbeatWorker(directory, workerId,
+              Date.now(), body.telemetry),
           });
         }
         if (url.pathname.endsWith("/claim")) {
@@ -540,6 +547,9 @@ export async function main(argv = process.argv.slice(2)) {
       const directory = dataDirectory();
       const action = argv[1] || "status";
       // Health inspection must not initialize or mutate an absent organism.
+      if (action === "capacity") {
+        return output(mesh.inspectWorkerCapacity(directory));
+      }
       if (action === "routing") {
         const operation = argv[2] || "status";
         if (operation === "status") return output(mesh.inspectWorkerRouting(directory));
@@ -692,7 +702,7 @@ export async function main(argv = process.argv.slice(2)) {
           added: results.filter(result => !result.duplicate).length,
           duplicates: results.filter(result => result.duplicate).length });
       }
-      throw Error("Usage: mesh routing|workflow|plan|health|health-history|health-record RECORD_MESH_HEALTH|recovery status|plan|configure|tick|status|workers|jobs|audit|sweep|provision|disable|cancel|local-once|enqueue-text|enqueue-numbers|seed-memory");
+      throw Error("Usage: mesh capacity|routing|workflow|plan|health|health-history|health-record RECORD_MESH_HEALTH|recovery status|plan|configure|tick|status|workers|jobs|audit|sweep|provision|disable|cancel|local-once|enqueue-text|enqueue-numbers|seed-memory");
     }
     case "run": {
       const interval = Number(process.env.ELDRITCH_NATIVE_POLL_MS || 5000);
