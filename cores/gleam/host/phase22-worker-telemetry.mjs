@@ -2,14 +2,15 @@
 // Heartbeat samples are self-reported by a credentialed worker, NOT attestation.
 // Read-only policy; the mesh coordinator owns the atomic ledger and lease fencing.
 import os from "node:os";
+import { canWorkerPerform } from "./phase21-worker-routing.mjs";
 
 const MiB = 1024 * 1024;
 const MAX_MIB = 16 * 1024 * 1024; // 16 TiB bounded telemetry envelope
 const MAX_CORES = 512;
 export const CAPACITY_MAX_AGE_MS = 90_000;
-export const CAPACITY_MIN_FREE_MIB = 256;
-export const CAPACITY_MAX_LOAD_MILLI = 1_800; // 1.8 load/core, NOT CPU-percent
-const PLATFORMS = new Set(["linux", "darwin", "win32"]);
+export const CAPACITY_MIN_FREE_MIB = 64;
+export const CAPACITY_MAX_LOAD_MILLI = 4_000; // 4.0 load/core; NOT CPU utilization
+const PLATFORMS = new Set(["linux", "darwin", "win32", "other"]);
 const good = (v,lo,hi) => Number.isSafeInteger(v) && v >= lo && v <= hi;
 const exact = (o, expected) => Object.keys(o).sort().join(",") ===
   [...expected].sort().join(",");
@@ -27,7 +28,7 @@ export function sampleWorkerTelemetry() {
     Math.max(0,Math.floor(os.freemem()/MiB)));
   return {
     schema: 1,
-    platform: PLATFORMS.has(platform) ? platform : "linux",
+    platform: PLATFORMS.has(platform) ? platform : "other",
     logicalCores,
     totalMemoryMiB,
     freeMemoryMiB,
@@ -105,6 +106,8 @@ export function capacityDiagnostics(state, now, offlineMs=90_000) {
   if (!good(now,0,Number.MAX_SAFE_INTEGER) ||
       !good(offlineMs,1000,3_600_000)) throw Error("Invalid capacity snapshot clock");
   validateWorkerCapacityLedger(state);
+  const occupied = new Set(state.jobs.filter(j => j.state === "leased")
+    .map(j => j.lease.workerId));
   const workers=state.workers.map(worker => {
     const status=workerCapacityState(worker,now);
     const online=worker.enabled && worker.lastSeenMs > 0 &&
@@ -112,6 +115,7 @@ export function capacityDiagnostics(state, now, offlineMs=90_000) {
     const row=worker.telemetry;
     return {
       id:worker.id, online, enabled:worker.enabled,
+      occupied:occupied.has(worker.id),
       capacityStatus:status.status, eligibleForNewClaim:status.eligible,
       telemetryAgeMs:status.ageMs,
       telemetrySource:row?"authenticated-worker-self-report":"unmeasured",
@@ -130,6 +134,20 @@ export function capacityDiagnostics(state, now, offlineMs=90_000) {
     unmeasured:workers.filter(w=>w.capacityStatus==="unmeasured-legacy").length,
     online:workers.filter(w=>w.online).length,
   };
+  const workerById = new Map(state.workers.map(worker => [worker.id, worker]));
+  const readyJobs=state.jobs.filter(job=>job.state==="pending" && job.readyAt<=now);
+  const queue=readyJobs.map(job=>{
+    const compatible=workers.filter(w=>canWorkerPerform(workerById.get(w.id),job.spec));
+    const available=compatible.filter(w=>w.online && !w.occupied && w.eligibleForNewClaim);
+    const pressed=compatible.filter(w=>w.online && !w.occupied && !w.eligibleForNewClaim);
+    return {
+      id:job.id,type:job.spec.type,
+      compatibleWorkers:compatible.length,capacityAvailable:available.length,
+      status:!compatible.length?"no-compatible-profile":
+        available.length?"ready-to-claim":
+        pressed.length?"compatible-workers-under-pressure":"compatible-workers-unavailable",
+    };
+  });
   return {
     schema:1,at:now,readOnly:true,automaticFailover:false,
     telemetryTrust:"authenticated-worker-self-report-not-hardware-attestation",
@@ -142,5 +160,13 @@ export function capacityDiagnostics(state, now, offlineMs=90_000) {
       staleTelemetryKeepsLegacyEligibility:true,
     },
     counts,workers,
+    readyQueue:{
+      total:queue.length,
+      readyToClaim:queue.filter(q=>q.status==="ready-to-claim").length,
+      blockedByPressure:queue.filter(q=>q.status==="compatible-workers-under-pressure").length,
+      noCompatibleProfile:queue.filter(q=>q.status==="no-compatible-profile").length,
+      temporarilyUnavailable:queue.filter(q=>q.status==="compatible-workers-unavailable").length,
+      jobs:queue.slice(0,24),truncated:Math.max(0,queue.length-24),
+    },
   };
 }
