@@ -2,6 +2,7 @@
 // It calls ONLY a configured ELDRITCH coordinator. It does not accept remote
 // instructions other than tightly validated, local deterministic work types.
 import { executeWork, validateWork } from "./mesh-work.mjs";
+import { sampleWorkerTelemetry, validateWorkerTelemetry } from "./phase22-worker-telemetry.mjs";
 import { readCoordinatorJSON, waitForPoll } from "./worker-transport.mjs";
 import { validateClaim, validateCompletion } from "./worker-protocol.mjs";
 import { readCompletion, saveCompletion, acknowledgeCompletion, resolveCompletion } from "./worker-outbox.mjs";
@@ -73,7 +74,14 @@ export async function workOnce(options = {}) {
     return { claimed: false, completed: true, recovered: true, workerId: config.workerId,
       jobId: pending.job.id, duplicate: receipt.duplicate, type: specType(pending.job.spec) };
   }
-  await send(config, "heartbeat", {}, fetchImpl);
+  // Aggregate OS counters only; no hostname, IP address, environment,
+  // process list, serial identifier or executable capability is transferred.
+  // Existing unmodified workers can still send {} to this same endpoint.
+  const sample = options.telemetry === undefined ?
+    sampleWorkerTelemetry() : options.telemetry;
+  await send(config, "heartbeat", {
+    telemetry: validateWorkerTelemetry(sample),
+  }, fetchImpl);
   const claim = await send(config, "claim", {}, fetchImpl);
   const job = validateClaim(claim);
   if (job === null) return { claimed: false, workerId: config.workerId };
