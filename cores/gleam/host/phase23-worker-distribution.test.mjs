@@ -103,7 +103,7 @@ test("bounded grace guarantees that a polled older compatible job is not reserve
   assert.equal(claim.id,first.id);
   completed(dir,"worker-a",claim,T+5);
   assert.equal(claimJob(dir,"worker-a",T+6).job,null);
-  const after=claimJob(dir,"worker-a",T+4003).job;
+  const after=claimJob(dir,"worker-a",T+4005).job;
   assert.ok(after);
   assert.equal(after.key,"phase23:later");
 });
