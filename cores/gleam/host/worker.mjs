@@ -3,6 +3,7 @@
 // instructions other than tightly validated, local deterministic work types.
 import { executeWork, validateWork } from "./mesh-work.mjs";
 import { sampleWorkerTelemetry, validateWorkerTelemetry } from "./phase22-worker-telemetry.mjs";
+import { reliableHeartbeat } from "./phase23-heartbeat-reliability.mjs";
 import { readCoordinatorJSON, waitForPoll } from "./worker-transport.mjs";
 import { validateClaim, validateCompletion } from "./worker-protocol.mjs";
 import { readCompletion, saveCompletion, acknowledgeCompletion, resolveCompletion } from "./worker-outbox.mjs";
@@ -79,9 +80,11 @@ export async function workOnce(options = {}) {
   // Existing unmodified workers can still send {} to this same endpoint.
   const sample = options.telemetry === undefined ?
     sampleWorkerTelemetry() : options.telemetry;
-  await send(config, "heartbeat", {
-    telemetry: validateWorkerTelemetry(sample),
-  }, fetchImpl);
+  await reliableHeartbeat(
+    payload => send(config, "heartbeat", payload, fetchImpl),
+    validateWorkerTelemetry(sample),
+    options.heartbeatWait,
+  );
   const claim = await send(config, "claim", {}, fetchImpl);
   const job = validateClaim(claim);
   if (job === null) return { claimed: false, workerId: config.workerId };
