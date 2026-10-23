@@ -30,6 +30,11 @@ import {
   newWorkflowRecoveryReceipt, validateWorkflowRecoveryReceipts,
   inspectWorkflowRecoveries,
 } from "./phase20-workflow-recovery.mjs";
+import {
+  WORKER_ROUTING_ACK, configuredWorkerRouting, workerRouting,
+  routingProfileDigest, validateRoutingLedger,
+  selectPendingForWorker, routingDiagnostics,
+} from "./phase21-worker-routing.mjs";
 
 const MAX_WORKERS = 16;
 const MAX_JOBS = 256;
@@ -247,6 +252,7 @@ function load(dir) {
   validateWorkflowLedger(data);
   validateWorkflowCheckpoints(data);
   validateWorkflowRecoveryReceipts(data);
+  validateRoutingLedger(data);
   return data;
 }
 
@@ -480,10 +486,9 @@ export function claimJob(dir, id, now = Date.now()) {
         },
       };
     }
-    const pending = state.jobs.filter(job => job.state === "pending" &&
-      job.readyAt <= now).sort((a, b) =>
-      a.readyAt - b.readyAt || a.createdAt - b.createdAt ||
-      a.id.localeCompare(b.id))[0];
+    // First honor idempotent existing leases, then route only a compatible
+    // bounded job. Incompatible work stays queued for a capable worker.
+    const pending = selectPendingForWorker(state, worker, now);
     if (!pending) return { job: null, coordinatorMs: now };
     pending.attempts++;
     pending.fence++;
@@ -1366,4 +1371,54 @@ export function recoverExpiredWorkflowLeases(dir = dataDirectory(), id,
       receiptHash: receipt.hash, jobs: evidence,
       skipped: false, newJobsCreated: 0, noWorkerAssigned: true };
   });
+}
+
+// Phase 21 — owner-configured capability boundaries for existing workers.
+// Never replace credentials, provision workers, or change a live lease profile.
+export function configureWorkerRouting(dir = dataDirectory(), id, mode,
+  maxSamples, maxTextBytes, acknowledgement, now = Date.now()) {
+  timestamp(now);
+  if (acknowledgement !== WORKER_ROUTING_ACK) {
+    throw Error("Explicit CONFIGURE_WORKER_ROUTING acknowledgement required");
+  }
+  readIdentity(dir);
+  return mutate(dir, state => {
+    // Same exclusive single-host lock as claim and operator interlock.
+    if (interlockStatus(dir).mode !== "paused") {
+      throw Error("Pause ELDRITCH before configuring worker routing");
+    }
+    const worker = requireWorker(state, id);
+    if (state.jobs.some(job => job.state === "leased" &&
+        job.lease?.workerId === id)) {
+      throw Error("Cannot change routing profile during an active worker lease");
+    }
+    const previous = workerRouting(worker);
+    if (previous.source === "owner-configured" &&
+        now <= previous.updatedAt) {
+      throw Error("Worker routing configuration clock must increase");
+    }
+    if (previous.revision >= Number.MAX_SAFE_INTEGER) {
+      throw Error("Worker routing revisions exhausted");
+    }
+    if (state.audit.length >= MAX_AUDIT) {
+      throw Error("Mesh audit capacity prevents routing configuration");
+    }
+    const profile = configuredWorkerRouting(mode,
+      maxSamples, maxTextBytes, now, previous.revision + 1);
+    worker.routing = profile;
+    audit(state, "phase21-worker-routing", now, {
+      workerId: id, revision: profile.revision,
+      profileDigest: routingProfileDigest(profile),
+    });
+    return { workerId: id, configured: true,
+      types: profile.types, maxSamples: profile.maxSamples,
+      maxTextBytes: profile.maxTextBytes,
+      revision: profile.revision,
+      hardwareAutodiscovery: false };
+  });
+}
+
+export function inspectWorkerRouting(dir = dataDirectory(), now = Date.now()) {
+  timestamp(now);
+  return routingDiagnostics(load(dir), now, WORKER_OFFLINE_MS);
 }
