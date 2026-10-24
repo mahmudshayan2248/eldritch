@@ -289,12 +289,12 @@ function renderWaveMesh(context,width,height,rows,compact=false){
  const left=compact?8:16,right=compact?8:15;
  const labelBottom=compact?4:12;
  const available=Math.max(12,w-left-right-12);
- const layers=compact?4:7;
- const depthX=Math.min(3,w*.008);
- const depthY=Math.min(2.3,h*.045);
+ const layers=compact?6:12;
+ const depthX=Math.min(compact?1.7:3.9,w*.011);
+ const depthY=Math.min(compact?1.3:2.7,h*.035);
  const x=i=>left+(data.length===1?.5:i/(data.length-1))*(available-layers*depthX);
  const base=h-(compact?4:labelBottom)-5;
- const amplitude=Math.max(12,h*(compact?.61:.56));
+ const amplitude=Math.max(12,h*(compact?.53:.58));
  const y=i=>base-(data[i].value/top)*amplitude;
  // Back-to-front contour curves are shifted versions of REAL category data.
  // Smooth interpolation draws an aesthetic surface, not a historical series.
@@ -335,7 +335,7 @@ function renderWaveMesh(context,width,height,rows,compact=false){
  }
  context.globalAlpha=1;
  if(!compact){
-  context.font="9px ui-monospace,monospace";
+  context.font="11px ui-monospace,monospace";
   context.textAlign="center";
   data.forEach((row,i)=>{
    const xx=x(i);
@@ -436,15 +436,58 @@ function currentMetrics(){
 }
 function drawRealCharts(){
  const data=currentMetrics();
- drawSeries("chart-mesh",data.mesh,"MESH COUNTERS UNAVAILABLE");
- drawSeries("bars-jobs",data.jobs,"JOB COUNTERS UNAVAILABLE");
- drawSeries("chart-recovery",data.recovery,"RECOVERY COUNTERS UNAVAILABLE");
- drawSeries("chart-distribution",data.distribution,"NO ACTUAL WORKER CLAIM COUNTS");
- drawSeries("bars-sched",data.scheduler,"QUEUE DIAGNOSTICS UNAVAILABLE");
- drawSeries("chart-benchmark",benchmark?.measurements?.map(row=>({
-  name:row.name,short:row.name.includes("numeric")?"NUM":"TXT",
-  value:measured(row.p95Microseconds)
- }))||[],"BENCHMARK NOT RUN");
+ // Every plotted category is an observed count. A category comparison is
+ // never described as a historical time series.
+ const history=read("events");
+ const kindCounts=new Map();
+ if(Array.isArray(history)){
+  for(const row of history){
+   const kind=String(row.kind||"unknown");
+   kindCounts.set(kind,(kindCounts.get(kind)||0)+1);
+  }
+ }
+ const eventCounts=[...kindCounts].slice(0,12).map(([kind,count])=>({
+  name:kind,short:kind.slice(0,3).toUpperCase(),value:count
+ }));
+ const allWorkers=read("workers"),health=read("health");
+ const workerCounts=[
+  {name:"Registered workers",short:"REG",value:Array.isArray(allWorkers)?allWorkers.length:null},
+  {name:"Online workers",short:"ONL",value:measured(health?.workerTotals?.online)},
+  {name:"Offline workers",short:"OFF",value:measured(health?.workerTotals?.offline)}
+ ];
+ const ms=read("memory");
+ const memoryCounts=ms&&typeof ms==="object"?
+  Object.entries(ms).filter(([k,v])=>measured(v)!==null)
+   .slice(0,9).map(([name,v])=>({
+    name,short:name.slice(0,3).toUpperCase(),value:v
+   })): [];
+ const wf=read("workflows");
+ const workflows=wf&&Array.isArray(wf.workflows)?wf.workflows:null;
+ const workflowCounts=workflows?[
+   {name:"Stored workflows",short:"WF",value:workflows.length},
+   ...[...new Set(workflows.map(w=>w.state).filter(x=>typeof x==="string"))]
+    .slice(0,6).map(name=>({
+     name,short:name.slice(0,3).toUpperCase(),
+     value:workflows.filter(w=>w.state===name).length
+    }))
+ ]:[];
+ const readings={
+  "chart-mesh":data.mesh,"bars-jobs":data.jobs,
+  "chart-recovery":data.recovery,
+  "chart-distribution":data.distribution,
+  "bars-sched":data.scheduler,
+  "chart-benchmark":benchmark?.measurements?.map(row=>({
+   name:row.name,short:row.name.includes("numeric")?"NUM":"TXT",
+   value:measured(row.p95Microseconds)
+  }))||[],
+  "chart-identity":data.identity,"chart-workers":workerCounts,
+  "chart-routing":data.routing,"chart-capacity":data.capacity,
+  "chart-health":data.health,"chart-events":eventCounts,
+  "chart-memory":memoryCounts,"chart-workflows":workflowCounts
+ };
+ for(const [id,rows] of Object.entries(readings)){
+  drawSeries(id,rows,id==="chart-benchmark"?"BENCHMARK NOT RUN":"NO RECORDED DATA");
+ }
 }
 function display() {
  const core=read("identity")||{}, safe=read("interlock")||{},
