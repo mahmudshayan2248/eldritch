@@ -820,15 +820,35 @@ function makeNeuralGPU(){
    "uniform float uCenterY;",
    "uniform float uPointSize;",
    "uniform float uShift;",
+   "uniform float uTime;",
+   "uniform float uMotion;",
    "varying float vHue;",
    "varying float vDepth;",
    "void main(){",
+   " vec3 p=aPosition;",
+   // Distinct motion families: internal nodes flow ON the unit sphere while
+   // surrounding ribbons breathe slowly and never move the sphere center.
+   " if(uMotion>1.5){",
+   "  float a=atan(p.z,p.x);",
+   "  float breathe=.033*sin(uTime*.75+a*3.0+p.y*2.0);",
+   "  float fold=.022*sin(uTime*.49+a*5.0-p.y*4.0);",
+   "  float twist=.035*sin(uTime*.41+p.y*4.0);",
+   "  float ct=cos(twist),st=sin(twist);",
+   "  p.xz=mat2(ct,-st,st,ct)*p.xz*(1.0+breathe+fold);",
+   "  p.y+=.042*sin(uTime*.53+a*2.0);",
+   " }else if(uMotion>.5){",
+   "  vec3 delta=vec3(",
+   "    sin(uTime*.83+p.y*7.0+p.z*2.1),",
+   "    sin(uTime*.70+p.x*7.0+p.z*2.0),",
+   "    sin(uTime*.76+p.x*2.0+p.y*7.0));",
+   "  p=normalize(p+delta*.022);",
+   " }",
    " float cx=cos(uAngle.x),sx=sin(uAngle.x);",
    " float cp=cos(uAngle.y),sp=sin(uAngle.y);",
-   " float rx=aPosition.x*cx+aPosition.z*sx;",
-   " float rz=-aPosition.x*sx+aPosition.z*cx;",
-   " float ry=aPosition.y*cp-rz*sp;",
-   " float depth=aPosition.y*sp+rz*cp;",
+   " float rx=p.x*cx+p.z*sx;",
+   " float rz=-p.x*sx+p.z*cx;",
+   " float ry=p.y*cp-rz*sp;",
+   " float depth=p.y*sp+rz*cp;",
    " gl_Position=vec4(rx*uScale.x,-ry*uScale.y+uCenterY,0.0,1.0);",
    " gl_PointSize=uPointSize;",
    " vHue=mod(aHue+uShift,6.0);",
@@ -878,7 +898,7 @@ function makeNeuralGPU(){
   const aPos=gl.getAttribLocation(program,"aPosition");
   const aHue=gl.getAttribLocation(program,"aHue");
   const uniforms={};
-  for(const key of ["uScale","uAngle","uCenterY","uPointSize","uShift","uAlpha","uPoints"])
+  for(const key of ["uScale","uAngle","uCenterY","uPointSize","uShift","uAlpha","uPoints","uTime","uMotion"])
    uniforms[key]=gl.getUniformLocation(program,key);
   gl.enableVertexAttribArray(aPos);gl.enableVertexAttribArray(aHue);
   function upload(array,usage=gl.STATIC_DRAW){
@@ -948,7 +968,7 @@ function makeNeuralGPU(){
   canvas.style.opacity="0";
   canvas.style.zIndex="2";
   gl.clearColor(0,0,0,0);
-  function draw(width,height,yaw,pitch,zoom,mode,quality){
+  function draw(width,height,yaw,pitch,zoom,mode,quality,time){
    if(!good)return false;
    if(layer.width!==width||layer.height!==height){
     layer.width=width;layer.height=height;
@@ -961,23 +981,31 @@ function makeNeuralGPU(){
    gl.uniform2f(uniforms.uAngle,yaw,pitch);
    gl.uniform1f(uniforms.uCenterY,.02);
    gl.uniform1f(uniforms.uShift,mode);
+   gl.uniform1f(uniforms.uTime,time*.001);
    gl.uniform1f(uniforms.uPoints,0);
+   gl.uniform1f(uniforms.uMotion,1.0); // nerve points and their links flow
    gl.uniform1f(uniforms.uAlpha,quality==="ECO"?.10:.16);
    bind(connections);gl.drawArrays(gl.LINES,0,connections.count);
+   gl.uniform1f(uniforms.uMotion,0.0); // preserve exact round silhouette
    gl.uniform1f(uniforms.uAlpha,quality==="ECO"?.18:.29);
    bind(filaments);gl.drawArrays(gl.LINES,0,filaments.count);
+   gl.uniform1f(uniforms.uMotion,2.0); // braided orbital morphing
    gl.uniform1f(uniforms.uAlpha,quality==="ECO"?.22:.32);
    bind(braidLinesGPU);gl.drawArrays(gl.LINES,0,braidLinesGPU.count);
+   gl.uniform1f(uniforms.uMotion,0.0);
    gl.uniform1f(uniforms.uAlpha,.18);
    bind(orbit);gl.drawArrays(gl.LINES,0,orbit.count);
    gl.uniform1f(uniforms.uPoints,1);
    gl.uniform1f(uniforms.uPointSize,quality==="ECO"?2:2.8);
+   gl.uniform1f(uniforms.uMotion,1.0);
    gl.uniform1f(uniforms.uAlpha,.83);
    bind(vertices);gl.drawArrays(gl.POINTS,0,vertices.count);
    gl.uniform1f(uniforms.uPointSize,quality==="ECO"?1.7:2.4);
+   gl.uniform1f(uniforms.uMotion,2.0);
    gl.uniform1f(uniforms.uAlpha,.66);
    bind(braidDotsGPU);gl.drawArrays(gl.POINTS,0,braidDotsGPU.count);
    if(markers.count){
+    gl.uniform1f(uniforms.uMotion,1.0); // real markers track their source points
     gl.uniform1f(uniforms.uPointSize,7.0);
     gl.uniform1f(uniforms.uAlpha,1.0);
     bind(markers);gl.drawArrays(gl.POINTS,0,markers.count);
@@ -1072,7 +1100,7 @@ function renderOrb(time){
  const started=performance.now();
  if(neuralGPU?.isAvailable()){
   const {w,h}=dimensions(canvas);
-  if(neuralGPU.draw(w,h,yaw,pitch,zoom,viewMode,renderMode)){
+  if(neuralGPU.draw(w,h,yaw,pitch,zoom,viewMode,renderMode,time)){
    frames++;frame++;
    if(time-lastStats>1800){
     const fps=Math.round(frames*1000/Math.max(1,time-lastStats));
