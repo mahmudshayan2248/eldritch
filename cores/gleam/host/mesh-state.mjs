@@ -43,6 +43,11 @@ import {
   DISTRIBUTION_ACK, configuredDistribution, distributionDigest,
   validateDistributionLedger, distributionDecision, distributionDiagnostics,
 } from "./phase23-worker-distribution.mjs";
+import {
+  SCHEDULER_ACK, boundedSchedulerConfig, schedulerConfigDigest,
+  validateSchedulerLedger, chooseWorkerJob, schedulerSnapshot,
+  schedulerPreview,
+} from "./phase24-scarcity-scheduler.mjs";
 
 const MAX_WORKERS = 16;
 const MAX_JOBS = 256;
@@ -263,6 +268,7 @@ function load(dir) {
   validateRoutingLedger(data);
   validateWorkerCapacityLedger(data);
   validateDistributionLedger(data);
+  validateSchedulerLedger(data);
   return data;
 }
 
@@ -510,7 +516,7 @@ export function claimJob(dir, id, now = Date.now()) {
     // bounded job. Incompatible work stays queued for a capable worker.
     const capacity = workerCapacityState(worker, now);
     const pending = capacity.eligible ?
-      selectPendingForWorker(state, worker, now) : null;
+      chooseWorkerJob(state, worker, now) : null;
     if (!pending) return { job: null, coordinatorMs: now };
     const decision = distributionDecision(state, worker, pending, now);
     if (!decision.permit) {
@@ -1501,4 +1507,49 @@ export function configureWorkerDistribution(dir = dataDirectory(),
 export function inspectWorkerDistribution(dir = dataDirectory(), now = Date.now()) {
   timestamp(now);
   return distributionDiagnostics(load(dir),now);
+}
+
+// Phase 24: an opt-in bounded scarcity policy, never a push dispatcher.
+// Changes require an explicitly paused operator; credentials and leases stay.
+export function configureScarcityScheduler(dir = dataDirectory(), enabled,
+  scanLimit, maxBypassMs, acknowledgement, now = Date.now()) {
+  timestamp(now);
+  if (acknowledgement !== SCHEDULER_ACK) {
+    throw Error("Explicit CONFIGURE_SCARCITY_AWARE_SCHEDULER required");
+  }
+  readIdentity(dir);
+  return mutate(dir, state => {
+    if (interlockStatus(dir).mode !== "paused") {
+      throw Error("Pause ELDRITCH before changing the scarcity scheduler");
+    }
+    const previous=state.phase24Scheduler;
+    if(previous && now<=previous.updatedAt) {
+      throw Error("Scheduler policy timestamp must advance");
+    }
+    if(previous?.revision===Number.MAX_SAFE_INTEGER) {
+      throw Error("Scheduler policy revisions exhausted");
+    }
+    if(state.audit.length >= MAX_AUDIT) {
+      throw Error("Mesh audit capacity prevents scheduler policy");
+    }
+    const config=boundedSchedulerConfig(enabled,scanLimit,maxBypassMs,
+      now,(previous?.revision??0)+1);
+    state.phase24Scheduler=config;
+    state.phase24SchedulerRequired=true;
+    audit(state,"phase24-scheduler-configure",now,{
+      revision:config.revision,digest:schedulerConfigDigest(config),
+    });
+    return {configured:true,...config,
+      noBackgroundDispatch:true,existingLeasesUnchanged:true};
+  });
+}
+
+export function inspectScarcityScheduler(dir = dataDirectory(),now=Date.now()) {
+  timestamp(now);
+  return schedulerSnapshot(load(dir),now);
+}
+
+export function previewScarcityForWorker(dir = dataDirectory(),id,now=Date.now()) {
+  timestamp(now);
+  return schedulerPreview(load(dir),id,now);
 }
