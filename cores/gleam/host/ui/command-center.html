@@ -731,9 +731,9 @@ setInterval(()=>{$("clock").textContent=new Date().toLocaleString();
 },1000);
 setInterval(()=>{if(!document.hidden)refresh();},12000);
 // Decorative hologram renderer. No random numbers are presented as telemetry.
-// Phase 25 performance renderer. Keeps all 1,900 source points, all neural
-// visuals and interactions, but batches strokes/fills and budgets frame work.
-// Thumbnail previews are static; small decorative canvases tick only at 1 Hz.
+// Phase 25 motion: keeps 1,900 source points, 30 shape-changing braids,
+// and real data charts. Motion only affects artwork, never operational values.
+// Batch geometry work; frame-budget GPU and CPU fallback independently.
 const canvas=$("orb"),ctx=canvas.getContext("2d",{alpha:true,desynchronized:true});
 const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const colors=["#13dbff","#487dff","#a274ff","#ff54ce","#1df4bb","#ffe08b"];
@@ -773,7 +773,7 @@ for(let band=0;band<30;band++){
  laces.push(lace);
 }
 // Procedural cyan/magenta braided particle ribbons, not measurements.
-// Allocate the geometric paths once; render only when the core changes.
+// Precompute fixed geometry once; the shader morphs it across time.
 const braidPaths=[];
 for(let family=0;family<3;family++){
  const phase=family*Math.PI*2/3;
@@ -820,15 +820,35 @@ function makeNeuralGPU(){
    "uniform float uCenterY;",
    "uniform float uPointSize;",
    "uniform float uShift;",
+   "uniform float uTime;",
+   "uniform float uMotion;",
    "varying float vHue;",
    "varying float vDepth;",
    "void main(){",
+   " vec3 p=aPosition;",
+   // Distinct motion families: internal nodes flow ON the unit sphere while
+   // surrounding ribbons breathe slowly and never move the sphere center.
+   " if(uMotion>1.5){",
+   "  float a=atan(p.z,p.x);",
+   "  float breathe=.033*sin(uTime*.75+a*3.0+p.y*2.0);",
+   "  float fold=.022*sin(uTime*.49+a*5.0-p.y*4.0);",
+   "  float twist=.035*sin(uTime*.41+p.y*4.0);",
+   "  float ct=cos(twist),st=sin(twist);",
+   "  p.xz=mat2(ct,-st,st,ct)*p.xz*(1.0+breathe+fold);",
+   "  p.y+=.042*sin(uTime*.53+a*2.0);",
+   " }else if(uMotion>.5){",
+   "  vec3 delta=vec3(",
+   "    sin(uTime*.83+p.y*7.0+p.z*2.1),",
+   "    sin(uTime*.70+p.x*7.0+p.z*2.0),",
+   "    sin(uTime*.76+p.x*2.0+p.y*7.0));",
+   "  p=normalize(p+delta*.022);",
+   " }",
    " float cx=cos(uAngle.x),sx=sin(uAngle.x);",
    " float cp=cos(uAngle.y),sp=sin(uAngle.y);",
-   " float rx=aPosition.x*cx+aPosition.z*sx;",
-   " float rz=-aPosition.x*sx+aPosition.z*cx;",
-   " float ry=aPosition.y*cp-rz*sp;",
-   " float depth=aPosition.y*sp+rz*cp;",
+   " float rx=p.x*cx+p.z*sx;",
+   " float rz=-p.x*sx+p.z*cx;",
+   " float ry=p.y*cp-rz*sp;",
+   " float depth=p.y*sp+rz*cp;",
    " gl_Position=vec4(rx*uScale.x,-ry*uScale.y+uCenterY,0.0,1.0);",
    " gl_PointSize=uPointSize;",
    " vHue=mod(aHue+uShift,6.0);",
@@ -878,7 +898,7 @@ function makeNeuralGPU(){
   const aPos=gl.getAttribLocation(program,"aPosition");
   const aHue=gl.getAttribLocation(program,"aHue");
   const uniforms={};
-  for(const key of ["uScale","uAngle","uCenterY","uPointSize","uShift","uAlpha","uPoints"])
+  for(const key of ["uScale","uAngle","uCenterY","uPointSize","uShift","uAlpha","uPoints","uTime","uMotion"])
    uniforms[key]=gl.getUniformLocation(program,key);
   gl.enableVertexAttribArray(aPos);gl.enableVertexAttribArray(aHue);
   function upload(array,usage=gl.STATIC_DRAW){
@@ -948,7 +968,7 @@ function makeNeuralGPU(){
   canvas.style.opacity="0";
   canvas.style.zIndex="2";
   gl.clearColor(0,0,0,0);
-  function draw(width,height,yaw,pitch,zoom,mode,quality){
+  function draw(width,height,yaw,pitch,zoom,mode,quality,time){
    if(!good)return false;
    if(layer.width!==width||layer.height!==height){
     layer.width=width;layer.height=height;
@@ -961,23 +981,31 @@ function makeNeuralGPU(){
    gl.uniform2f(uniforms.uAngle,yaw,pitch);
    gl.uniform1f(uniforms.uCenterY,.02);
    gl.uniform1f(uniforms.uShift,mode);
+   gl.uniform1f(uniforms.uTime,time*.001);
    gl.uniform1f(uniforms.uPoints,0);
+   gl.uniform1f(uniforms.uMotion,1.0); // nerve points and their links flow
    gl.uniform1f(uniforms.uAlpha,quality==="ECO"?.10:.16);
    bind(connections);gl.drawArrays(gl.LINES,0,connections.count);
+   gl.uniform1f(uniforms.uMotion,0.0); // preserve exact round silhouette
    gl.uniform1f(uniforms.uAlpha,quality==="ECO"?.18:.29);
    bind(filaments);gl.drawArrays(gl.LINES,0,filaments.count);
+   gl.uniform1f(uniforms.uMotion,2.0); // braided orbital morphing
    gl.uniform1f(uniforms.uAlpha,quality==="ECO"?.22:.32);
    bind(braidLinesGPU);gl.drawArrays(gl.LINES,0,braidLinesGPU.count);
+   gl.uniform1f(uniforms.uMotion,0.0);
    gl.uniform1f(uniforms.uAlpha,.18);
    bind(orbit);gl.drawArrays(gl.LINES,0,orbit.count);
    gl.uniform1f(uniforms.uPoints,1);
    gl.uniform1f(uniforms.uPointSize,quality==="ECO"?2:2.8);
+   gl.uniform1f(uniforms.uMotion,1.0);
    gl.uniform1f(uniforms.uAlpha,.83);
    bind(vertices);gl.drawArrays(gl.POINTS,0,vertices.count);
    gl.uniform1f(uniforms.uPointSize,quality==="ECO"?1.7:2.4);
+   gl.uniform1f(uniforms.uMotion,2.0);
    gl.uniform1f(uniforms.uAlpha,.66);
    bind(braidDotsGPU);gl.drawArrays(gl.POINTS,0,braidDotsGPU.count);
    if(markers.count){
+    gl.uniform1f(uniforms.uMotion,1.0); // real markers track their source points
     gl.uniform1f(uniforms.uPointSize,7.0);
     gl.uniform1f(uniforms.uAlpha,1.0);
     bind(markers);gl.drawArrays(gl.POINTS,0,markers.count);
@@ -1072,7 +1100,7 @@ function renderOrb(time){
  const started=performance.now();
  if(neuralGPU?.isAvailable()){
   const {w,h}=dimensions(canvas);
-  if(neuralGPU.draw(w,h,yaw,pitch,zoom,viewMode,renderMode)){
+  if(neuralGPU.draw(w,h,yaw,pitch,zoom,viewMode,renderMode,time)){
    frames++;frame++;
    if(time-lastStats>1800){
     const fps=Math.round(frames*1000/Math.max(1,time-lastStats));
@@ -1103,7 +1131,15 @@ function renderOrb(time){
  }
  // Rotate every original point once; draw a quality-dependent visual subset.
  for(let i=0;i<N;i++){
-  const k=i*3,x=source[k],y=source[k+1],z=source[k+2];
+  const k=i*3,x0=source[k],y0=source[k+1],z0=source[k+2];
+  // Lightweight CPU fallback mimics the vertex shader; normalize every
+  // displaced node so the sphere remains perfectly circular.
+  const sec=time*.001;
+  const dx=.022*Math.sin(sec*.83+y0*7+z0*2.1);
+  const dy=.022*Math.sin(sec*.70+x0*7+z0*2);
+  const dz=.022*Math.sin(sec*.76+x0*2+y0*7);
+  const norm=1/Math.hypot(x0+dx,y0+dy,z0+dz);
+  const x=(x0+dx)*norm,y=(y0+dy)*norm,z=(z0+dz)*norm;
   const px=x*co+z*sy,pz=-x*sy+z*co;
   let py=y*cp-pz*sp;const depth=y*sp+pz*cp;
   // Never warp geometry by the selected visualization mode.
@@ -1169,7 +1205,14 @@ function renderOrb(time){
   const path=braidPaths[k],p=path.coordinates;
   ctx.beginPath();
   for(let i=0;i<p.length;i+=6){
-   const xy=pointProjection(p[i],p[i+1],p[i+2],
+   const x=p[i],y=p[i+1],z=p[i+2];
+   const a=Math.atan2(z,x),sec=time*.001;
+   const swell=1+.033*Math.sin(sec*.75+a*3+y*2)+
+     .022*Math.sin(sec*.49+a*5-y*4);
+   const twist=.035*Math.sin(sec*.41+y*4);
+   const ct=Math.cos(twist),st=Math.sin(twist);
+   const xy=pointProjection((x*ct-z*st)*swell,
+     y+.042*Math.sin(sec*.53+a*2),(x*st+z*ct)*swell,
      co,sy,cp,sp,cx,cy,R);
    if(i===0)ctx.moveTo(xy[0],xy[1]);else ctx.lineTo(xy[0],xy[1]);
   }
@@ -1217,22 +1260,27 @@ function renderOrb(time){
  }
 }
 function pace(){
+ if(reduced)return 1;
  if(neuralGPU?.isAvailable()){
-  if(renderMode==="ECO"||reduced)return 20;
-  return renderMode==="HIGH"?55:35;
+  if(renderMode==="ECO")return 14;
+  return renderMode==="HIGH"?40:28;
  }
- if(renderMode==="ECO"||reduced)return 12;
- if(renderMode==="HIGH")return 30;
- return lod>1?18:24;
+ if(renderMode==="ECO")return 8;
+ if(renderMode==="HIGH")return 19;
+ return lod>1?10:13;
 }
 function paint(t){
  rafId=0;
  if(document.hidden||!visualVisible)return;
- // Keep the sphere in place; GPU work only when something changes.
- lastFrame=t;
- renderOrb(t);
- perfButton.textContent=renderMode+" · "+
-  (neuralGPU?.isAvailable()?"GPU":"CANVAS")+" · ON-DEMAND";
+ // Animate node positions and braided shape without rotating or translating
+ // the core. Limit actual draw frequency based on user/device preferences.
+ if(!lastFrame || t-lastFrame>=1000/pace()){
+  lastFrame=t;
+  renderOrb(t);
+ }
+ if(!reduced) rafId=requestAnimationFrame(paint);
+ else perfButton.textContent=renderMode+" · "+
+  (neuralGPU?.isAvailable()?"GPU":"CANVAS")+" · MOTION REDUCED";
 }
 function startPainting(){
  if(!rafId && !document.hidden && visualVisible){

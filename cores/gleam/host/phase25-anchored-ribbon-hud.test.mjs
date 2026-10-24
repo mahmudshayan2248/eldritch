@@ -43,15 +43,16 @@ test("thirty independently braided toroidal filaments are generated exactly once
  assert.match(code,/gl\.drawArrays\(gl\.POINTS,0,braidDotsGPU\.count\)/);
 });
 
-test("sphere is position-anchored and only redraws for real changes",()=>{
+test("sphere stays position-anchored while throttled internal motion runs",()=>{
  const start=code.indexOf("function paint(t){");
  const end=code.indexOf("function startPainting(){",start);
  assert.ok(start>0 && end>start);
  const paint=code.slice(start,end);
- assert.doesNotMatch(paint,/rafId=requestAnimationFrame/);
+ assert.match(paint,/requestAnimationFrame\(paint\)/);
+ assert.match(paint,/t-lastFrame>=1000\/pace\(\)/);
  assert.doesNotMatch(paint,/yaw\s*\+=/);
  assert.match(paint,/renderOrb\(t\)/);
- assert.match(code,/startPainting\(\);\n\}\);/);
+ assert.match(paint,/if\(!reduced\)/);
  assert.match(code,/document\.hidden/);
  assert.match(code,/const neuralGPU=makeNeuralGPU\(\)/);
  assert.match(code,/using 2D fallback/);
