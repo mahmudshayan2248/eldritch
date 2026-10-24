@@ -13,7 +13,7 @@ import * as behavior from "./behavior-runtime.mjs";
 import * as laboratory from "./evolution-control.mjs";
 import * as mesh from "./mesh-state.mjs";
 import { runLocalWorkerBenchmark } from "./phase24-local-benchmark.mjs";
-import { commandCenterSnapshot } from "./phase25-console.mjs";
+import { commandCenterSnapshot, commandCenterModule } from "./phase25-console.mjs";
 import { inspectMeshHealth } from "./mesh-health.mjs";
 import { readMeshHealthHistory, recordMeshHealth } from "./mesh-health-history.mjs";
 import * as intelligence from "./intelligence-control.mjs";
@@ -233,8 +233,17 @@ export function serve() {
       // Authentication was verified above, before any live console read.
       if (url.pathname === "/api/v1/console/snapshot" &&
           request.method === "GET") {
+        const scope = url.searchParams.get("scope") || "full";
         return respond(response, 200, {
-          data: commandCenterSnapshot(dataDirectory()),
+          data: commandCenterSnapshot(dataDirectory(), scope),
+        });
+      }
+      if (url.pathname === "/api/v1/console/module" &&
+          request.method === "GET") {
+        // Validated, read-only, and same bearer gate as the full snapshot.
+        return respond(response, 200, {
+          data: commandCenterModule(dataDirectory(),
+            url.searchParams.get("name")),
         });
       }
       if (url.pathname === "/api/v1/console/action" &&
