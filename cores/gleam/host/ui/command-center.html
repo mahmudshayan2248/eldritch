@@ -1246,7 +1246,11 @@ function makeNeuralGPU(){
    const lines=[],cloud=[];
    for(const path of paths.slice(0,160)){
     const coords=path.coordinates,hue=path.hue;
-    cloud.push(coords[0],coords[1],coords[2],hue);
+    // Multiple visual particles sample ONE source record's filament.
+    // They are never counted as additional events/workers.
+    for(let k=0;k<=42;k+=6){
+     cloud.push(coords[k],coords[k+1],coords[k+2],hue);
+    }
     for(let k=3;k<coords.length;k+=3){
      lines.push(coords[k-3],coords[k-2],coords[k-1],hue,
        coords[k],coords[k+1],coords[k+2],hue);
