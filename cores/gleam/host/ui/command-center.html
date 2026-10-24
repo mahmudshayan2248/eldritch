@@ -929,7 +929,7 @@ for(let family=0;family<3;family++){
  for(let strand=0;strand<10;strand++){
   const along=(strand+.5)/10,phase=family*2.39996+strand*.43;
   const ax=(along-.5)*3.02+(family-1)*.09;
-  const ay=1.06+.125*Math.sin(phase);
+  const ay=1.24+.10*Math.sin(phase);
   const az=-.16+.16*Math.cos(phase);
   const bx=(along-.5)*1.18+Math.sin(phase)*.17;
   const by=.23+.53*Math.cos((along-.5)*Math.PI)*.77;
@@ -950,7 +950,7 @@ function buildSignalBridges(records){
   const x=source[k],y=source[k+1],z=source[k+2];
   const v=(i+.5)/max,phase=i*GOLD;
   const ax=(v-.5)*2.96+.13*Math.sin(phase);
-  const ay=1.12+.10*Math.cos(phase);
+  const ay=1.23+.10*Math.cos(phase);
   const az=-.22+.1*Math.sin(phase*.79);
   const coords=bridgeCurve(ax,ay,az,x,y,z,Math.sin(phase)*.20);
   const hue=record.kind==="worker"?0:record.kind==="job"?2:
