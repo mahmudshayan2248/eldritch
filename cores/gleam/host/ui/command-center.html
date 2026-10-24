@@ -356,6 +356,21 @@ function display() {
   makeRow(ev,fmtTime(e.at)+"  "+value(e.kind),
    "SEQ "+value(e.seq),"pink");
  });
+ // Geometric sphere remains decorative, but bright overlay marks are sourced
+ // exclusively from existing records (never populate fictional workers/jobs).
+ realMarkers=[];
+ const addMarkers=(items,kind,color,offset,stride)=>{
+  if(!Array.isArray(items))return;
+  items.slice(0,128).forEach((row,i)=>{
+   realMarkers.push({point:(offset+i*stride)%1900,kind,color,
+    label:String(row?.id??row?.seq??row?.key??kind)});
+  });
+ };
+ addMarkers(workers,"worker","#18f4b1",23,53);
+ addMarkers(jobs,"job","#ff4cae",159,71);
+ addMarkers(events,"event","#16deff",317,97);
+ addMarkers(flows,"workflow","#ffd36d",461,109);
+ set("live-marks",realMarkers.length);
  fillDots("mesh-dots",wc);fillDots("worker-dots",wc);
  fillDots("doctor-dots",0); // No invented safety status dots.
  const led=$("conn");led.className="connection"+(connected?"":" offline");
@@ -560,6 +575,7 @@ for(let band=0;band<30;band++){
 let yaw=.14,pitch=.16,zoom=1,dragging=false,prevX=0,prevY=0;
 let visualVisible=true,rafId=0,lastFrame=0,lastStats=0,frames=0,frame=0;
 let renderMode="AUTO",lod=1,rollingCost=0,qualityChecks=0;
+let realMarkers=[]; // positions correspond only to existing ledger records.
 const perfButton=$("perf-mode");
 const canvasDims=new WeakMap();
 const tabs=[...document.querySelectorAll(".tab canvas")];
@@ -580,43 +596,47 @@ function dimensions(c){
 function remeasure(c){
  canvasDims.delete(c);dimensions(c);
 }
-function redrawTabs(){
- for(let index=0;index<tabs.length;index++){
-  const c=tabs[index],context=c.getContext("2d");
-  const {w,h}=dimensions(c);
-  context.clearRect(0,0,w,h);
-  for(let line=0;line<12;line++){
-   context.beginPath();
-   context.strokeStyle=colors[(line+index)%6];
-   context.globalAlpha=.2+line*.022;
-   for(let j=0;j<48;j++){
-    const x=j/47*w;
-    const y=h*.45+Math.sin(j*.19+line*.37)*h*.18+
-      Math.cos(j*.065+line*.7)*h*.13;
-    if(j===0)context.moveTo(x,y);else context.lineTo(x,y);
-   }
-   context.stroke();
-  }
-  context.globalAlpha=1;
+// Five previews and two miniature readouts now plot REAL ledger counters.
+// No sine waves, fictitious measurements or random particle clouds.
+function drawMetricCanvas(canvas,rows) {
+ const context=canvas.getContext("2d");
+ const {w,h}=dimensions(canvas);
+ context.clearRect(0,0,w,h);
+ const data=rows.filter(x=>measured(x.value)!==null).slice(0,9);
+ const max=Math.max(0,...data.map(x=>x.value));
+ if(!data.length || max===0) {
+  context.fillStyle="#7295b7";
+  context.font=Math.max(10,Math.round(h*.15))+"px ui-monospace,monospace";
+  context.textAlign="center";
+  context.fillText(data.length?"NO RECORDED ACTIVITY":"NO DATA",w/2,h*.53);
+  return;
  }
+ const gap=w/(data.length+1);
+ for(let i=0;i<data.length;i++){
+  const row=data[i];
+  const tall=(row.value/max)*(h*.65);
+  const x=(i+1)*gap;
+  context.fillStyle=colors[i%colors.length];
+  context.globalAlpha=.78;
+  context.fillRect(x-gap*.25,h*.81-tall,gap*.5,tall);
+  context.globalAlpha=1;
+  context.fillStyle="#b5d6f1";
+  context.font=Math.max(9,Math.round(h*.12))+"px ui-monospace,monospace";
+  context.textAlign="center";
+  context.fillText(row.short||String(i+1),x,h*.96,Math.max(10,gap*.9));
+ }
+ context.globalAlpha=1;
+}
+function redrawTabs(){
+ const data=currentMetrics();
+ const keys=["identity","routing","jobs","capacity","health"];
+ tabs.forEach((c,i)=>drawMetricCanvas(c,data[keys[i]]));
 }
 function redrawMinis(){
  if(document.hidden)return;
- for(const c of minis){
-  const context=c.getContext("2d");
-  const {w,h,ratio}=dimensions(c);
-  context.clearRect(0,0,w,h);
-  context.save();context.translate(w/2,h/2);
-  const rad=Math.min(w,h)*.36;
-  for(let j=0;j<125;j++){
-   const a=j*2.4+frame*.015;
-   const y=Math.sin(j*2.4+frame*.02)*rad*.75;
-   const x=Math.cos(a)*rad;
-   context.fillStyle=colors[j%6];context.globalAlpha=.34+Math.sin(j*.43)**2*.45;
-   context.fillRect(x,y,1.3*ratio,1.3*ratio);
-  }
-  context.restore();
- }
+ const data=currentMetrics();
+ if(minis[0])drawMetricCanvas(minis[0],data.identity);
+ if(minis[1])drawMetricCanvas(minis[1],data.routing);
 }
 const onResize=()=>{
  for(const c of [canvas,...tabs,...minis])remeasure(c);
@@ -703,7 +723,20 @@ function renderOrb(time){
   ctx.globalAlpha=.85;ctx.shadowColor=ctx.fillStyle;
   ctx.shadowBlur=5*ratio;ctx.fill();
  }
- ctx.shadowBlur=0;ctx.globalAlpha=.34;ctx.lineWidth=.72*ratio;
+ // Actual records stand out as larger, colored edge-lit marks.
+ // No data record -> no extra mark on the procedural mesh.
+ ctx.shadowBlur=0;ctx.lineWidth=1.35*ratio;
+ for(const record of realMarkers){
+  const n=record.point,depth=projectedZ[n];
+  if(depth<-.2)continue; // hide markers behind the spherical surface
+  const x=projectedX[n],y=projectedY[n];
+  const rad=3.1*ratio;
+  ctx.globalAlpha=.94;
+  ctx.strokeStyle=record.color;ctx.beginPath();
+  ctx.arc(x,y,rad+1,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle=record.color;ctx.beginPath();ctx.arc(x,y,rad*.48,0,Math.PI*2);ctx.fill();
+ }
+ ctx.globalAlpha=.34;ctx.lineWidth=.72*ratio;
  // Complex strands are still visible but precomputed (no thousands of
  // Math.sin/cos calls per frame, no stroke per particle).
  for(let band=0;band<laces.length;band+=bandStep){
@@ -805,7 +838,7 @@ if(typeof IntersectionObserver==="function"){
  },{threshold:.01});
  watcher.observe(canvas);
 }
-setInterval(()=>{if(!document.hidden)redrawMinis();},1300);
+// Actual data refreshes redraw the small readouts; no idle timer needed.
 onResize();
 startPainting();
 drawRealCharts();
