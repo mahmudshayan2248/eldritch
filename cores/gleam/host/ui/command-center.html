@@ -301,7 +301,8 @@ function display() {
  memory=read("memory")||{}, events=read("events")||[],
  doctor=read("doctor")||{};
  const counts=mesh.counts||{};
- const wc=workers.length, jc=jobs.length;
+ const wc=Array.isArray(read("workers"))?workers.length:null;
+ const jc=read("mesh")?Object.values(counts).reduce((n,x)=>n+(measured(x)??0),0):null;
  const mode=safe.mode||"unknown";
  const connected=Boolean(snapshot);
  set("top-state",mode.toUpperCase());$("top-led").className="led"+(mode==="running"?"":" off");
@@ -336,9 +337,13 @@ function display() {
  set("capacity-count",cap.counts?.workers);set("cap-fresh-n",cap.counts?.fresh);
  set("cap-pressure-n",cap.counts?.pressure);set("cap-stale-n",cap.counts?.stale);
  ["fresh","pressure","stale"].forEach(k=>{
-  const total=Math.max(1,num(cap.counts?.workers));
-  const pct=Math.min(100,100*num(cap.counts?.[k])/total);
+  const total=measured(cap.counts?.workers);
+  const measuredValue=measured(cap.counts?.[k]);
+  const pct=total!==null && measuredValue!==null && total>0 ?
+   Math.min(100,100*measuredValue/total) : 0;
   $("cap-"+k).style.width=pct+"%";
+  $("cap-"+k).title=total===null?"No measured worker capacity":
+   String(measuredValue??0)+" of "+total+" workers";
  });
  set("dist-enabled",!read("distribution")?"—":dist.balancingEnabled?"ENABLED":"DEFAULT FIFO");
  set("dist-ahead",dist.policy?.maxAhead);set("dist-grace",
@@ -347,7 +352,7 @@ function display() {
  set("sched-limit",sched.config?.scanLimit);
  set("sched-window",sched.config?.maxBypassMs===undefined?"—":sched.config.maxBypassMs+"ms");
  set("safety-mode",mode.toUpperCase());set("safety-revision",safe.revision);
- $("safety-bar").style.width=mode==="running"?"100%":"18%";
+ $("safety-bar").style.width=safe.workAllowed===undefined?"0%":safe.workAllowed?"100%":"0%";
  const memoryVal=memory.records??memory.totalRecords??memory.count??memory.total;
  set("memory-count",memoryVal);set("memory-events",core.eventCount);
  const ev=$("event-stream");ev.replaceChildren();
@@ -372,7 +377,9 @@ function display() {
  addMarkers(flows,"workflow","#ffd36d",461,109);
  set("live-marks",realMarkers.length);
  fillDots("mesh-dots",wc);fillDots("worker-dots",wc);
- fillDots("doctor-dots",0); // No invented safety status dots.
+ fillDots("doctor-dots",safe.workAllowed===undefined?0:1);
+ const safetyDot=$("doctor-dots").firstElementChild;
+ if(safetyDot){safetyDot.style.background=safe.workAllowed?"var(--green)":"var(--red)";}
  const led=$("conn");led.className="connection"+(connected?"":" offline");
  led.textContent=connected?"● LINK ACTIVE / "+new Date(snapshot.at).toLocaleTimeString():"● DISCONNECTED";
  lastSynced=Date.now();
