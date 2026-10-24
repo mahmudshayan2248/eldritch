@@ -64,7 +64,8 @@ test("frictionless localhost cookie is HttpOnly, host-bound and scoped only to d
  const root=await call("/");
  assert.equal(root.status,200);
  const html=await root.text();
- assert.ok(html.includes("ELDRITCH CORE"));
+ assert.ok(html.includes('id="orb"'));
+ assert.ok(!html.includes('class="core-sigil"'));
  assert.equal(html.includes(bearer),false);
  assert.equal(html.includes(worker.token),false);
  const setCookie=root.headers.get("set-cookie");
