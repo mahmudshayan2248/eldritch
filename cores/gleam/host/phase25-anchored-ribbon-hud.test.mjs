@@ -21,7 +21,7 @@ test("HUD is valid JavaScript and preserves no-login safety controls",()=>{
  assert.match(html,/id="perf-mode"/);
 });
 
-test("thirty independently braided toroidal filaments are generated exactly once",()=>{
+test("thirty enlarged external neural guides are generated exactly once",()=>{
  const begin=code.indexOf("const braidPaths=[];");
  const end=code.indexOf("function makeNeuralGPU()",begin);
  assert.ok(begin>0&&end>begin);
@@ -82,9 +82,11 @@ test("larger centered layout contains 14 real-data wave-mesh chart panels",()=>{
 test("source geometry is decorative while recorded highlights are real",()=>{
  assert.match(code,/const N=1900/);
  assert.match(code,/const braidPaths=\[\]/);
- assert.match(html,/PROCEDURAL SPHERE & BRAIDS/);
+ assert.match(html,/NEURAL BRIDGES/);
+ assert.match(html,/PROCEDURAL GUIDES ARE DECORATIVE/);
  assert.match(code,/addMarkers\(workers,"worker"/);
  assert.match(code,/addMarkers\(jobs,"job"/);
  assert.match(code,/addMarkers\(events,"event"/);
- assert.match(code,/if\(neuralGPU\?\.isAvailable\(\)\) neuralGPU\.updateMarkers\(realMarkers\)/);
+ assert.match(code,/neuralGPU\.updateMarkers\(realMarkers\)/);
+ assert.match(code,/neuralGPU\.updateSignals\(liveBridges\)/);
 });

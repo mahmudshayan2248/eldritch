@@ -48,7 +48,7 @@ test("braided ribbons change their own shape, independent of center location",()
  assert.match(inline,/breathe=\.033\*sin\(uTime\*\.75/);
  assert.match(inline,/fold=\.022\*sin\(uTime\*\.49/);
  assert.match(inline,/twist=\.035\*sin\(uTime\*\.41/);
- assert.match(inline,/gl\.uniform1f\(uniforms\.uMotion,2\.0\); \/\/ braided orbital morphing/);
+ assert.match(inline,/gl\.uniform1f\(uniforms\.uMotion,2\.0\); \/\/ enlarged outer neural guides/);
  assert.match(inline,/bind\(braidLinesGPU\);gl\.drawArrays\(gl\.LINES/);
  assert.match(inline,/bind\(braidDotsGPU\);gl\.drawArrays\(gl\.POINTS/);
  assert.doesNotMatch(inline,/Math\.random/);

@@ -284,8 +284,8 @@ button:focus-visible,.panel:focus-visible{outline:2px solid var(--cyan);outline-
   </aside>
   <main class="central">
     <div class="visual-heading"><span>◈ &nbsp; CORE OBSERVATORY</span><em>PROCEDURAL NEURAL FIELD · REAL MARKERS</em></div>
-<section class="orb-shell"><canvas class="orb" id="orb" role="img" aria-label="Animated neural mesh visualization; visual simulation, not a physical network map"></canvas><div class="orb-mode">◈ <span id="visual-mode">NEURAL CORE</span> / EXACT SPHERICAL FRAME · LIVE DATA MARKERS</div><div class="orbit-label a">INGEST<small>AUTHORISED INPUT</small></div><div class="orbit-label b">PROCESS<small>BOUNDED TASKS</small></div><div class="orbit-label c">MEMORY<small>PROVENANCE</small></div><div class="orbit-label d">ROUTE<small>WORKER MESH</small></div><div class="orbit-label e">MONITOR<small>TELEMETRY</small></div><div class="orbit-label f">RECOVER<small>FENCED LEASES</small></div>
-<div class="orb-hint">DRAG TO ROTATE · SCROLL TO ZOOM · PROCEDURAL SPHERE & BRAIDS · <span id="live-marks">0</span> HIGHLIGHTED REAL RECORDS</div><button class="smalltag perf-toggle" id="perf-mode" type="button" aria-label="Change neural render quality">AUTO · CALIBRATING</button>
+<section class="orb-shell"><canvas class="orb" id="orb" role="img" aria-label="Animated neural mesh visualization; visual simulation, not a physical network map"></canvas><div class="orb-mode">◈ <span id="visual-mode">NEURAL CORE</span> / JADE · AMBER · CORAL NEURAL BRIDGE</div><div class="orbit-label a">INGEST<small>AUTHORISED INPUT</small></div><div class="orbit-label b">PROCESS<small>BOUNDED TASKS</small></div><div class="orbit-label c">MEMORY<small>PROVENANCE</small></div><div class="orbit-label d">ROUTE<small>WORKER MESH</small></div><div class="orbit-label e">MONITOR<small>TELEMETRY</small></div><div class="orbit-label f">RECOVER<small>FENCED LEASES</small></div>
+<div class="orb-hint">NEURAL BRIDGES · <span id="bridge-count">0</span> SOURCE-CONNECTED FIBERS · <span id="live-marks">0</span> REAL MARKERS · PROCEDURAL GUIDES ARE DECORATIVE</div><button class="smalltag perf-toggle" id="perf-mode" type="button" aria-label="Change neural render quality">AUTO · CALIBRATING</button>
 </section>
 <nav class="tabs" aria-label="Neural views"><button class="tab active" data-visual="0"><canvas></canvas><label>NEURAL CORE</label></button><button class="tab" data-visual="1"><canvas></canvas><label>NETWORK MAP</label></button><button class="tab" data-visual="2"><canvas></canvas><label>DATA FLOW</label></button><button class="tab" data-visual="3"><canvas></canvas><label>VECTOR SPACE</label></button><button class="tab" data-visual="4"><canvas></canvas><label>OPERATIONS</label></button></nav>
   </main>
@@ -712,8 +712,14 @@ function display() {
  addMarkers(jobs,"job","#ff4cae",159,71);
  addMarkers(events,"event","#16deff",317,97);
  addMarkers(flows,"workflow","#ffd36d",461,109);
+ addMarkers(read("memories"),"memory","#b7ff73",607,83);
+ liveBridges=buildSignalBridges(realMarkers);
  set("live-marks",realMarkers.length);
- if(neuralGPU?.isAvailable()) neuralGPU.updateMarkers(realMarkers);
+ set("bridge-count",liveBridges.length);
+ if(neuralGPU?.isAvailable()){
+  neuralGPU.updateMarkers(realMarkers);
+  neuralGPU.updateSignals(liveBridges);
+ }
  startPainting();
  fillDots("mesh-dots",wc);fillDots("worker-dots",wc);
  fillDots("doctor-dots",safe.workAllowed===undefined?0:1);
@@ -759,6 +765,7 @@ async function loadModule(name) {
   if(section.available) snapshot.sections[name].data=section.data;
   else snapshot.sections[name].error=section.error;
   moduleFetchedAt.set(name,Date.now());
+  if(name==="memories")display(); // refresh genuine memory-linked fibers
   if($("drawer").classList.contains("open")&&selectedModule===name)renderInspector();
  } catch(e) {notify("Module inspection: "+e.message,true);}
 }
@@ -775,6 +782,7 @@ async function refresh() {
   const nextSnapshot=await request("/api/v1/console/snapshot?scope=overview");
   snapshot=snapshot?{...nextSnapshot,sections:{...snapshot.sections,...nextSnapshot.sections}}:nextSnapshot;
   display();
+  if(!moduleFetchedAt.has("memories")) void loadModule("memories");
   if($("drawer").classList.contains("open") &&
      Date.now()-(moduleFetchedAt.get(selectedModule)||0)>20000){
     void loadModule(selectedModule);
@@ -900,25 +908,57 @@ for(let band=0;band<30;band++){
  }
  laces.push(lace);
 }
-// Procedural cyan/magenta braided particle ribbons, not measurements.
-// Precompute fixed geometry once; the shader morphs it across time.
+// Larger external neural-bridge guides — three warm-colored fiber families.
+// Procedural fibers are a visual frame, not a fabricated worker network.
+// Each Bézier fiber STARTS beyond the sphere and ENDS on its unit surface.
+const outerColors=["#c4ff77","#ffb878","#ff806d"];
 const braidPaths=[];
-for(let family=0;family<3;family++){
- const phase=family*Math.PI*2/3;
- for(let strand=0;strand<10;strand++){
-  const coordinates=new Float32Array(97*3);
-  for(let i=0;i<=96;i++){
-   const a=i/96*Math.PI*2;
-   const tilt=a+phase*.16;
-   const cross=strand*Math.PI/5+3*a;
-   const radius=1.07+.10*Math.cos(3*a+phase)+.085*Math.cos(cross);
-   const k=i*3;
-   coordinates[k]=radius*Math.cos(tilt);
-   coordinates[k+1]=.39*Math.sin(2*a+phase)+.087*Math.sin(cross);
-   coordinates[k+2]=radius*Math.sin(tilt);
-  }
-  braidPaths.push({family,coordinates});
+function bridgeCurve(ax,ay,az,bx,by,bz,offset=0){
+ const result=new Float32Array(97*3);
+ const cx=ax*.84+bx*.16+offset,cy=ay+.075,cz=az+.12;
+ const dx=ax*.35+bx*.65-offset*.4,dy=by+.26,dz=bz+.18;
+ for(let i=0;i<=96;i++){
+  const t=i/96,u=1-t,uu=u*u,tt=t*t,k=i*3;
+  result[k]=uu*u*ax+3*uu*t*cx+3*u*tt*dx+tt*t*bx;
+  result[k+1]=uu*u*ay+3*uu*t*cy+3*u*tt*dy+tt*t*by;
+  result[k+2]=uu*u*az+3*uu*t*cz+3*u*tt*dz+tt*t*bz;
  }
+ return result;
+}
+for(let family=0;family<3;family++){
+ for(let strand=0;strand<10;strand++){
+  const along=(strand+.5)/10,phase=family*2.39996+strand*.43;
+  const ax=(along-.5)*3.02+(family-1)*.09;
+  const ay=1.24+.10*Math.sin(phase);
+  const az=-.16+.16*Math.cos(phase);
+  const bx=(along-.5)*1.18+Math.sin(phase)*.17;
+  const by=.23+.53*Math.cos((along-.5)*Math.PI)*.77;
+  const bz=Math.sqrt(Math.max(.05,1-bx*bx-by*by));
+  const coords=bridgeCurve(ax,ay,az,bx,by,bz,
+    (family-1)*.14);
+  braidPaths.push({family,coordinates:coords});
+ }
+}
+// Individual glowing connection fibers are built from actual source records
+// on status refresh. No fabricated workers/jobs/events are generated.
+function buildSignalBridges(records){
+ const paths=[];
+ if(!Array.isArray(records) || records.length===0)return paths;
+ const max=Math.min(160,records.length);
+ for(let i=0;i<max;i++){
+  const record=records[i],index=record.point,k=index*3;
+  const x=source[k],y=source[k+1],z=source[k+2];
+  const v=(i+.5)/max,phase=i*GOLD;
+  const ax=(v-.5)*2.96+.13*Math.sin(phase);
+  const ay=1.23+.10*Math.cos(phase);
+  const az=-.22+.1*Math.sin(phase*.79);
+  const coords=bridgeCurve(ax,ay,az,x,y,z,Math.sin(phase)*.20);
+  const hue=record.kind==="worker"?0:record.kind==="job"?2:
+    record.kind==="workflow"?1:record.kind==="memory"?0:1;
+  paths.push({coordinates:coords,hue,kind:record.kind,
+    id:record.label});
+ }
+ return paths;
 }
 // Hardware-accelerated neural field (WebGL1): uploaded once, drawn with
 // 3-7 GPU draw calls per frame instead of thousands of CPU Canvas operations.
@@ -950,20 +990,35 @@ function makeNeuralGPU(){
    "uniform float uShift;",
    "uniform float uTime;",
    "uniform float uMotion;",
+   "uniform float uSignal;",
    "varying float vHue;",
    "varying float vDepth;",
    "void main(){",
    " vec3 p=aPosition;",
    // Distinct motion families: internal nodes flow ON the unit sphere while
    // surrounding ribbons breathe slowly and never move the sphere center.
-   " if(uMotion>1.5){",
+   " if(uMotion>2.5){",
+   "  float envelope=clamp((length(p)-1.01)*2.8,0.0,1.0);",
+   "  vec3 delta=vec3(",
+   "    sin(uTime*.83+p.y*7.0+p.z*2.1),",
+   "    sin(uTime*.70+p.x*7.0+p.z*2.0),",
+   "    sin(uTime*.76+p.x*2.0+p.y*7.0));",
+   "  vec3 attached=normalize(p+delta*.022);",
+   "  float speed=.24+uSignal*.36;",
+   "  vec3 wave=vec3(",
+   "    sin(uTime*speed+p.y*4.5+p.x*2.0+aHue),",
+   "    cos(uTime*(speed*.76)+p.x*3.5+aHue),",
+   "    sin(uTime*(speed*.62)+p.z*5.0+aHue));",
+   "  p=mix(attached,p+wave*(.016+.049*uSignal)*envelope,envelope);",
+   " }else if(uMotion>1.5){",
    "  float a=atan(p.z,p.x);",
    "  float breathe=.033*sin(uTime*.75+a*3.0+p.y*2.0);",
    "  float fold=.022*sin(uTime*.49+a*5.0-p.y*4.0);",
    "  float twist=.035*sin(uTime*.41+p.y*4.0);",
    "  float ct=cos(twist),st=sin(twist);",
-   "  p.xz=mat2(ct,-st,st,ct)*p.xz*(1.0+breathe+fold);",
-   "  p.y+=.042*sin(uTime*.53+a*2.0);",
+   "  float envelope=clamp((length(p)-1.01)*2.8,0.0,1.0);",
+   "  p.xz=mat2(ct,-st,st,ct)*p.xz*(1.0+(breathe+fold)*envelope*(.55+uSignal*.8));",
+   "  p.y+=.042*sin(uTime*.53+a*2.0)*envelope*(.55+uSignal*.8);",
    " }else if(uMotion>.5){",
    "  vec3 delta=vec3(",
    "    sin(uTime*.83+p.y*7.0+p.z*2.1),",
@@ -989,7 +1044,16 @@ function makeNeuralGPU(){
    "varying float vDepth;",
    "uniform float uAlpha;",
    "uniform float uPoints;",
+   "uniform float uPalette;",
    "vec3 palette(float h){",
+   " if(uPalette>0.5){",
+   "  if(h<.5)return vec3(.77,1.0,.46);",
+   "  if(h<1.5)return vec3(1.0,.72,.47);",
+   "  if(h<2.5)return vec3(1.0,.47,.40);",
+   "  if(h<3.5)return vec3(.57,1.0,.63);",
+   "  if(h<4.5)return vec3(1.0,.86,.56);",
+   "  return vec3(.98,.60,.58);",
+   " }",
    " if(h<0.5)return vec3(.075,.86,1.0);",
    " if(h<1.5)return vec3(.27,.49,1.0);",
    " if(h<2.5)return vec3(.64,.45,1.0);",
@@ -1026,7 +1090,7 @@ function makeNeuralGPU(){
   const aPos=gl.getAttribLocation(program,"aPosition");
   const aHue=gl.getAttribLocation(program,"aHue");
   const uniforms={};
-  for(const key of ["uScale","uAngle","uCenterY","uPointSize","uShift","uAlpha","uPoints","uTime","uMotion"])
+  for(const key of ["uScale","uAngle","uCenterY","uPointSize","uShift","uAlpha","uPoints","uTime","uMotion","uSignal","uPalette"])
    uniforms[key]=gl.getUniformLocation(program,key);
   gl.enableVertexAttribArray(aPos);gl.enableVertexAttribArray(aHue);
   function upload(array,usage=gl.STATIC_DRAW){
@@ -1063,7 +1127,7 @@ function makeNeuralGPU(){
   const braidLines=[];
   const braidDots=[];
   for(const path of braidPaths){
-   const p=path.coordinates,hue=[0,3,2][path.family];
+   const p=path.coordinates,hue=[0,1,2][path.family];
    for(let i=3;i<p.length;i+=3){
     braidLines.push(p[i-3],p[i-2],p[i-1],hue,
       p[i],p[i+1],p[i+2],hue);
@@ -1079,6 +1143,9 @@ function makeNeuralGPU(){
   const connections=upload(lineArray);
   const orbit=upload(ringArray);
   let markers=upload([],gl.DYNAMIC_DRAW);
+  const signalLines=upload([],gl.DYNAMIC_DRAW);
+  const signalCloud=upload([],gl.DYNAMIC_DRAW);
+  let actualActivity=0;
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
   gl.disable(gl.DEPTH_TEST);
@@ -1110,6 +1177,8 @@ function makeNeuralGPU(){
    gl.uniform1f(uniforms.uCenterY,.02);
    gl.uniform1f(uniforms.uShift,mode);
    gl.uniform1f(uniforms.uTime,time*.001);
+   gl.uniform1f(uniforms.uSignal,actualActivity);
+   gl.uniform1f(uniforms.uPalette,0.0); // original sphere colors preserved
    gl.uniform1f(uniforms.uPoints,0);
    gl.uniform1f(uniforms.uMotion,1.0); // nerve points and their links flow
    gl.uniform1f(uniforms.uAlpha,quality==="ECO"?.10:.16);
@@ -1117,10 +1186,19 @@ function makeNeuralGPU(){
    gl.uniform1f(uniforms.uMotion,0.0); // preserve exact round silhouette
    gl.uniform1f(uniforms.uAlpha,quality==="ECO"?.18:.29);
    bind(filaments);gl.drawArrays(gl.LINES,0,filaments.count);
-   gl.uniform1f(uniforms.uMotion,2.0); // braided orbital morphing
-   gl.uniform1f(uniforms.uAlpha,quality==="ECO"?.22:.32);
+   gl.uniform1f(uniforms.uMotion,2.0); // enlarged outer neural guides
+   gl.uniform1f(uniforms.uPalette,1.0); // warm exterior jade / gold / coral
+   gl.uniform1f(uniforms.uShift,0.0);
+   gl.uniform1f(uniforms.uAlpha,quality==="ECO"?.12:.25);
    bind(braidLinesGPU);gl.drawArrays(gl.LINES,0,braidLinesGPU.count);
+   gl.uniform1f(uniforms.uMotion,3.0); // real-record exterior-to-core fibers
+   gl.uniform1f(uniforms.uAlpha,quality==="ECO"?.28:.51);
+   if(signalLines.count) {
+    bind(signalLines);gl.drawArrays(gl.LINES,0,signalLines.count);
+   }
    gl.uniform1f(uniforms.uMotion,0.0);
+   gl.uniform1f(uniforms.uPalette,0.0);
+   gl.uniform1f(uniforms.uShift,mode);
    gl.uniform1f(uniforms.uAlpha,.18);
    bind(orbit);gl.drawArrays(gl.LINES,0,orbit.count);
    gl.uniform1f(uniforms.uPoints,1);
@@ -1130,8 +1208,18 @@ function makeNeuralGPU(){
    bind(vertices);gl.drawArrays(gl.POINTS,0,vertices.count);
    gl.uniform1f(uniforms.uPointSize,quality==="ECO"?1.7:2.4);
    gl.uniform1f(uniforms.uMotion,2.0);
-   gl.uniform1f(uniforms.uAlpha,.66);
+   gl.uniform1f(uniforms.uPalette,1.0);
+   gl.uniform1f(uniforms.uShift,0.0);
+   gl.uniform1f(uniforms.uAlpha,.75);
    bind(braidDotsGPU);gl.drawArrays(gl.POINTS,0,braidDotsGPU.count);
+   if(signalCloud.count){
+    gl.uniform1f(uniforms.uMotion,3.0);
+    gl.uniform1f(uniforms.uPointSize,quality==="ECO"?3.1:4.8);
+    gl.uniform1f(uniforms.uAlpha,.94);
+    bind(signalCloud);gl.drawArrays(gl.POINTS,0,signalCloud.count);
+   }
+   gl.uniform1f(uniforms.uPalette,0.0);
+   gl.uniform1f(uniforms.uShift,mode);
    if(markers.count){
     gl.uniform1f(uniforms.uMotion,1.0); // real markers track their source points
     gl.uniform1f(uniforms.uPointSize,7.0);
@@ -1153,7 +1241,32 @@ function makeNeuralGPU(){
    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(list),gl.DYNAMIC_DRAW);
    markers.count=list.length/4;
   }
-  return {draw,updateMarkers,isAvailable:()=>good};
+  function updateSignals(paths){
+   if(!good)return;
+   const lines=[],cloud=[];
+   for(const path of paths.slice(0,160)){
+    const coords=path.coordinates,hue=path.hue;
+    // Multiple visual particles sample ONE source record's filament.
+    // They are never counted as additional events/workers.
+    for(let k=0;k<=42;k+=6){
+     cloud.push(coords[k],coords[k+1],coords[k+2],hue);
+    }
+    for(let k=3;k<coords.length;k+=3){
+     lines.push(coords[k-3],coords[k-2],coords[k-1],hue,
+       coords[k],coords[k+1],coords[k+2],hue);
+    }
+   }
+   gl.bindBuffer(gl.ARRAY_BUFFER,signalLines.buffer);
+   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(lines),gl.DYNAMIC_DRAW);
+   signalLines.count=lines.length/4;
+   gl.bindBuffer(gl.ARRAY_BUFFER,signalCloud.buffer);
+   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(cloud),gl.DYNAMIC_DRAW);
+   signalCloud.count=cloud.length/4;
+   // Activity is derived only from the count of genuine loaded records.
+   actualActivity=paths.length?
+    Math.min(1,Math.log1p(paths.length)/Math.log(161)):0;
+  }
+  return {draw,updateMarkers,updateSignals,isAvailable:()=>good};
  } catch(error){
   if(layer)layer.remove();
   console.warn("ELDRITCH GPU renderer unavailable; using 2D fallback:",String(error).slice(0,160));
@@ -1166,6 +1279,7 @@ let yaw=.14,pitch=.16,zoom=1,dragging=false,prevX=0,prevY=0;
 let visualVisible=true,rafId=0,lastFrame=0,lastStats=0,frames=0,frame=0;
 let renderMode="AUTO",lod=1,rollingCost=0,qualityChecks=0;
 let realMarkers=[]; // positions correspond only to existing ledger records.
+let liveBridges=[]; // generated solely from these real records.
 const perfButton=$("perf-mode");
 const canvasDims=new WeakMap();
 const tabs=[...document.querySelectorAll(".tab canvas")];
@@ -1344,8 +1458,36 @@ function renderOrb(time){
      co,sy,cp,sp,cx,cy,R);
    if(i===0)ctx.moveTo(xy[0],xy[1]);else ctx.lineTo(xy[0],xy[1]);
   }
-  ctx.strokeStyle=colors[[0,3,2][path.family]];
-  ctx.lineWidth=.75*ratio;ctx.stroke();
+  ctx.strokeStyle=outerColors[path.family];
+  ctx.lineWidth=.86*ratio;ctx.stroke();
+ }
+ // Only verified record-bound external fibers are drawn. Their exterior
+ // anchors form a real-observation point cloud, and every fiber terminates
+ // on the source-linked point of the existing neural sphere.
+ if(liveBridges.length){
+  const budget=renderMode==="ECO"?14:renderMode==="HIGH"?64:32;
+  const step=Math.max(1,Math.ceil(liveBridges.length/budget));
+  const activity=Math.min(1,Math.log1p(liveBridges.length)/Math.log(161));
+  ctx.globalAlpha=.53;ctx.shadowBlur=0;
+  for(let n=0;n<liveBridges.length;n+=step){
+   const item=liveBridges[n],p=item.coordinates;
+   ctx.beginPath();
+   let startX=0,startY=0;
+   for(let i=0;i<p.length;i+=6){
+    const x=p[i],y=p[i+1],z=p[i+2],timePhase=time*.001;
+    const mix=Math.max(0,Math.min(1,Math.hypot(x,y,z)-1.01));
+    const wx=(.012+.049*activity)*mix*Math.sin(timePhase*.31+x*4+item.hue);
+    const wy=(.016+.041*activity)*mix*Math.cos(timePhase*.29+y*3+item.hue);
+    const out=pointProjection(x+wx,y+wy,z,co,sy,cp,sp,cx,cy,R);
+    if(i===0){ctx.moveTo(out[0],out[1]);startX=out[0];startY=out[1];}
+    else ctx.lineTo(out[0],out[1]);
+   }
+   ctx.lineWidth=.9*ratio;
+   ctx.strokeStyle=outerColors[item.hue%3];
+   ctx.stroke();
+   ctx.fillStyle=outerColors[item.hue%3];
+   ctx.beginPath();ctx.arc(startX,startY,2.5*ratio,0,Math.PI*2);ctx.fill();
+  }
  }
  ctx.globalAlpha=.34;ctx.lineWidth=.72*ratio;
  // Complex strands are still visible but precomputed (no thousands of
