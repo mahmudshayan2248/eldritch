@@ -16,6 +16,64 @@ button,input,textarea{font:inherit}button{cursor:pointer;color:inherit}.shell{po
 .overlay{position:fixed;z-index:50;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(10px)}.modal{width:min(480px,92vw);padding:28px;border:1px solid #2f80bf;background:radial-gradient(circle at 50% 0,#173b5e,#030e1f 70%);box-shadow:0 0 60px #0c8cff44;border-radius:12px}.modal h2{letter-spacing:.28em;font:400 23px system-ui;margin:0 0 10px}.modal p{color:#86a9cb;font-size:12px}.modal input,.drawer input,.drawer select{background:#030f21;border:1px solid #31628a;border-radius:4px;color:#fff;width:100%;padding:12px;margin:12px 0;outline:0}.modal input:focus,.drawer input:focus{border-color:var(--cyan)}.drawer{position:fixed;z-index:35;top:70px;right:15px;bottom:14px;width:min(560px,calc(100vw - 30px));transform:translateX(calc(100% + 25px));transition:transform .3s;background:#041322f8;border:1px solid #2675aa;box-shadow:-20px 0 60px #000b,0 0 30px #118ff433;border-radius:8px;padding:19px;overflow:auto}.drawer.open{transform:translateX(0)}.drawer-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1a4b73;padding-bottom:12px}.drawer-head h2{margin:0;font:500 18px system-ui;letter-spacing:.15em}.drawer pre{white-space:pre-wrap;word-break:break-word;color:#9aceff;font-size:11px;line-height:1.65}.drawer-note{font-size:10px;color:#708ea9;margin:12px 0}.toast{position:fixed;z-index:80;bottom:64px;left:50%;transform:translateX(-50%);background:#09203bf7;border:1px solid #2b9aff;color:#cdf4ff;padding:12px 20px;border-radius:7px;max-width:min(85vw,700px);display:none;box-shadow:0 0 30px #0077ff45}.foot{text-align:center;color:#527398;font-size:9px;letter-spacing:.18em;padding:3px}.hide{display:none!important}body.locked .shell{filter:blur(5px);pointer-events:none}
 @media(max-width:1250px){.chassis{grid-template-columns:225px minmax(330px,1fr) 225px}.top{grid-template-columns:245px 1fr 210px}.topstats{gap:10px}.topstats span{font-size:9px}.brand{font-size:22px}.panel-body{padding:8px}.orbit-label{display:none}}@media(max-width:950px){.top{grid-template-columns:1fr auto}.topstats{display:none}.chassis{grid-template-columns:1fr}.central{order:-1}.rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.rail .panel{min-height:120px}.orb-shell{height:570px;flex:none}.lower{height:auto;min-height:140px}.shell{gap:8px}.command-strip{position:sticky;bottom:5px;z-index:10}}@media(max-width:540px){.tabs{grid-template-columns:repeat(3,1fr);height:auto}.tab{height:82px}.tab:nth-child(n+4){display:none}.orb-shell{height:470px}.orbit-label{display:none}.lower{grid-template-columns:1fr}.rail{grid-template-columns:1fr}.topright{font-size:8px}.brand{font-size:19px}.core-sigil .logo{font-size:14px}.coremetrics{gap:12px!important}.action{padding:7px}.major{font-size:22px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Phase 25 precision sphere / data integrity / readable HUD. Existing style and layout remain. */
+body{font-size:14px;line-height:1.55;letter-spacing:.015em}
+.chassis{grid-template-columns:305px minmax(400px,1fr) 305px}
+.top{height:70px;grid-template-columns:325px minmax(0,1fr) 305px}
+.brand{font-size:29px}.brand-sub{font-size:11px}
+.topstats span,.topright,.topright b{font-size:11px}
+.panel-head{min-height:36px;height:auto;padding:7px 11px;font-size:12px;letter-spacing:.11em;line-height:1.4}
+.panel-head small{font-size:10px}
+.panel-body{padding:12px 13px}
+.statline{font-size:12.5px;line-height:1.65;gap:9px}
+.major{font-size:31px}
+.minor,.minir,.sectioncaption,.smalltag,.progressline,.progressline span,.progressline b{font-size:11.5px}
+.minir{line-height:1.6;min-height:25px}
+.rail .panel{min-height:148px}
+.orb-mode,.orbit-label,.orb-hint,.action,.command-strip,.connection{font-size:11.5px}
+.orbit-label small{font-size:10.5px}
+.tab label{font-size:10.5px;padding:6px 8px}
+.core-sigil .logo{font-size:22px}
+.core-sigil .sublabel{font-size:11px}
+.coremetrics b{font-size:20px}
+.coremetrics small{font-size:10px}
+.core-sigil{min-width:265px;padding:20px 27px}
+.foot{font-size:10px}
+.drawer pre{font-size:12.5px}
+.drawer-note{font-size:11px}
+.gauge{width:83px;height:83px}
+.gauge strong{font-size:18px}.gauge small{font-size:10px}
+.orb-shell{isolation:isolate}
+.live-chart,.linebars{display:flex;align-items:flex-end;gap:5px;height:57px;padding:7px 0 5px;background:linear-gradient(180deg,#07162600,#081c3228)}
+.live-chart .chart-column,.linebars .chart-column{display:flex;flex:1;min-width:0;align-items:center;justify-content:flex-end;flex-direction:column;height:100%;gap:3px;position:relative}
+.live-chart .chart-column i,.linebars .chart-column i{display:block;min-height:0;width:70%;max-width:26px;border:1px solid #4ca7f944;border-radius:2px 2px 0 0;background:linear-gradient(0deg,#1a58ab,#05d6f9);flex:none}
+.live-chart .chart-column:nth-child(3n) i,.linebars .chart-column:nth-child(3n) i{background:linear-gradient(0deg,#6638a3,#fa4dd7)}
+.live-chart .chart-column small,.linebars .chart-column small{font-size:8.5px;color:#8fb8db;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;max-width:100%}
+.live-chart .chart-column b,.linebars .chart-column b{font-size:9px;color:#d2efff;font-weight:500;line-height:1}
+.live-chart .no-data,.linebars .no-data{font-size:10.5px;color:#7b9cba;text-align:center;align-self:center;margin:auto;letter-spacing:.06em}
+.orbit-mini canvas,.tab canvas{image-rendering:auto}
+@media(max-width:1250px){
+ .chassis{grid-template-columns:260px minmax(330px,1fr) 260px}
+ .top{grid-template-columns:260px 1fr 220px}
+ .topstats span,.topright{font-size:10.5px}
+ .rail .panel{min-height:150px}
+}
+@media(max-width:950px){
+ .chassis{grid-template-columns:1fr}
+ .top{grid-template-columns:1fr auto}
+ .rail .panel{min-height:150px}
+ .orb-shell{height:620px}
+}
+@media(max-width:540px){
+ .top{height:68px}
+ .brand{font-size:22px}
+ .core-sigil .logo{font-size:17px}
+ .coremetrics b{font-size:16px}
+ .orb-shell{height:460px}
+ .rail .panel{min-height:142px}
+}
+
 </style>
 </head>
 <body class="locked">
@@ -23,12 +81,12 @@ button,input,textarea{font:inherit}button{cursor:pointer;color:inherit}.shell{po
 <header class="top"><div><div class="brand">ELDRITCH</div><div class="brand-sub">NEURAL COMMAND CENTER // PHASE 25</div></div><div class="topstats"><span><i class="led" id="top-led"></i><strong id="top-state">AUTH REQUIRED</strong></span><span>COORDINATOR <strong>LOCAL</strong></span><span>SYNC <strong id="sync-lag">—</strong></span><span>WORKERS <strong id="head-workers">—</strong></span><span>QUEUE <strong id="head-jobs">—</strong></span></div><div class="topright"><b>OBSERVE · ORCHESTRATE · RECOVER</b><span id="clock">—</span> · AUTHENTICATED CONTROL</div></header>
 <div class="chassis">
 <aside class="rail">
-<section class="panel identity click" data-module="identity"><div class="panel-head"><span class="name">IDENTITY / GENESIS</span><small>CORE 01</small></div><div class="panel-body"><div class="split"><div><div class="sectioncaption">IDENTITY HASH</div><div class="major cyan" style="font-size:15px;margin:8px 0" id="entity-short">—</div><div class="statline"><span>ORGANISM</span><b>ELDRITCH</b></div><div class="statline"><span>EVENTS</span><b id="event-count">—</b></div><div class="statline"><span>MODE</span><b id="identity-mode">—</b></div></div><div class="orbit-mini"><canvas id="mini-identity"></canvas></div></div></div></section>
-<section class="panel click" data-module="mesh"><div class="panel-head"><span class="name">MESH / TOPOLOGY</span><small>SINGLE COORDINATOR</small></div><div class="panel-body"><div class="split"><div><div class="major" id="mesh-count">—</div><div class="sectioncaption">REGISTERED NODES</div><div class="dotrow" id="mesh-dots"></div></div><div><div class="statline"><span>ONLINE</span><b id="mesh-online">—</b></div><div class="statline"><span>PENDING</span><b id="mesh-pending">—</b></div><div class="statline"><span>LEASED</span><b id="mesh-leased">—</b></div><div class="statline"><span>DONE</span><b id="mesh-done">—</b></div></div></div><div class="ghostline"><svg viewBox="0 0 250 50" preserveAspectRatio="none"><path d="M0 37 Q30 0 60 25 T120 22 T180 25 T250 12"/><path d="M0 42 Q45 10 80 37 T165 18 T250 36"/></svg></div></div></section>
+<section class="panel identity click" data-module="identity"><div class="panel-head"><span class="name">IDENTITY / GENESIS</span><small>CORE 01</small></div><div class="panel-body"><div class="split"><div><div class="sectioncaption">IDENTITY HASH</div><div class="major cyan" style="font-size:18px;margin:8px 0" id="entity-short">—</div><div class="statline"><span>ORGANISM</span><b>ELDRITCH</b></div><div class="statline"><span>EVENTS</span><b id="event-count">—</b></div><div class="statline"><span>MODE</span><b id="identity-mode">—</b></div></div><div class="orbit-mini"><canvas id="mini-identity"></canvas></div></div></div></section>
+<section class="panel click" data-module="mesh"><div class="panel-head"><span class="name">MESH / TOPOLOGY</span><small>SINGLE COORDINATOR</small></div><div class="panel-body"><div class="split"><div><div class="major" id="mesh-count">—</div><div class="sectioncaption">REGISTERED NODES</div><div class="dotrow" id="mesh-dots"></div></div><div><div class="statline"><span>ONLINE</span><b id="mesh-online">—</b></div><div class="statline"><span>PENDING</span><b id="mesh-pending">—</b></div><div class="statline"><span>LEASED</span><b id="mesh-leased">—</b></div><div class="statline"><span>DONE</span><b id="mesh-done">—</b></div></div></div><div class="ghostline live-chart" id="chart-mesh" aria-label="Actual mesh measurements"><span class="no-data">NO OBSERVATIONS</span></div></div></section>
 <section class="panel click" data-module="workers"><div class="panel-head"><span class="name">WORKERS / NERVOUS SYSTEM</span><small>LIVE</small></div><div class="panel-body"><div class="major cyan" id="worker-count">—</div><div class="sectioncaption">WORKERS IN LEDGER</div><div class="dotrow" id="worker-dots"></div><div class="statline"><span>ONLINE</span><b id="worker-online">—</b></div><div class="statline"><span>OFFLINE / IDLE</span><b id="worker-offline">—</b></div><div class="statline"><span>AUTH METHOD</span><b>LEASE / FENCE</b></div></div></section>
 <section class="panel click" data-module="jobs"><div class="panel-head"><span class="name">TASKS / PROCESS STREAM</span><small>QUEUE</small></div><div class="panel-body"><div class="major magenta" id="jobs-total">—</div><div class="split"><div class="statline"><span>READY</span><b id="jobs-ready">—</b></div><div class="statline"><span>DONE</span><b id="jobs-done">—</b></div></div><div class="linebars" id="bars-jobs"></div><div class="statline"><span>RETRIES</span><b id="jobs-retries">—</b></div></div></section>
 <section class="panel workflows click" data-module="workflows"><div class="panel-head"><span class="name">WORKFLOWS / DAG ENGINE</span><small>PHASE 18+</small></div><div class="panel-body"><div class="statline"><span>STAGED WORKFLOWS</span><b id="wf-count">—</b></div><div class="rowscroll" id="wf-list"><div class="minor">Authenticate to read plans</div></div></div></section>
-<section class="panel recovery click" data-module="recovery"><div class="panel-head"><span class="name">RECOVERY / CHECKPOINTS</span><small>FENCED</small></div><div class="panel-body"><div class="statline"><span>RECOVERY POLICY</span><b id="recovery-state">—</b></div><div class="statline"><span>ARCHIVES</span><b id="archives-count">—</b></div><div class="statline"><span>INTERLOCK</span><b id="recovery-mode">—</b></div><div class="ghostline"><svg viewBox="0 0 250 50" preserveAspectRatio="none"><path d="M0 35 L25 30 40 35 60 7 77 36 103 28 118 39 143 11 163 26 187 20 204 35 225 14 250 24"/><path d="M0 44 Q60 25 120 40 T250 18"/></svg></div></div></section>
+<section class="panel recovery click" data-module="recovery"><div class="panel-head"><span class="name">RECOVERY / CHECKPOINTS</span><small>FENCED</small></div><div class="panel-body"><div class="statline"><span>RECOVERY POLICY</span><b id="recovery-state">—</b></div><div class="statline"><span>ARCHIVES</span><b id="archives-count">—</b></div><div class="statline"><span>INTERLOCK</span><b id="recovery-mode">—</b></div><div class="ghostline live-chart" id="chart-recovery" aria-label="Actual recovery measurements"><span class="no-data">NO OBSERVATIONS</span></div></div></section>
 </aside>
 <main class="central">
 <nav class="tabs" aria-label="Neural views"><button class="tab active" data-visual="0"><canvas></canvas><label>NEURAL CORE</label></button><button class="tab" data-visual="1"><canvas></canvas><label>NETWORK MAP</label></button><button class="tab" data-visual="2"><canvas></canvas><label>DATA FLOW</label></button><button class="tab" data-visual="3"><canvas></canvas><label>VECTOR SPACE</label></button><button class="tab" data-visual="4"><canvas></canvas><label>OPERATIONS</label></button></nav>
@@ -45,9 +103,9 @@ button,input,textarea{font:inherit}button{cursor:pointer;color:inherit}.shell{po
 <aside class="rail">
 <section class="panel click" data-module="routing"><div class="panel-head"><span class="name">ROUTING / CONNECTION MATRIX</span><small>PHASE 21</small></div><div class="panel-body"><div class="orbit-mini"><canvas id="mini-routing"></canvas></div><div class="statline"><span>ROUTABLE</span><b id="routing-ready">—</b></div><div class="statline"><span>INCOMPATIBLE</span><b id="routing-blocked">—</b></div><div class="statline"><span>DELAYED</span><b id="routing-delayed">—</b></div></div></section>
 <section class="panel click" data-module="capacity"><div class="panel-head"><span class="name">CAPACITY / RESOURCE VECTORS</span><small>PHASE 22</small></div><div class="panel-body"><div class="gauge-row"><div class="gauge"><strong id="capacity-count">—</strong><small>REPORTS</small></div><div class="grow"><div class="progressline"><span>FRESH</span><i id="cap-fresh"></i><b id="cap-fresh-n">—</b></div><div class="progressline"><span>PRESSURE</span><i id="cap-pressure"></i><b id="cap-pressure-n">—</b></div><div class="progressline"><span>STALE</span><i id="cap-stale"></i><b id="cap-stale-n">—</b></div></div></div><div class="minor">Worker-reported OS data · not hardware attestation</div></div></section>
-<section class="panel click" data-module="distribution"><div class="panel-head"><span class="name">DISTRIBUTION / FAIRNESS</span><small>PHASE 23</small></div><div class="panel-body"><div class="statline"><span>BALANCER</span><b id="dist-enabled">—</b></div><div class="statline"><span>CLAIM-AHEAD POLICY</span><b id="dist-ahead">—</b></div><div class="statline"><span>GRACE WINDOW</span><b id="dist-grace">—</b></div><div class="ghostline"><svg viewBox="0 0 250 50" preserveAspectRatio="none"><path d="M0 30 Q30 4 65 22 T125 13 T192 30 T250 10"/><path d="M0 45 Q42 10 88 40 T168 13 T250 33"/></svg></div></div></section>
+<section class="panel click" data-module="distribution"><div class="panel-head"><span class="name">DISTRIBUTION / FAIRNESS</span><small>PHASE 23</small></div><div class="panel-body"><div class="statline"><span>BALANCER</span><b id="dist-enabled">—</b></div><div class="statline"><span>CLAIM-AHEAD POLICY</span><b id="dist-ahead">—</b></div><div class="statline"><span>GRACE WINDOW</span><b id="dist-grace">—</b></div><div class="ghostline live-chart" id="chart-distribution" aria-label="Actual distribution measurements"><span class="no-data">NO OBSERVATIONS</span></div></div></section>
 <section class="panel click" data-module="scheduler"><div class="panel-head"><span class="name">SCHEDULER / PRIORITY MATRIX</span><small>PHASE 24</small></div><div class="panel-body"><div class="statline"><span>SCARCITY ROUTING</span><b id="sched-enabled">—</b></div><div class="statline"><span>SCAN LIMIT</span><b id="sched-limit">—</b></div><div class="statline"><span>BYPASS WINDOW</span><b id="sched-window">—</b></div><div class="linebars" id="bars-sched"></div></div></section>
-<section class="panel benchmarks click" data-module="benchmark"><div class="panel-head"><span class="name">BENCHMARK / DETERMINISTIC WORK</span><small>LOCAL ONLY</small></div><div class="panel-body"><div class="sectioncaption">RESULTS FROM THIS SESSION ONLY</div><div class="statline"><span>NUMERIC PROFILE P95</span><b id="benchmark-numeric">NOT RUN</b></div><div class="statline"><span>TEXT ANALYSIS P95</span><b id="benchmark-text">NOT RUN</b></div><div class="ghostline"><svg viewBox="0 0 250 50" preserveAspectRatio="none"><path d="M0 29 8 32 16 20 25 30 36 9 45 31 55 25 64 35 74 12 84 30 99 28 110 10 121 38 136 30 149 8 158 31 175 22 192 34 204 9 219 28 236 25 250 7"/><path d="M0 41 Q30 14 60 36 T120 25 T195 40 T250 16"/></svg></div><button class="action" id="bench-run" style="width:100%">RUN LOCAL BENCHMARK</button></div></section>
+<section class="panel benchmarks click" data-module="benchmark"><div class="panel-head"><span class="name">BENCHMARK / DETERMINISTIC WORK</span><small>LOCAL ONLY</small></div><div class="panel-body"><div class="sectioncaption">RESULTS FROM THIS SESSION ONLY</div><div class="statline"><span>NUMERIC PROFILE P95</span><b id="benchmark-numeric">NOT RUN</b></div><div class="statline"><span>TEXT ANALYSIS P95</span><b id="benchmark-text">NOT RUN</b></div><div class="ghostline live-chart" id="chart-benchmark" aria-label="Actual benchmark measurements"><span class="no-data">NO OBSERVATIONS</span></div><button class="action" id="bench-run" style="width:100%">RUN LOCAL BENCHMARK</button></div></section>
 <section class="panel click" data-module="memory"><div class="panel-head"><span class="name">MEMORY / ARCHIVE</span><small>PROVENANCE</small></div><div class="panel-body"><div class="statline"><span>RECORDS</span><b id="memory-count">—</b></div><div class="statline"><span>OBSERVATIONS</span><b id="memory-events">—</b></div><div class="statline"><span>STORAGE</span><b>LOCAL</b></div></div></section>
 <section class="panel interlock click" data-module="interlock"><div class="panel-head"><span class="name">INTERLOCK / EMERGENCY WARD</span><small>OPERATOR</small></div><div class="panel-body"><div class="statline"><span>SAFETY MODE</span><b id="safety-mode">—</b></div><div class="statline"><span>SAFETY REVISION</span><b id="safety-revision">—</b></div><div class="meter"><i id="safety-bar" style="width:0"></i></div><div class="sectioncaption">NO AUTOMATIC UNLOCK</div></div></section>
 </aside>
