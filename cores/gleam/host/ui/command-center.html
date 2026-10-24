@@ -284,8 +284,8 @@ button:focus-visible,.panel:focus-visible{outline:2px solid var(--cyan);outline-
   </aside>
   <main class="central">
     <div class="visual-heading"><span>◈ &nbsp; CORE OBSERVATORY</span><em>PROCEDURAL NEURAL FIELD · REAL MARKERS</em></div>
-<section class="orb-shell"><canvas class="orb" id="orb" role="img" aria-label="Animated neural mesh visualization; visual simulation, not a physical network map"></canvas><div class="orb-mode">◈ <span id="visual-mode">NEURAL CORE</span> / EXACT SPHERICAL FRAME · LIVE DATA MARKERS</div><div class="orbit-label a">INGEST<small>AUTHORISED INPUT</small></div><div class="orbit-label b">PROCESS<small>BOUNDED TASKS</small></div><div class="orbit-label c">MEMORY<small>PROVENANCE</small></div><div class="orbit-label d">ROUTE<small>WORKER MESH</small></div><div class="orbit-label e">MONITOR<small>TELEMETRY</small></div><div class="orbit-label f">RECOVER<small>FENCED LEASES</small></div>
-<div class="orb-hint">DRAG TO ROTATE · SCROLL TO ZOOM · PROCEDURAL SPHERE & BRAIDS · <span id="live-marks">0</span> HIGHLIGHTED REAL RECORDS</div><button class="smalltag perf-toggle" id="perf-mode" type="button" aria-label="Change neural render quality">AUTO · CALIBRATING</button>
+<section class="orb-shell"><canvas class="orb" id="orb" role="img" aria-label="Animated neural mesh visualization; visual simulation, not a physical network map"></canvas><div class="orb-mode">◈ <span id="visual-mode">NEURAL CORE</span> / JADE · AMBER · CORAL NEURAL BRIDGE</div><div class="orbit-label a">INGEST<small>AUTHORISED INPUT</small></div><div class="orbit-label b">PROCESS<small>BOUNDED TASKS</small></div><div class="orbit-label c">MEMORY<small>PROVENANCE</small></div><div class="orbit-label d">ROUTE<small>WORKER MESH</small></div><div class="orbit-label e">MONITOR<small>TELEMETRY</small></div><div class="orbit-label f">RECOVER<small>FENCED LEASES</small></div>
+<div class="orb-hint">NEURAL BRIDGES · <span id="bridge-count">0</span> SOURCE-CONNECTED FIBERS · <span id="live-marks">0</span> REAL MARKERS · PROCEDURAL GUIDES ARE DECORATIVE</div><button class="smalltag perf-toggle" id="perf-mode" type="button" aria-label="Change neural render quality">AUTO · CALIBRATING</button>
 </section>
 <nav class="tabs" aria-label="Neural views"><button class="tab active" data-visual="0"><canvas></canvas><label>NEURAL CORE</label></button><button class="tab" data-visual="1"><canvas></canvas><label>NETWORK MAP</label></button><button class="tab" data-visual="2"><canvas></canvas><label>DATA FLOW</label></button><button class="tab" data-visual="3"><canvas></canvas><label>VECTOR SPACE</label></button><button class="tab" data-visual="4"><canvas></canvas><label>OPERATIONS</label></button></nav>
   </main>
@@ -712,8 +712,14 @@ function display() {
  addMarkers(jobs,"job","#ff4cae",159,71);
  addMarkers(events,"event","#16deff",317,97);
  addMarkers(flows,"workflow","#ffd36d",461,109);
+ addMarkers(read("memories"),"memory","#b7ff73",607,83);
+ liveBridges=buildSignalBridges(realMarkers);
  set("live-marks",realMarkers.length);
- if(neuralGPU?.isAvailable()) neuralGPU.updateMarkers(realMarkers);
+ set("bridge-count",liveBridges.length);
+ if(neuralGPU?.isAvailable()){
+  neuralGPU.updateMarkers(realMarkers);
+  neuralGPU.updateSignals(liveBridges);
+ }
  startPainting();
  fillDots("mesh-dots",wc);fillDots("worker-dots",wc);
  fillDots("doctor-dots",safe.workAllowed===undefined?0:1);
@@ -759,6 +765,7 @@ async function loadModule(name) {
   if(section.available) snapshot.sections[name].data=section.data;
   else snapshot.sections[name].error=section.error;
   moduleFetchedAt.set(name,Date.now());
+  if(name==="memories")display(); // refresh genuine memory-linked fibers
   if($("drawer").classList.contains("open")&&selectedModule===name)renderInspector();
  } catch(e) {notify("Module inspection: "+e.message,true);}
 }
@@ -775,6 +782,7 @@ async function refresh() {
   const nextSnapshot=await request("/api/v1/console/snapshot?scope=overview");
   snapshot=snapshot?{...nextSnapshot,sections:{...snapshot.sections,...nextSnapshot.sections}}:nextSnapshot;
   display();
+  if(!moduleFetchedAt.has("memories")) void loadModule("memories");
   if($("drawer").classList.contains("open") &&
      Date.now()-(moduleFetchedAt.get(selectedModule)||0)>20000){
     void loadModule(selectedModule);
@@ -1267,6 +1275,7 @@ let yaw=.14,pitch=.16,zoom=1,dragging=false,prevX=0,prevY=0;
 let visualVisible=true,rafId=0,lastFrame=0,lastStats=0,frames=0,frame=0;
 let renderMode="AUTO",lod=1,rollingCost=0,qualityChecks=0;
 let realMarkers=[]; // positions correspond only to existing ledger records.
+let liveBridges=[]; // generated solely from these real records.
 const perfButton=$("perf-mode");
 const canvasDims=new WeakMap();
 const tabs=[...document.querySelectorAll(".tab canvas")];
