@@ -24,38 +24,65 @@ const available = (reader) => {
   }
 };
 
-export function commandCenterSnapshot(directory = dataDirectory()) {
-  const now = Date.now();
-  const sections = {
-    identity: available(() => status(directory)),
-    interlock: available(() => interlockStatus(directory)),
-    doctor: available(() => doctor(directory)),
-    metrics: available(() => metricsStatus(directory)),
-    mesh: available(() => mesh.meshStatus(directory)),
-    workers: available(() => mesh.listWorkers(directory).slice(0, 64)),
-    jobs: available(() => mesh.listJobs(directory, 60)),
-    health: available(() => inspectMeshHealth(directory)),
-    routing: available(() => mesh.inspectWorkerRouting(directory, now)),
-    capacity: available(() => mesh.inspectWorkerCapacity(directory, now)),
-    distribution: available(() => mesh.inspectWorkerDistribution(directory, now)),
-    scheduler: available(() => mesh.inspectScarcityScheduler(directory, now)),
-    plans: available(() => mesh.listTaskPlans(directory, now)),
-    workflows: available(() => mesh.listResultWorkflows(directory, now)),
-    recovery: available(() => mesh.recoveryScheduleStatus(directory)),
-    archives: available(() => mesh.inspectMeshArchives(directory)),
-    memory: available(() => memoryStats(directory)),
-    memories: available(() => listRecords(directory, 16)),
-    events: available(() => events(directory, 40)),
-    meshAudit: available(() => mesh.auditEntries(directory, 30)),
-    sources: available(() => listSources(directory)),
-    laboratory: available(() => laboratory.labStatus(directory)),
-    experiments: available(() => laboratory.listExperiments(directory)),
-    intelligence: available(() => intelligence.intelligenceStatus(directory)),
-    delivery: available(() => deliveryStatus(directory)),
-    subscriptions: available(() => subscriptionStatus(directory)),
-    checkpoint: available(() => inspectOrganismCheckpoint(directory)),
-    journal: available(() => inspectJournalCheckpoints(directory)),
+// Keep every existing subsystem, but make refreshes cheap. The original
+// unscoped endpoint still returns ALL modules for backward compatibility.
+export const CONSOLE_OVERVIEW_MODULES = Object.freeze([
+  "identity", "interlock", "doctor", "mesh", "workers", "jobs",
+  "health", "routing", "capacity", "distribution", "scheduler",
+  "workflows", "recovery", "archives", "memory", "events",
+]);
+
+function moduleReaders(directory, now) {
+  return {
+    identity: () => status(directory),
+    interlock: () => interlockStatus(directory),
+    doctor: () => doctor(directory),
+    metrics: () => metricsStatus(directory),
+    mesh: () => mesh.meshStatus(directory),
+    workers: () => mesh.listWorkers(directory).slice(0, 64),
+    jobs: () => mesh.listJobs(directory, 60),
+    health: () => inspectMeshHealth(directory),
+    routing: () => mesh.inspectWorkerRouting(directory, now),
+    capacity: () => mesh.inspectWorkerCapacity(directory, now),
+    distribution: () => mesh.inspectWorkerDistribution(directory, now),
+    scheduler: () => mesh.inspectScarcityScheduler(directory, now),
+    plans: () => mesh.listTaskPlans(directory, now),
+    workflows: () => mesh.listResultWorkflows(directory, now),
+    recovery: () => mesh.recoveryScheduleStatus(directory),
+    archives: () => mesh.inspectMeshArchives(directory),
+    memory: () => memoryStats(directory),
+    memories: () => listRecords(directory, 16),
+    events: () => events(directory, 40),
+    meshAudit: () => mesh.auditEntries(directory, 30),
+    sources: () => listSources(directory),
+    laboratory: () => laboratory.labStatus(directory),
+    experiments: () => laboratory.listExperiments(directory),
+    intelligence: () => intelligence.intelligenceStatus(directory),
+    delivery: () => deliveryStatus(directory),
+    subscriptions: () => subscriptionStatus(directory),
+    checkpoint: () => inspectOrganismCheckpoint(directory),
+    journal: () => inspectJournalCheckpoints(directory),
   };
+}
+
+export function commandCenterModule(directory = dataDirectory(), name) {
+  const readers = moduleReaders(directory, Date.now());
+  if (typeof name !== "string" || !Object.hasOwn(readers, name)) {
+    throw Error("Unknown dashboard module");
+  }
+  return { name, ...available(readers[name]) };
+}
+
+export function commandCenterSnapshot(directory = dataDirectory(), scope = "full") {
+  if (scope !== "full" && scope !== "overview") {
+    throw Error("Unsupported command-center snapshot scope");
+  }
+  const now = Date.now();
+  const readers = moduleReaders(directory, now);
+  const names = scope === "overview" ?
+    CONSOLE_OVERVIEW_MODULES : Object.keys(readers);
+  const sections = {};
+  for (const name of names) sections[name] = available(readers[name]);
   return {
     schema: 1,
     product: "ELDRITCH",
@@ -63,6 +90,7 @@ export function commandCenterSnapshot(directory = dataDirectory()) {
     coordinator: "single-host",
     readOnly: true,
     at: now,
+    scope,
     visualModel: "decorative-simulation-over-real-telemetry",
     sections,
   };
