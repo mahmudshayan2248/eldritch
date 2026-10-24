@@ -258,8 +258,13 @@ async function refresh() {
  if(!token || refreshing) return;
  refreshing=true;
  try {
-  snapshot=await request("/api/v1/console/snapshot?scope=overview");
+  const nextSnapshot=await request("/api/v1/console/snapshot?scope=overview");
+  snapshot=snapshot?{...nextSnapshot,sections:{...snapshot.sections,...nextSnapshot.sections}}:nextSnapshot;
   display();
+  if($("drawer").classList.contains("open") &&
+     Date.now()-(moduleFetchedAt.get(selectedModule)||0)>20000){
+    void loadModule(selectedModule);
+  }
   $("gate").classList.add("hide");document.body.classList.remove("locked");
  } catch(e) {
   if(e.message.includes("bearer")||e.message.includes("401")||
@@ -277,7 +282,8 @@ $("login-form").addEventListener("submit",async event=>{
  if(token.length<32){$("gate-error").textContent="A minimum 32-character server token is required.";return;}
  $("gate-error").textContent="Authenticating…";
  try {
-  snapshot=await request("/api/v1/console/snapshot?scope=overview");
+  const nextSnapshot=await request("/api/v1/console/snapshot?scope=overview");
+  snapshot=snapshot?{...nextSnapshot,sections:{...snapshot.sections,...nextSnapshot.sections}}:nextSnapshot;
   $("token").value="";$("gate-error").textContent="";
   document.body.classList.remove("locked");$("gate").classList.add("hide");
   display();notify("Authenticated. Real runtime telemetry connected.");
