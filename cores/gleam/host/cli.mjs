@@ -1,6 +1,6 @@
 // Private Node entrypoint for the Gleam core (port adapter, not the brain).
 import http from "node:http";
-import { timingSafeEqual } from "node:crypto";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import {
   birth, status, events, tick, recordSignal, evolve, backup,
 } from "./runtime.mjs";
@@ -128,6 +128,40 @@ export function serve() {
     throw new Error("Invalid control-plane port");
   }
   const token = process.env.ELDRITCH_NATIVE_TOKEN || "";
+  // Process-local browser session. It is separate from both the admin bearer
+  // and authenticated workers, and disappears when the server stops.
+  const consoleSession = loopback ? randomBytes(32).toString("hex") : null;
+  const consoleCookieName = "eldritch_local_console";
+  const isLocalHost = (request) => {
+    if (!loopback || typeof request.headers.host !== "string") return false;
+    const address = server.address();
+    const actualPort = address && typeof address === "object" ? address.port : port;
+    const valid = new Set([
+      "127.0.0.1:" + actualPort,
+      "localhost:" + actualPort,
+      "[::1]:" + actualPort,
+    ]);
+    return valid.has(request.headers.host.toLowerCase());
+  };
+  const hasConsoleCookie = (request) => {
+    if (!isLocalHost(request) || !consoleSession) return false;
+    const cookies = typeof request.headers.cookie === "string" ?
+      request.headers.cookie.split(";") : [];
+    const cookie = cookies.map(item => item.trim()).find(item =>
+      item.startsWith(consoleCookieName + "="));
+    if (!cookie) return false;
+    const supplied = cookie.slice(consoleCookieName.length + 1);
+    if (!/^[0-9a-f]{64}$/.test(supplied)) return false;
+    return timingSafeEqual(Buffer.from(consoleSession, "hex"),
+      Buffer.from(supplied, "hex"));
+  };
+  const allowedConsolePost = request => {
+    const origin = request.headers.origin;
+    const expected = "http://" + request.headers.host;
+    return typeof origin === "string" && origin === expected &&
+      (!request.headers["sec-fetch-site"] ||
+       request.headers["sec-fetch-site"] === "same-origin");
+  };
   if (!loopback && token.length < 32) {
     throw new Error("Managed web mode requires a strong control-plane token");
   }
@@ -211,7 +245,8 @@ export function serve() {
       // reads persistent state until the user authenticates to the API.
       if (request.method === "GET" &&
           (url.pathname === "/" || url.pathname === "/console")) {
-        if (!loopback) return respond(response, 404, { error: "Local UI only" });
+        if (!isLocalHost(request)) return respond(response, 404,
+          { error: "Local UI only" });
         const html = readFileSync(new URL("./ui/command-center.html", import.meta.url), "utf8");
         response.writeHead(200, {
           "content-type": "text/html; charset=utf-8",
@@ -220,6 +255,8 @@ export function serve() {
           "x-content-type-options": "nosniff",
           "referrer-policy": "no-referrer",
           "x-frame-options": "DENY",
+          "set-cookie": consoleCookieName + "=" + consoleSession +
+            "; Path=/; HttpOnly; SameSite=Strict",
           "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
         });
         return response.end(html);
@@ -227,10 +264,20 @@ export function serve() {
       if (url.pathname === "/health" && request.method === "GET") {
         return respond(response, 200, { ok: true, service: "eldritch-native" });
       }
-      if (!verify(token, request.headers.authorization)) {
-        return respond(response, 401, { error: "Valid bearer token required" });
+      const validBearer = verify(token, request.headers.authorization);
+      const consoleEndpoint = url.pathname.startsWith("/api/v1/console/");
+      const browserSession = consoleEndpoint && hasConsoleCookie(request);
+      // Browser cookies authorize ONLY local, allowlisted dashboard endpoints;
+      // every preexisting /api/v1/ops, /mesh, /search, etc. route still requires
+      // the original bearer. A cross-origin POST is rejected before any write.
+      if (!validBearer && !browserSession) {
+        return respond(response, 401, { error: "Valid bearer or local dashboard session required" });
       }
-      // Authentication was verified above, before any live console read.
+      if (browserSession && !validBearer && request.method === "POST" &&
+          !allowedConsolePost(request)) {
+        return respond(response, 403, { error: "Same-origin console action required" });
+      }
+      // Authorization has been verified above before any console reads.
       if (url.pathname === "/api/v1/console/snapshot" &&
           request.method === "GET") {
         const scope = url.searchParams.get("scope") || "full";
@@ -246,9 +293,17 @@ export function serve() {
             url.searchParams.get("name")),
         });
       }
+      if (url.pathname === "/api/v1/console/search" &&
+          request.method === "GET") {
+        const query = url.searchParams.get("q") || "";
+        if (query.length > 120) throw Error("Memory search query is too long");
+        return respond(response, 200, {
+          data: findRecords(dataDirectory(), query),
+        });
+      }
       if (url.pathname === "/api/v1/console/action" &&
           request.method === "POST") {
-        if (!loopback) return respond(response, 403,
+        if (!isLocalHost(request)) return respond(response, 403,
           { error: "Visual operator actions require localhost" });
         const body = await parseBody(request);
         if (!body || typeof body !== "object" || Array.isArray(body) ||
