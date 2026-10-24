@@ -81,7 +81,7 @@ test("larger centered layout contains 14 real-data wave-mesh chart panels",()=>{
 test("source geometry is decorative while recorded highlights are real",()=>{
  assert.match(code,/const N=1900/);
  assert.match(code,/const braidPaths=\[\]/);
- assert.match(code,/visualModel/);
+ assert.match(html,/PROCEDURAL SPHERE & BRAIDS/);
  assert.match(code,/addMarkers\(workers,"worker"/);
  assert.match(code,/addMarkers\(jobs,"job"/);
  assert.match(code,/addMarkers\(events,"event"/);
