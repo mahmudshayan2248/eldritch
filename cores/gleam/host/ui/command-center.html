@@ -900,25 +900,57 @@ for(let band=0;band<30;band++){
  }
  laces.push(lace);
 }
-// Procedural cyan/magenta braided particle ribbons, not measurements.
-// Precompute fixed geometry once; the shader morphs it across time.
+// Larger external neural-bridge guides — three warm-colored fiber families.
+// Procedural fibers are a visual frame, not a fabricated worker network.
+// Each Bézier fiber STARTS beyond the sphere and ENDS on its unit surface.
+const outerColors=["#c4ff77","#ffb878","#ff806d"];
 const braidPaths=[];
-for(let family=0;family<3;family++){
- const phase=family*Math.PI*2/3;
- for(let strand=0;strand<10;strand++){
-  const coordinates=new Float32Array(97*3);
-  for(let i=0;i<=96;i++){
-   const a=i/96*Math.PI*2;
-   const tilt=a+phase*.16;
-   const cross=strand*Math.PI/5+3*a;
-   const radius=1.07+.10*Math.cos(3*a+phase)+.085*Math.cos(cross);
-   const k=i*3;
-   coordinates[k]=radius*Math.cos(tilt);
-   coordinates[k+1]=.39*Math.sin(2*a+phase)+.087*Math.sin(cross);
-   coordinates[k+2]=radius*Math.sin(tilt);
-  }
-  braidPaths.push({family,coordinates});
+function bridgeCurve(ax,ay,az,bx,by,bz,offset=0){
+ const result=new Float32Array(97*3);
+ const cx=ax*.84+bx*.16+offset,cy=ay+.075,cz=az+.12;
+ const dx=ax*.35+bx*.65-offset*.4,dy=by+.26,dz=bz+.18;
+ for(let i=0;i<=96;i++){
+  const t=i/96,u=1-t,uu=u*u,tt=t*t,k=i*3;
+  result[k]=uu*u*ax+3*uu*t*cx+3*u*tt*dx+tt*t*bx;
+  result[k+1]=uu*u*ay+3*uu*t*cy+3*u*tt*dy+tt*t*by;
+  result[k+2]=uu*u*az+3*uu*t*cz+3*u*tt*dz+tt*t*bz;
  }
+ return result;
+}
+for(let family=0;family<3;family++){
+ for(let strand=0;strand<10;strand++){
+  const along=(strand+.5)/10,phase=family*2.39996+strand*.43;
+  const ax=(along-.5)*3.02+(family-1)*.09;
+  const ay=1.06+.125*Math.sin(phase);
+  const az=-.16+.16*Math.cos(phase);
+  const bx=(along-.5)*1.18+Math.sin(phase)*.17;
+  const by=.23+.53*Math.cos((along-.5)*Math.PI)*.77;
+  const bz=Math.sqrt(Math.max(.05,1-bx*bx-by*by));
+  const coords=bridgeCurve(ax,ay,az,bx,by,bz,
+    (family-1)*.14);
+  braidPaths.push({family,coordinates:coords});
+ }
+}
+// Individual glowing connection fibers are built from actual source records
+// on status refresh. No fabricated workers/jobs/events are generated.
+function buildSignalBridges(records){
+ const paths=[];
+ if(!Array.isArray(records) || records.length===0)return paths;
+ const max=Math.min(160,records.length);
+ for(let i=0;i<max;i++){
+  const record=records[i],index=record.point,k=index*3;
+  const x=source[k],y=source[k+1],z=source[k+2];
+  const v=(i+.5)/max,phase=i*GOLD;
+  const ax=(v-.5)*2.96+.13*Math.sin(phase);
+  const ay=1.12+.10*Math.cos(phase);
+  const az=-.22+.1*Math.sin(phase*.79);
+  const coords=bridgeCurve(ax,ay,az,x,y,z,Math.sin(phase)*.20);
+  const hue=record.kind==="worker"?0:record.kind==="job"?2:
+    record.kind==="workflow"?1:record.kind==="memory"?0:1;
+  paths.push({coordinates:coords,hue,kind:record.kind,
+    id:record.label});
+ }
+ return paths;
 }
 // Hardware-accelerated neural field (WebGL1): uploaded once, drawn with
 // 3-7 GPU draw calls per frame instead of thousands of CPU Canvas operations.
