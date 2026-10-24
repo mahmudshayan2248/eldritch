@@ -87,5 +87,6 @@ test("source geometry is decorative while recorded highlights are real",()=>{
  assert.match(code,/addMarkers\(workers,"worker"/);
  assert.match(code,/addMarkers\(jobs,"job"/);
  assert.match(code,/addMarkers\(events,"event"/);
- assert.match(code,/if\(neuralGPU\?\.isAvailable\(\)\) neuralGPU\.updateMarkers\(realMarkers\)/);
+ assert.match(code,/neuralGPU\.updateMarkers\(realMarkers\)/);
+ assert.match(code,/neuralGPU\.updateSignals\(liveBridges\)/);
 });
