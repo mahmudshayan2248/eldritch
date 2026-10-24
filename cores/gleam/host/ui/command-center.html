@@ -731,9 +731,9 @@ setInterval(()=>{$("clock").textContent=new Date().toLocaleString();
 },1000);
 setInterval(()=>{if(!document.hidden)refresh();},12000);
 // Decorative hologram renderer. No random numbers are presented as telemetry.
-// Phase 25 performance renderer. Keeps all 1,900 source points, all neural
-// visuals and interactions, but batches strokes/fills and budgets frame work.
-// Thumbnail previews are static; small decorative canvases tick only at 1 Hz.
+// Phase 25 motion: keeps 1,900 source points, 30 shape-changing braids,
+// and real data charts. Motion only affects artwork, never operational values.
+// Batch geometry work; frame-budget GPU and CPU fallback independently.
 const canvas=$("orb"),ctx=canvas.getContext("2d",{alpha:true,desynchronized:true});
 const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const colors=["#13dbff","#487dff","#a274ff","#ff54ce","#1df4bb","#ffe08b"];
@@ -773,7 +773,7 @@ for(let band=0;band<30;band++){
  laces.push(lace);
 }
 // Procedural cyan/magenta braided particle ribbons, not measurements.
-// Allocate the geometric paths once; render only when the core changes.
+// Precompute fixed geometry once; the shader morphs it across time.
 const braidPaths=[];
 for(let family=0;family<3;family++){
  const phase=family*Math.PI*2/3;
@@ -1131,7 +1131,15 @@ function renderOrb(time){
  }
  // Rotate every original point once; draw a quality-dependent visual subset.
  for(let i=0;i<N;i++){
-  const k=i*3,x=source[k],y=source[k+1],z=source[k+2];
+  const k=i*3,x0=source[k],y0=source[k+1],z0=source[k+2];
+  // Lightweight CPU fallback mimics the vertex shader; normalize every
+  // displaced node so the sphere remains perfectly circular.
+  const sec=time*.001;
+  const dx=.022*Math.sin(sec*.83+y0*7+z0*2.1);
+  const dy=.022*Math.sin(sec*.70+x0*7+z0*2);
+  const dz=.022*Math.sin(sec*.76+x0*2+y0*7);
+  const norm=1/Math.hypot(x0+dx,y0+dy,z0+dz);
+  const x=(x0+dx)*norm,y=(y0+dy)*norm,z=(z0+dz)*norm;
   const px=x*co+z*sy,pz=-x*sy+z*co;
   let py=y*cp-pz*sp;const depth=y*sp+pz*cp;
   // Never warp geometry by the selected visualization mode.
@@ -1197,7 +1205,14 @@ function renderOrb(time){
   const path=braidPaths[k],p=path.coordinates;
   ctx.beginPath();
   for(let i=0;i<p.length;i+=6){
-   const xy=pointProjection(p[i],p[i+1],p[i+2],
+   const x=p[i],y=p[i+1],z=p[i+2];
+   const a=Math.atan2(z,x),sec=time*.001;
+   const swell=1+.033*Math.sin(sec*.75+a*3+y*2)+
+     .022*Math.sin(sec*.49+a*5-y*4);
+   const twist=.035*Math.sin(sec*.41+y*4);
+   const ct=Math.cos(twist),st=Math.sin(twist);
+   const xy=pointProjection((x*ct-z*st)*swell,
+     y+.042*Math.sin(sec*.53+a*2),(x*st+z*ct)*swell,
      co,sy,cp,sp,cx,cy,R);
    if(i===0)ctx.moveTo(xy[0],xy[1]);else ctx.lineTo(xy[0],xy[1]);
   }
@@ -1245,22 +1260,27 @@ function renderOrb(time){
  }
 }
 function pace(){
+ if(reduced)return 1;
  if(neuralGPU?.isAvailable()){
-  if(renderMode==="ECO"||reduced)return 20;
-  return renderMode==="HIGH"?55:35;
+  if(renderMode==="ECO")return 14;
+  return renderMode==="HIGH"?40:28;
  }
- if(renderMode==="ECO"||reduced)return 12;
- if(renderMode==="HIGH")return 30;
- return lod>1?18:24;
+ if(renderMode==="ECO")return 8;
+ if(renderMode==="HIGH")return 19;
+ return lod>1?10:13;
 }
 function paint(t){
  rafId=0;
  if(document.hidden||!visualVisible)return;
- // Keep the sphere in place; GPU work only when something changes.
- lastFrame=t;
- renderOrb(t);
- perfButton.textContent=renderMode+" · "+
-  (neuralGPU?.isAvailable()?"GPU":"CANVAS")+" · ON-DEMAND";
+ // Animate node positions and braided shape without rotating or translating
+ // the core. Limit actual draw frequency based on user/device preferences.
+ if(!lastFrame || t-lastFrame>=1000/pace()){
+  lastFrame=t;
+  renderOrb(t);
+ }
+ if(!reduced) rafId=requestAnimationFrame(paint);
+ else perfButton.textContent=renderMode+" · "+
+  (neuralGPU?.isAvailable()?"GPU":"CANVAS")+" · MOTION REDUCED";
 }
 function startPainting(){
  if(!rafId && !document.hidden && visualVisible){
