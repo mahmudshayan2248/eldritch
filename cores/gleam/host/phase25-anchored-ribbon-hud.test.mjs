@@ -66,9 +66,9 @@ test("larger centered layout contains 14 real-data wave-mesh chart panels",()=>{
   "chart-memory","chart-workflows"
  ];
  ids.forEach(id=>assert.ok(html.includes('id="'+id+'"'),"missing "+id));
- assert.match(html,/max-width:1510px/);
- assert.match(html,/font-size:16px/);
- assert.match(html,/height:126px/);
+ assert.match(html,/OBSIDIAN CONTROL/);
+ assert.match(html,/\.stage\{display:grid/);
+ assert.match(html,/\.telemetry-grid\{display:grid/);
  assert.match(code,/function renderWaveMesh\(/);
  assert.match(code,/function drawRealCharts\(/);
  assert.match(code,/NO RECORDED DATA/);

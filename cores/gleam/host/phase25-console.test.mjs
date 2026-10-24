@@ -83,7 +83,8 @@ test("localhost UI serves unauthenticated shell but requires scoped bearer for e
   assert.match(shell.headers.get("content-security-policy"),/connect-src 'self'/);
   assert.match(shell.headers.get("cache-control"),/no-store/);
   const html=await shell.text();
-  assert.match(html,/ELDRITCH CORE/);
+  assert.match(html,/id="orb"/);
+   assert.doesNotMatch(html,/class="core-sigil"/);
   assert.equal(html.includes(token),false);
   const unauth=await api("/api/v1/console/snapshot",undefined,false);
   assert.equal(unauth.status,401);
