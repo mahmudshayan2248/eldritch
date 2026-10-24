@@ -13,6 +13,7 @@ import * as behavior from "./behavior-runtime.mjs";
 import * as laboratory from "./evolution-control.mjs";
 import * as mesh from "./mesh-state.mjs";
 import { runLocalWorkerBenchmark } from "./phase24-local-benchmark.mjs";
+import { commandCenterSnapshot } from "./phase25-console.mjs";
 import { inspectMeshHealth } from "./mesh-health.mjs";
 import { readMeshHealthHistory, recordMeshHealth } from "./mesh-health-history.mjs";
 import * as intelligence from "./intelligence-control.mjs";
@@ -206,11 +207,99 @@ export function serve() {
             body.jobId, body.leaseId, body.fence, body.reason),
         });
       }
+      // Phase 25: local-only static UI. It never contains bearer tokens or
+      // reads persistent state until the user authenticates to the API.
+      if (request.method === "GET" &&
+          (url.pathname === "/" || url.pathname === "/console")) {
+        if (!loopback) return respond(response, 404, { error: "Local UI only" });
+        const html = readFileSync(new URL("./ui/command-center.html", import.meta.url), "utf8");
+        response.writeHead(200, {
+          "content-type": "text/html; charset=utf-8",
+          "content-length": Buffer.byteLength(html),
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "no-referrer",
+          "x-frame-options": "DENY",
+          "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+        });
+        return response.end(html);
+      }
       if (url.pathname === "/health" && request.method === "GET") {
         return respond(response, 200, { ok: true, service: "eldritch-native" });
       }
       if (!verify(token, request.headers.authorization)) {
         return respond(response, 401, { error: "Valid bearer token required" });
+      }
+      // Authentication was verified above, before any live console read.
+      if (url.pathname === "/api/v1/console/snapshot" &&
+          request.method === "GET") {
+        return respond(response, 200, {
+          data: commandCenterSnapshot(dataDirectory()),
+        });
+      }
+      if (url.pathname === "/api/v1/console/action" &&
+          request.method === "POST") {
+        if (!loopback) return respond(response, 403,
+          { error: "Visual operator actions require localhost" });
+        const body = await parseBody(request);
+        if (!body || typeof body !== "object" || Array.isArray(body) ||
+            typeof body.command !== "string" ||
+            Object.keys(body).some(key =>
+              !["command","input","workerId","acknowledgement"].includes(key))) {
+          throw Error("Invalid bounded console action");
+        }
+        const dir = dataDirectory();
+        let data;
+        switch (body.command) {
+          case "tick": data = tick(dir); break;
+          case "pause":
+          case "emergency": {
+            const mode = body.command === "pause" ? "paused" : "emergency";
+            data = engageInterlock(dir, mode, body.acknowledgement,
+              "authenticated-local-console");
+            break;
+          }
+          case "resume": data = resumeInterlock(dir, body.acknowledgement); break;
+          case "benchmark":
+            data = runLocalWorkerBenchmark(body.acknowledgement, 12);
+            break;
+          case "cycle":
+            if (body.acknowledgement !== "RUN_APPROVED_CYCLE") {
+              throw Error("Explicit RUN_APPROVED_CYCLE required");
+            }
+            data = await operationalCycle(dir);
+            break;
+          case "enqueue-numbers": {
+            if (typeof body.input !== "string" || body.input.length > 1024) {
+              throw Error("Bounded numeric input required");
+            }
+            const chunks = body.input.split(",");
+            if (chunks.length < 2 || chunks.length > 64 ||
+                chunks.some(x => !x.trim())) {
+              throw Error("Expected 2–64 numerical samples");
+            }
+            const samples = chunks.map(Number);
+            data = mesh.submitJob(dir, { type: "numeric_profile", samples });
+            break;
+          }
+          case "enqueue-text":
+            if (typeof body.input !== "string" ||
+                Buffer.byteLength(body.input, "utf8") > 4096) {
+              throw Error("Text input must be at most 4096 UTF-8 bytes");
+            }
+            data = mesh.submitJob(dir,
+              { type: "text_analysis", text: body.input });
+            break;
+          case "local-once":
+            if (typeof body.workerId !== "string" ||
+                !/^[a-z][a-z0-9-]{1,47}$/.test(body.workerId)) {
+              throw Error("Existing worker ID required");
+            }
+            data = localWorkOnce(dir, body.workerId);
+            break;
+          default: throw Error("Unsupported visual operator action");
+        }
+        return respond(response, 200, { data });
       }
       if (request.method === "GET" && url.pathname === "/api/v1/ops/status") {
         return respond(response, 200, { data: interlockStatus() });
