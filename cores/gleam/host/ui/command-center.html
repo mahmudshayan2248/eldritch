@@ -1454,8 +1454,36 @@ function renderOrb(time){
      co,sy,cp,sp,cx,cy,R);
    if(i===0)ctx.moveTo(xy[0],xy[1]);else ctx.lineTo(xy[0],xy[1]);
   }
-  ctx.strokeStyle=colors[[0,3,2][path.family]];
-  ctx.lineWidth=.75*ratio;ctx.stroke();
+  ctx.strokeStyle=outerColors[path.family];
+  ctx.lineWidth=.86*ratio;ctx.stroke();
+ }
+ // Only verified record-bound external fibers are drawn. Their exterior
+ // anchors form a real-observation point cloud, and every fiber terminates
+ // on the source-linked point of the existing neural sphere.
+ if(liveBridges.length){
+  const budget=renderMode==="ECO"?14:renderMode==="HIGH"?64:32;
+  const step=Math.max(1,Math.ceil(liveBridges.length/budget));
+  const activity=Math.min(1,Math.log1p(liveBridges.length)/Math.log(161));
+  ctx.globalAlpha=.53;ctx.shadowBlur=0;
+  for(let n=0;n<liveBridges.length;n+=step){
+   const item=liveBridges[n],p=item.coordinates;
+   ctx.beginPath();
+   let startX=0,startY=0;
+   for(let i=0;i<p.length;i+=6){
+    const x=p[i],y=p[i+1],z=p[i+2],timePhase=time*.001;
+    const mix=Math.max(0,Math.min(1,Math.hypot(x,y,z)-1.01));
+    const wx=(.012+.049*activity)*mix*Math.sin(timePhase*.31+x*4+item.hue);
+    const wy=(.016+.041*activity)*mix*Math.cos(timePhase*.29+y*3+item.hue);
+    const out=pointProjection(x+wx,y+wy,z,co,sy,cp,sp,cx,cy,R);
+    if(i===0){ctx.moveTo(out[0],out[1]);startX=out[0];startY=out[1];}
+    else ctx.lineTo(out[0],out[1]);
+   }
+   ctx.lineWidth=.9*ratio;
+   ctx.strokeStyle=outerColors[item.hue%3];
+   ctx.stroke();
+   ctx.fillStyle=outerColors[item.hue%3];
+   ctx.beginPath();ctx.arc(startX,startY,2.5*ratio,0,Math.PI*2);ctx.fill();
+  }
  }
  ctx.globalAlpha=.34;ctx.lineWidth=.72*ratio;
  // Complex strands are still visible but precomputed (no thousands of
