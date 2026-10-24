@@ -146,6 +146,9 @@ body{font-size:16px;line-height:1.58}
  .live-chart,.linebars{height:110px;min-height:110px}
 }
 
+.lower .panel[data-module="events"] .live-chart{height:76px;min-height:76px;margin:0 8px 8px}
+.lower .panel[data-module="events"] .rowscroll{max-height:75px}
+
 </style>
 </head>
 <body>
@@ -167,7 +170,7 @@ body{font-size:16px;line-height:1.58}
 <div class="orb-hint">DRAG TO ROTATE · SCROLL TO ZOOM · PROCEDURAL SPHERE & BRAIDS · <span id="live-marks">0</span> HIGHLIGHTED REAL RECORDS</div><button class="smalltag perf-toggle" id="perf-mode" type="button" aria-label="Change neural render quality">AUTO · CALIBRATING</button>
 </section>
 <div class="lower">
-<section class="panel click" data-module="events"><div class="panel-head"><span class="name">EVENT STREAM / CHRONICLE</span><small>REAL LEDGER</small></div><div class="panel-body rowscroll" id="event-stream"><div class="minor">Awaiting data</div><div class="live-chart" id="chart-events" aria-label="Real events measurements"><span class="no-data">NO RECORDED DATA</span></div></div></section>
+<section class="panel click" data-module="events"><div class="panel-head"><span class="name">EVENT STREAM / CHRONICLE</span><small>REAL LEDGER</small></div><div class="panel-body rowscroll" id="event-stream"><div class="minor">Awaiting data</div></div><div class="live-chart" id="chart-events" aria-label="Real events measurements"><span class="no-data">NO RECORDED DATA</span></div></section>
 <section class="panel click" data-module="health"><div class="panel-head"><span class="name">SYSTEM HEALTH / DIAGNOSTICS</span><small id="health-label">—</small></div><div class="panel-body"><div class="gauge-row"><div class="gauge" id="health-gauge"><strong id="health-condition">—</strong><small>HEALTH</small></div><div class="grow"><div class="statline"><span>QUEUE AVAILABLE</span><b id="health-slots">—</b></div><div class="statline"><span>CRITICAL FINDINGS</span><b id="health-findings">—</b></div><div class="statline"><span>RECOVERY</span><b id="health-recovery">—</b></div></div></div><div class="live-chart" id="chart-health" aria-label="Real health measurements"><span class="no-data">NO RECORDED DATA</span></div></div></section>
 <section class="panel click" data-module="doctor"><div class="panel-head"><span class="name">DOCTOR / SAFETY WARD</span><small>VERIFICATION</small></div><div class="panel-body"><div class="statline"><span>WORK ALLOWED</span><b id="doctor-work">—</b></div><div class="statline"><span>DIAGNOSTIC CHECK</span><b id="doctor-state">—</b></div><div class="statline"><span>MODE</span><b id="doctor-mode">—</b></div><div class="dotrow" id="doctor-dots"></div></div></section>
 </div>
@@ -1228,6 +1231,8 @@ function paint(t){
  // Keep the sphere in place; GPU work only when something changes.
  lastFrame=t;
  renderOrb(t);
+ perfButton.textContent=renderMode+" · "+
+  (neuralGPU?.isAvailable()?"GPU":"CANVAS")+" · ON-DEMAND";
 }
 function startPainting(){
  if(!rafId && !document.hidden && visualVisible){
