@@ -74,6 +74,13 @@ body{font-size:14px;line-height:1.55;letter-spacing:.015em}
  .rail .panel{min-height:142px}
 }
 
+
+/* Measured neural wave surfaces; no bars, no fabricated history */
+.mesh-wave{width:100%;height:100%;display:block;pointer-events:auto}
+.live-chart,.linebars{height:68px;padding:0;overflow:hidden;position:relative;display:block}
+.live-chart .mesh-wave,.linebars .mesh-wave{background:linear-gradient(160deg,#250b3612,#001e3522);border-radius:3px}
+.tab canvas,.orbit-mini canvas{image-rendering:auto}
+
 </style>
 </head>
 <body>
@@ -198,25 +205,106 @@ function fillDots(id,count) {
 function measured(n) {
  return typeof n==="number" && Number.isFinite(n) && n>=0 ? n : null;
 }
-function drawSeries(id,rows,empty="NO RECORDED DATA") {
- const parent=$(id);if(!parent)return;
- parent.replaceChildren();
+// Shared, zero-animation holographic wave-mesh chart. Every height comes
+// from an actual persisted measurement; layers are perspective projections of
+// the SAME observed profile, never fake readings or invented time history.
+const chartCache=new WeakMap();
+function renderWaveMesh(context,width,height,rows,compact=false){
  const data=rows.filter(row=>measured(row.value)!==null);
+ context.clearRect(0,0,width,height);
+ const h=height,w=width;
  if(!data.length || data.every(row=>row.value===0)){
-  const n=document.createElement("span");n.className="no-data";
-  n.textContent=data.length?"ALL MEASURED VALUES: 0":empty;
-  parent.append(n);return;
+  context.fillStyle="#86a7c7";
+  context.font=(compact?10:11)+"px ui-monospace,monospace";
+  context.textAlign="center";
+  context.fillText(data.length?"ALL MEASURED VALUES: 0":"NO RECORDED DATA",w/2,h/2);
+  return;
  }
- const top=Math.max(1,...data.map(row=>row.value));
- for(const row of data){
-  const outer=document.createElement("span");outer.className="chart-column";
-  outer.title=row.name+": "+row.value.toLocaleString()+" (actual ledger value)";
-  const label=document.createElement("small");label.textContent=row.short||row.name;
-  const valueNode=document.createElement("b");valueNode.textContent=row.value.toLocaleString();
-  const bar=document.createElement("i");
-  bar.style.height=Math.max(row.value?4:0,Math.round(row.value/top*29))+"px";
-  outer.append(valueNode,bar,label);parent.append(outer);
+ const top=Math.max(...data.map(row=>row.value),1);
+ const left=compact?8:16,right=compact?8:15;
+ const labelBottom=compact?4:12;
+ const available=Math.max(12,w-left-right-12);
+ const layers=compact?4:7;
+ const depthX=Math.min(3,w*.008);
+ const depthY=Math.min(2.3,h*.045);
+ const x=i=>left+(data.length===1?.5:i/(data.length-1))*(available-layers*depthX);
+ const base=h-(compact?4:labelBottom)-5;
+ const amplitude=Math.max(12,h*(compact?.61:.56));
+ const y=i=>base-(data[i].value/top)*amplitude;
+ // Back-to-front contour curves are shifted versions of REAL category data.
+ // Smooth interpolation draws an aesthetic surface, not a historical series.
+ const trace=(layer)=>{
+  const dx=layer*depthX,dy=layer*depthY;
+  context.moveTo(x(0)+dx,y(0)-dy);
+  for(let i=1;i<data.length;i++){
+   const x0=x(i-1)+dx,x1=x(i)+dx;
+   const y0=y(i-1)-dy,y1=y(i)-dy;
+   const mid=(x0+x1)/2;
+   context.bezierCurveTo(mid,y0,mid,y1,x1,y1);
+  }
+ };
+ context.save();
+ context.lineJoin="round";
+ const fill=context.createLinearGradient(0,h*.1,w,h*.8);
+ fill.addColorStop(0,"#d74fff");fill.addColorStop(.52,"#5caeff");fill.addColorStop(1,"#10e8f8");
+ if(data.length>1) {
+  context.beginPath();trace(layers-1);
+  context.lineTo(x(data.length-1),base+3);
+  context.lineTo(x(0),base+3);context.closePath();
+  context.globalAlpha=.12;context.fillStyle=fill;context.fill();
  }
+ // Cross-lattice lines: rendered only at recorded categories.
+ context.globalAlpha=.27;context.strokeStyle="#8b87fa";context.lineWidth=.55;
+ for(let i=0;i<data.length;i++){
+  context.beginPath();
+  context.moveTo(x(i),y(i));
+  context.lineTo(x(i)+(layers-1)*depthX,y(i)-(layers-1)*depthY);
+  context.stroke();
+ }
+ for(let layer=layers-1;layer>=0;layer--){
+  context.beginPath();trace(layer);
+  context.strokeStyle=layer%3===0?"#ec66fd":layer%3===1?"#69c9ff":"#18f3e4";
+  context.globalAlpha=.26+(layers-layer)/layers*.5;
+  context.lineWidth=layer===0?1.5:.7;
+  context.stroke();
+ }
+ context.globalAlpha=1;
+ if(!compact){
+  context.font="9px ui-monospace,monospace";
+  context.textAlign="center";
+  data.forEach((row,i)=>{
+   const xx=x(i);
+   context.fillStyle="#d5eaff";
+   context.fillText(row.short||row.name.slice(0,3),xx,base+labelBottom-1,Math.max(18,available/data.length));
+   context.fillStyle=i%2?"#ff81eb":"#39e3ff";
+   context.beginPath();context.arc(xx,y(i),1.6,0,Math.PI*2);context.fill();
+  });
+ }
+ context.restore();
+}
+function drawSeries(id,rows,empty="NO RECORDED DATA"){
+ const parent=$(id);if(!parent)return;
+ let canvas=parent.querySelector("canvas");
+ if(!canvas){
+  parent.replaceChildren();
+  canvas=document.createElement("canvas");
+  canvas.className="mesh-wave";
+  canvas.setAttribute("role","img");
+  parent.append(canvas);
+ }
+ const data=rows.filter(row=>measured(row.value)!==null);
+ const signature=JSON.stringify(data.map(row=>[row.name,row.short,row.value]));
+ const width=Math.max(80,Math.round(parent.clientWidth));
+ const height=Math.max(40,Math.round(parent.clientHeight));
+ const previous=chartCache.get(canvas);
+ if(previous?.signature===signature && previous.width===width &&
+    previous.height===height) return;
+ canvas.width=width;canvas.height=height;
+ canvas.title=data.map(row=>row.name+": "+row.value.toLocaleString()).join(" | ")||empty;
+ canvas.setAttribute("aria-label",data.length?
+  "Observed category profile: "+canvas.title:empty);
+ renderWaveMesh(canvas.getContext("2d"),width,height,data,false);
+ chartCache.set(canvas,{signature,width,height});
 }
 function currentMetrics(){
  const m=read("mesh"),c=m?.counts??{};
@@ -386,6 +474,7 @@ function display() {
  addMarkers(events,"event","#16deff",317,97);
  addMarkers(flows,"workflow","#ffd36d",461,109);
  set("live-marks",realMarkers.length);
+ if(neuralGPU?.isAvailable()) neuralGPU.updateMarkers(realMarkers);
  fillDots("mesh-dots",wc);fillDots("worker-dots",wc);
  fillDots("doctor-dots",safe.workAllowed===undefined?0:1);
  const safetyDot=$("doctor-dots").firstElementChild;
@@ -570,6 +659,201 @@ for(let band=0;band<30;band++){
  }
  laces.push(lace);
 }
+// Hardware-accelerated neural field (WebGL1): uploaded once, drawn with
+// 3-7 GPU draw calls per frame instead of thousands of CPU Canvas operations.
+// The existing 2D renderer remains an unchanged recovery fallback.
+function makeNeuralGPU(){
+ let layer;
+ try {
+  layer=document.createElement("canvas");
+  layer.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none";
+  canvas.parentElement.insertBefore(layer,canvas);
+  const gl=layer.getContext("webgl",{
+   alpha:true,antialias:false,preserveDrawingBuffer:false,
+   depth:false,stencil:false,powerPreference:"low-power"
+  });
+  if(!gl){layer.remove();return null;}
+  // Software WebGL commonly performs worse than Canvas2D on older Macs.
+  const debug=gl.getExtension("WEBGL_debug_renderer_info");
+  const description=debug?String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)||""):"";
+  if(/swiftshader|llvmpipe|softpipe|software rasterizer/i.test(description)){
+   layer.remove();return null;
+  }
+  const vertex=[
+   "attribute vec3 aPosition;",
+   "attribute float aHue;",
+   "uniform vec2 uScale;",
+   "uniform vec2 uAngle;",
+   "uniform float uCenterY;",
+   "uniform float uPointSize;",
+   "uniform float uShift;",
+   "varying float vHue;",
+   "varying float vDepth;",
+   "void main(){",
+   " float cx=cos(uAngle.x),sx=sin(uAngle.x);",
+   " float cp=cos(uAngle.y),sp=sin(uAngle.y);",
+   " float rx=aPosition.x*cx+aPosition.z*sx;",
+   " float rz=-aPosition.x*sx+aPosition.z*cx;",
+   " float ry=aPosition.y*cp-rz*sp;",
+   " float depth=aPosition.y*sp+rz*cp;",
+   " gl_Position=vec4(rx*uScale.x,-ry*uScale.y+uCenterY,0.0,1.0);",
+   " gl_PointSize=uPointSize;",
+   " vHue=mod(aHue+uShift,6.0);",
+   " vDepth=depth;",
+   "}"
+  ].join("\n");
+  const fragment=[
+   "precision mediump float;",
+   "varying float vHue;",
+   "varying float vDepth;",
+   "uniform float uAlpha;",
+   "uniform float uPoints;",
+   "vec3 palette(float h){",
+   " if(h<0.5)return vec3(.075,.86,1.0);",
+   " if(h<1.5)return vec3(.27,.49,1.0);",
+   " if(h<2.5)return vec3(.64,.45,1.0);",
+   " if(h<3.5)return vec3(1.0,.32,.81);",
+   " if(h<4.5)return vec3(.11,.96,.73);",
+   " return vec3(1.0,.88,.54);",
+   "}",
+   "void main(){",
+   " float opacity=uAlpha*(.48+.52*clamp(vDepth*.5+.5,0.0,1.0));",
+   " if(uPoints>0.5){",
+   "  vec2 d=gl_PointCoord*2.0-1.0;",
+   "  float r=dot(d,d);",
+   "  if(r>1.0)discard;",
+   "  opacity*=1.0-smoothstep(.37,1.0,r);",
+   " }",
+   " gl_FragColor=vec4(palette(vHue),opacity);",
+   "}"
+  ].join("\n");
+  function shader(type,code){
+   const sh=gl.createShader(type);gl.shaderSource(sh,code);gl.compileShader(sh);
+   if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS)) {
+    const error=gl.getShaderInfoLog(sh)||"shader compile failed";gl.deleteShader(sh);
+    throw Error(error.slice(0,150));
+   }
+   return sh;
+  }
+  const program=gl.createProgram();
+  const vs=shader(gl.VERTEX_SHADER,vertex),fs=shader(gl.FRAGMENT_SHADER,fragment);
+  gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);
+  gl.deleteShader(vs);gl.deleteShader(fs);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))
+   throw Error("GPU shader link failure");
+  gl.useProgram(program);
+  const aPos=gl.getAttribLocation(program,"aPosition");
+  const aHue=gl.getAttribLocation(program,"aHue");
+  const uniforms={};
+  for(const key of ["uScale","uAngle","uCenterY","uPointSize","uShift","uAlpha","uPoints"])
+   uniforms[key]=gl.getUniformLocation(program,key);
+  gl.enableVertexAttribArray(aPos);gl.enableVertexAttribArray(aHue);
+  function upload(array,usage=gl.STATIC_DRAW){
+   const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(array),usage);
+   return {buffer,count:array.length/4};
+  }
+  function coordinates(index,hue){
+   const k=index*3;
+   return [source[k],source[k+1],source[k+2],hue];
+  }
+  const particleArray=[];
+  for(let i=0;i<N;i++) particleArray.push(...coordinates(i,i%6));
+  const lineArray=[];
+  for(let i=0;i<links.length;i++){
+   const pair=links[i],hue=i%6;
+   lineArray.push(...coordinates(pair[0],hue),...coordinates(pair[1],hue));
+  }
+  const filamentArray=[];
+  for(let i=0;i<laces.length;i++){
+   const lace=laces[i];
+   for(let p=3;p<lace.length;p+=3){
+    filamentArray.push(lace[p-3],lace[p-2],lace[p-1],i%6,
+      lace[p],lace[p+1],lace[p+2],i%6);
+   }
+  }
+  const ringArray=[];
+  for(let j=0;j<120;j++){
+   const angle=j*Math.PI*2/120,next=(j+1)*Math.PI*2/120;
+   // Orbital ellipse outside sphere — decorative, never interpreted as data.
+   ringArray.push(Math.cos(angle)*1.22,-.34,Math.sin(angle)*.22,1,
+     Math.cos(next)*1.22,-.34,Math.sin(next)*.22,1);
+  }
+  const vertices=upload(particleArray);
+  const filaments=upload(filamentArray);
+  const connections=upload(lineArray);
+  const orbit=upload(ringArray);
+  let markers=upload([],gl.DYNAMIC_DRAW);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
+  gl.disable(gl.DEPTH_TEST);
+  gl.disable(gl.DITHER);
+  function bind(target){
+   gl.bindBuffer(gl.ARRAY_BUFFER,target.buffer);
+   gl.vertexAttribPointer(aPos,3,gl.FLOAT,false,16,0);
+   gl.vertexAttribPointer(aHue,1,gl.FLOAT,false,16,12);
+  }
+  let good=true;
+  layer.addEventListener("webglcontextlost",event=>{
+   event.preventDefault();good=false;
+   layer.style.display="none";canvas.style.opacity="1";
+  },{passive:false});
+  canvas.style.opacity="0";
+  canvas.style.zIndex="2";
+  gl.clearColor(0,0,0,0);
+  function draw(width,height,yaw,pitch,zoom,mode,quality){
+   if(!good)return false;
+   if(layer.width!==width||layer.height!==height){
+    layer.width=width;layer.height=height;
+   }
+   gl.viewport(0,0,width,height);
+   gl.clear(gl.COLOR_BUFFER_BIT);
+   const radius=Math.min(width*.366,height*.426)*zoom;
+   gl.useProgram(program);
+   gl.uniform2f(uniforms.uScale,2*radius/width,2*radius/height);
+   gl.uniform2f(uniforms.uAngle,yaw,pitch);
+   gl.uniform1f(uniforms.uCenterY,.02);
+   gl.uniform1f(uniforms.uShift,mode);
+   gl.uniform1f(uniforms.uPoints,0);
+   gl.uniform1f(uniforms.uAlpha,quality==="ECO"?.10:.16);
+   bind(connections);gl.drawArrays(gl.LINES,0,connections.count);
+   gl.uniform1f(uniforms.uAlpha,quality==="ECO"?.18:.29);
+   bind(filaments);gl.drawArrays(gl.LINES,0,filaments.count);
+   gl.uniform1f(uniforms.uAlpha,.18);
+   bind(orbit);gl.drawArrays(gl.LINES,0,orbit.count);
+   gl.uniform1f(uniforms.uPoints,1);
+   gl.uniform1f(uniforms.uPointSize,quality==="ECO"?2:2.8);
+   gl.uniform1f(uniforms.uAlpha,.83);
+   bind(vertices);gl.drawArrays(gl.POINTS,0,vertices.count);
+   if(markers.count){
+    gl.uniform1f(uniforms.uPointSize,7.0);
+    gl.uniform1f(uniforms.uAlpha,1.0);
+    bind(markers);gl.drawArrays(gl.POINTS,0,markers.count);
+   }
+   return true;
+  }
+  function updateMarkers(real){
+   if(!good)return;
+   const list=[];
+   for(const row of real){
+    const index=row.point,k=index*3;
+    const hue=row.kind==="worker"?4:row.kind==="job"?3:
+      row.kind==="workflow"?5:0;
+    list.push(source[k],source[k+1],source[k+2],hue);
+   }
+   gl.bindBuffer(gl.ARRAY_BUFFER,markers.buffer);
+   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(list),gl.DYNAMIC_DRAW);
+   markers.count=list.length/4;
+  }
+  return {draw,updateMarkers,isAvailable:()=>good};
+ } catch(error){
+  if(layer)layer.remove();
+  console.warn("ELDRITCH GPU renderer unavailable; using 2D fallback:",String(error).slice(0,160));
+  return null;
+ }
+}
+const neuralGPU=makeNeuralGPU();
+
 let yaw=.14,pitch=.16,zoom=1,dragging=false,prevX=0,prevY=0;
 let visualVisible=true,rafId=0,lastFrame=0,lastStats=0,frames=0,frame=0;
 let renderMode="AUTO",lod=1,rollingCost=0,qualityChecks=0;
@@ -599,31 +883,11 @@ function remeasure(c){
 function drawMetricCanvas(canvas,rows) {
  const context=canvas.getContext("2d");
  const {w,h}=dimensions(canvas);
- context.clearRect(0,0,w,h);
- const data=rows.filter(x=>measured(x.value)!==null).slice(0,9);
- const max=Math.max(0,...data.map(x=>x.value));
- if(!data.length || max===0) {
-  context.fillStyle="#7295b7";
-  context.font=Math.max(10,Math.round(h*.15))+"px ui-monospace,monospace";
-  context.textAlign="center";
-  context.fillText(data.length?"NO RECORDED ACTIVITY":"NO DATA",w/2,h*.53);
-  return;
- }
- const gap=w/(data.length+1);
- for(let i=0;i<data.length;i++){
-  const row=data[i];
-  const tall=(row.value/max)*(h*.65);
-  const x=(i+1)*gap;
-  context.fillStyle=colors[i%colors.length];
-  context.globalAlpha=.78;
-  context.fillRect(x-gap*.25,h*.81-tall,gap*.5,tall);
-  context.globalAlpha=1;
-  context.fillStyle="#b5d6f1";
-  context.font=Math.max(9,Math.round(h*.12))+"px ui-monospace,monospace";
-  context.textAlign="center";
-  context.fillText(row.short||String(i+1),x,h*.96,Math.max(10,gap*.9));
- }
- context.globalAlpha=1;
+ const signature=JSON.stringify(rows.map(row=>[row.short,row.value]));
+ const prev=chartCache.get(canvas);
+ if(prev?.signature===signature && prev.width===w && prev.height===h)return;
+ renderWaveMesh(context,w,h,rows,true);
+ chartCache.set(canvas,{signature,width:w,height:h});
 }
 function redrawTabs(){
  const data=currentMetrics();
@@ -653,6 +917,18 @@ function pointProjection(x,y,z,co,sy,cp,sp,cx,cy,R){
 }
 function renderOrb(time){
  const started=performance.now();
+ if(neuralGPU?.isAvailable()){
+  const {w,h}=dimensions(canvas);
+  if(neuralGPU.draw(w,h,yaw,pitch,zoom,viewMode,renderMode)){
+   frames++;frame++;
+   if(time-lastStats>1800){
+    const fps=Math.round(frames*1000/Math.max(1,time-lastStats));
+    perfButton.textContent=renderMode+" · GPU · "+fps+" FPS · "+N+" PT";
+    lastStats=time;frames=0;
+   }
+   return;
+  }
+ }
  const dim=dimensions(canvas),w=dim.w,h=dim.h,ratio=dim.ratio;
  const cx=w*.5,cy=h*.49,R=Math.min(w*.366,h*.426)*zoom;
  const co=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
@@ -775,6 +1051,10 @@ function renderOrb(time){
  }
 }
 function pace(){
+ if(neuralGPU?.isAvailable()){
+  if(renderMode==="ECO"||reduced)return 20;
+  return renderMode==="HIGH"?55:35;
+ }
  if(renderMode==="ECO"||reduced)return 12;
  if(renderMode==="HIGH")return 30;
  return lod>1?18:24;
