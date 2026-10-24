@@ -673,6 +673,12 @@ function makeNeuralGPU(){
    depth:false,stencil:false,powerPreference:"low-power"
   });
   if(!gl){layer.remove();return null;}
+  // Software WebGL commonly performs worse than Canvas2D on older Macs.
+  const debug=gl.getExtension("WEBGL_debug_renderer_info");
+  const description=debug?String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)||""):"";
+  if(/swiftshader|llvmpipe|softpipe|software rasterizer/i.test(description)){
+   layer.remove();return null;
+  }
   const vertex=[
    "attribute vec3 aPosition;",
    "attribute float aHue;",
