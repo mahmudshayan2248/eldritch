@@ -1127,7 +1127,7 @@ function makeNeuralGPU(){
   const braidLines=[];
   const braidDots=[];
   for(const path of braidPaths){
-   const p=path.coordinates,hue=[0,3,2][path.family];
+   const p=path.coordinates,hue=[0,1,2][path.family];
    for(let i=3;i<p.length;i+=3){
     braidLines.push(p[i-3],p[i-2],p[i-1],hue,
       p[i],p[i+1],p[i+2],hue);
