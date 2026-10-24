@@ -191,12 +191,105 @@ function fillDots(id,count) {
   const dot=document.createElement("i");p.appendChild(dot);
  }
 }
-function addBars(id,bias=0) {
- const p=$(id);p.replaceChildren();
- for(let i=0;i<40;i++) {
-  const b=document.createElement("span");const h=8+Math.abs(Math.sin(i*.44+bias)*Math.cos(i*.19+bias*.3))*80;
-  b.style.height=h+"%";p.append(b);
+// Charts render measured values only. No fabricated history, decorative
+// waveforms, random bars, or invented zeros for unavailable modules.
+function measured(n) {
+ return typeof n==="number" && Number.isFinite(n) && n>=0 ? n : null;
+}
+function drawSeries(id,rows,empty="NO RECORDED DATA") {
+ const parent=$(id);if(!parent)return;
+ parent.replaceChildren();
+ const data=rows.filter(row=>measured(row.value)!==null);
+ if(!data.length || data.every(row=>row.value===0)){
+  const n=document.createElement("span");n.className="no-data";
+  n.textContent=data.length?"ALL MEASURED VALUES: 0":empty;
+  parent.append(n);return;
  }
+ const top=Math.max(1,...data.map(row=>row.value));
+ for(const row of data){
+  const outer=document.createElement("span");outer.className="chart-column";
+  outer.title=row.name+": "+row.value.toLocaleString()+" (actual ledger value)";
+  const label=document.createElement("small");label.textContent=row.short||row.name;
+  const valueNode=document.createElement("b");valueNode.textContent=row.value.toLocaleString();
+  const bar=document.createElement("i");
+  bar.style.height=Math.max(row.value?4:0,Math.round(row.value/top*29))+"px";
+  outer.append(valueNode,bar,label);parent.append(outer);
+ }
+}
+function currentMetrics(){
+ const m=read("mesh"),c=m?.counts??{};
+ const cap=read("capacity"),routing=read("routing");
+ const dist=read("distribution"),s=read("scheduler");
+ const w=read("workers"),ev=read("events"),health=read("health");
+ const jobs=read("jobs");
+ return {
+  mesh:[
+   {name:"Pending",short:"PND",value:measured(c.pending)},
+   {name:"Leased",short:"LSE",value:measured(c.leased)},
+   {name:"Completed",short:"DON",value:measured(c.done)},
+   {name:"Dead",short:"DED",value:measured(c.dead)},
+   {name:"Cancelled",short:"CAN",value:measured(c.cancelled)}
+  ],
+  jobs:[
+   {name:"Pending",short:"PND",value:measured(c.pending)},
+   {name:"Leased",short:"LSE",value:measured(c.leased)},
+   {name:"Done",short:"DON",value:measured(c.done)},
+   {name:"Dead",short:"DED",value:measured(c.dead)},
+   {name:"Cancelled",short:"CAN",value:measured(c.cancelled)}
+  ],
+  recovery:[
+   {name:"Live leases",short:"LSE",value:measured(c.leased)},
+   {name:"Dead letters",short:"DED",value:measured(c.dead)},
+   {name:"Cancelled",short:"CAN",value:measured(c.cancelled)}
+  ],
+  routing:[
+   {name:"Routable",short:"RT",value:measured(routing?.counts?.routable)},
+   {name:"Incompatible",short:"INC",value:measured(routing?.counts?.incompatible)},
+   {name:"Delayed",short:"DLY",value:measured(routing?.counts?.delayed)}
+  ],
+  capacity:[
+   {name:"Fresh",short:"FRS",value:measured(cap?.counts?.fresh)},
+   {name:"Pressure",short:"PRS",value:measured(cap?.counts?.pressure)},
+   {name:"Stale",short:"STL",value:measured(cap?.counts?.stale)},
+   {name:"Unmeasured",short:"UNM",value:measured(cap?.counts?.unmeasured)}
+  ],
+  distribution:Array.isArray(dist?.workers) ?
+   dist.workers.slice(0,8).map(row=>({
+    name:String(row.id),short:String(row.id).slice(0,6),
+    value:measured(row.claimsSincePhase23)})) : [],
+  scheduler:[
+   {name:"Ready jobs",short:"RDY",value:measured(read("capacity")?.readyQueue?.total)},
+   {name:"Capacity ready",short:"CAP",value:measured(read("capacity")?.readyQueue?.readyToClaim)},
+   {name:"Resource pressure",short:"PRS",value:measured(read("capacity")?.readyQueue?.blockedByPressure)},
+   {name:"No compatible profile",short:"INC",value:measured(read("capacity")?.readyQueue?.noCompatibleProfile)}
+  ],
+  identity:[
+   {name:"Recorded events",short:"EVT",value:measured(read("identity")?.eventCount)},
+   {name:"Registered workers",short:"WRK",value:Array.isArray(w)?w.length:null},
+   {name:"Live queue entries",short:"JOB",value:Array.isArray(jobs)?jobs.length:null}
+  ],
+  events:Array.isArray(ev)?ev.slice(-10).map((row,index)=>({
+   name:"Actual journal event "+String(row.kind||row.seq||index+1),
+   short:String(row.kind||"EVT").slice(0,3).toUpperCase(),
+   value:measured(row.seq)??index+1
+  })) : [],
+  health:[
+   {name:"Online workers",short:"ON",value:measured(health?.workerTotals?.online)},
+   {name:"Offline workers",short:"OFF",value:measured(health?.workerTotals?.offline)}
+  ]
+ };
+}
+function drawRealCharts(){
+ const data=currentMetrics();
+ drawSeries("chart-mesh",data.mesh,"MESH COUNTERS UNAVAILABLE");
+ drawSeries("bars-jobs",data.jobs,"JOB COUNTERS UNAVAILABLE");
+ drawSeries("chart-recovery",data.recovery,"RECOVERY COUNTERS UNAVAILABLE");
+ drawSeries("chart-distribution",data.distribution,"NO ACTUAL WORKER CLAIM COUNTS");
+ drawSeries("bars-sched",data.scheduler,"QUEUE DIAGNOSTICS UNAVAILABLE");
+ drawSeries("chart-benchmark",benchmark?.measurements?.map(row=>({
+  name:row.name,short:row.name.includes("numeric")?"NUM":"TXT",
+  value:measured(row.p95Microseconds)
+ }))||[],"BENCHMARK NOT RUN");
 }
 function display() {
  const core=read("identity")||{}, safe=read("interlock")||{},
@@ -226,16 +319,16 @@ function display() {
  set("jobs-total",jc);set("jobs-ready",mesh.diagnostics?.readyJobs);set("jobs-done",counts.done);
  set("jobs-retries",mesh.diagnostics?.retriedJobs);
  const flows=Array.isArray(work.workflows)?work.workflows:[];
- set("wf-count",flows.length); const fl=$("wf-list");fl.replaceChildren();
- if(!flows.length) makeRow(fl,"No staged workflows","0");
+ set("wf-count",read("workflows")?flows.length:null); const fl=$("wf-list");fl.replaceChildren();
+ if(!flows.length) makeRow(fl,read("workflows")?"No staged workflows":"Workflow status unavailable",read("workflows")?"0":"—");
  flows.slice(0,8).forEach(f=>makeRow(fl,f.id,"ticks "+value(f.ticks),"pink"));
- set("recovery-state",recovery.enabled===undefined?"not configured":recovery.enabled?"ENABLED":"DISABLED");
- set("archives-count",archives.archives?.length??0);set("recovery-mode",mode);
+ set("recovery-state",!read("recovery")?"—":recovery.enabled===undefined?"not configured":recovery.enabled?"ENABLED":"DISABLED");
+ set("archives-count",archives.archives?.length);set("recovery-mode",mode);
  set("health-label",health.condition?.toUpperCase());set("health-condition",health.condition?.slice(0,4).toUpperCase());
  set("health-slots",health.queue?.remainingSlots);
  set("health-findings",health.findings?.length);
- set("health-recovery",health.recovery?.operatorReviewRequired?"REVIEW":"NORMAL");
- set("doctor-work",safe.workAllowed?"YES":"NO");
+ set("health-recovery",health.recovery?.operatorReviewRequired===undefined?"—":health.recovery.operatorReviewRequired?"REVIEW":"NORMAL");
+ set("doctor-work",safe.workAllowed===undefined?"—":safe.workAllowed?"YES":"NO");
  set("doctor-state",doctor.readyForWork===undefined?"—":doctor.readyForWork?"READY":"ATTENTION");
  set("doctor-mode",mode.toUpperCase());
  set("routing-ready",route.counts?.routable);set("routing-blocked",route.counts?.incompatible);
@@ -247,10 +340,10 @@ function display() {
   const pct=Math.min(100,100*num(cap.counts?.[k])/total);
   $("cap-"+k).style.width=pct+"%";
  });
- set("dist-enabled",dist.balancingEnabled?"ENABLED":"DEFAULT FIFO");
+ set("dist-enabled",!read("distribution")?"—":dist.balancingEnabled?"ENABLED":"DEFAULT FIFO");
  set("dist-ahead",dist.policy?.maxAhead);set("dist-grace",
   dist.policy?.graceMs===undefined?"—":dist.policy.graceMs+"ms");
- set("sched-enabled",sched.enabled?"ENABLED":"DEFAULT FIFO");
+ set("sched-enabled",!read("scheduler")?"—":sched.enabled?"ENABLED":"DEFAULT FIFO");
  set("sched-limit",sched.config?.scanLimit);
  set("sched-window",sched.config?.maxBypassMs===undefined?"—":sched.config.maxBypassMs+"ms");
  set("safety-mode",mode.toUpperCase());set("safety-revision",safe.revision);
@@ -264,11 +357,13 @@ function display() {
    "SEQ "+value(e.seq),"pink");
  });
  fillDots("mesh-dots",wc);fillDots("worker-dots",wc);
- fillDots("doctor-dots",safe.workAllowed?8:3);
+ fillDots("doctor-dots",0); // No invented safety status dots.
  const led=$("conn");led.className="connection"+(connected?"":" offline");
  led.textContent=connected?"● LINK ACTIVE / "+new Date(snapshot.at).toLocaleTimeString():"● DISCONNECTED";
  lastSynced=Date.now();
  $("sync-lag").textContent="0s";
+ drawRealCharts();
+ redrawTabs();redrawMinis();
  if($("drawer").classList.contains("open"))renderInspector();
 }
 function renderInspector() {
@@ -364,6 +459,7 @@ async function execute(command,payload={}) {
   notify(command.toUpperCase()+" complete");
   if(command==="benchmark"){
    benchmark=data;
+   drawRealCharts();
    set("benchmark-numeric",data.measurements?.[0]?.p95Microseconds+" µs");
    set("benchmark-text",data.measurements?.[1]?.p95Microseconds+" µs");
   }
@@ -702,7 +798,7 @@ if(typeof IntersectionObserver==="function"){
 setInterval(()=>{if(!document.hidden)redrawMinis();},1300);
 onResize();
 startPainting();
-addBars("bars-jobs",.4);addBars("bars-sched",1.5);
+drawRealCharts();
 $("clock").textContent=new Date().toLocaleString();
 </script>
 </body>
