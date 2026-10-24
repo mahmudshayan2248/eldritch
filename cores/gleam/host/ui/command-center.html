@@ -81,6 +81,74 @@ body{font-size:14px;line-height:1.55;letter-spacing:.015em}
 .live-chart .mesh-wave,.linebars .mesh-wave{background:linear-gradient(160deg,#250b3612,#001e3522);border-radius:3px}
 .tab canvas,.orbit-mini canvas{image-rendering:auto}
 
+
+/* Phase 25 live-neural layout refinement: denser, larger, centered.
+   Intentional decorative geometry is confined to the core visual area.
+   Every chart outside the core is bound to measured backend values only. */
+.shell{max-width:1760px;padding:10px 8px 20px}
+.chassis{max-width:1510px;width:100%;margin:0 auto;grid-template-columns:minmax(320px,350px) minmax(480px,1fr) minmax(320px,350px);gap:5px;align-items:start}
+.rail{gap:8px}
+.rail .panel{min-height:170px}
+.panel-head{font-size:14px;min-height:42px;padding:9px 12px;letter-spacing:.075em}
+.panel-head small{font-size:11.5px;letter-spacing:.04em}
+body{font-size:16px;line-height:1.58}
+.panel-body{padding:13px 14px}
+.statline{font-size:14.5px;line-height:1.65;gap:8px}
+.major{font-size:37px}
+.brand{font-size:32px;letter-spacing:.3em}
+.brand-sub{font-size:12px}
+.topstats span,.topright,.topright b{font-size:12px}
+.minor,.minir,.sectioncaption,.smalltag,.progressline,.progressline span,.progressline b{font-size:12.5px}
+.orb-mode,.orb-hint,.orbit-label,.action,.connection,.command-strip{font-size:12px}
+.orbit-label small,.tab label,.coremetrics small,.gauge small{font-size:11px}
+.tab{min-height:113px}
+.tabs{height:113px}
+.core-sigil .logo{font-size:24px}
+.core-sigil .sublabel{font-size:12px}
+.coremetrics b{font-size:22px}
+.core-sigil{min-width:286px}
+.drawer pre{font-size:14px}
+.lower{height:185px}
+.lower .panel-head{font-size:12px}
+.lower .panel-body{font-size:12.5px}
+.central{min-width:0;position:sticky;top:6px;align-self:start}
+.orb-shell{height:clamp(490px,65vh,710px);flex:none}
+.orbit-label.a,.orbit-label.b,.orbit-label.c{left:2%}
+.orbit-label.d,.orbit-label.e,.orbit-label.f{right:2%}
+.live-chart,.linebars{height:126px;min-height:126px;margin:12px 0 5px}
+.rail .panel .live-chart{border-top:1px solid #1d578347;padding-top:5px}
+.mesh-wave{display:block;width:100%;height:100%}
+.rail .panel-body .statline b{max-width:58%}
+@media(max-width:1320px){
+ .chassis{grid-template-columns:minmax(255px,290px) minmax(400px,1fr) minmax(255px,290px)}
+ .panel-head{font-size:12px}
+ .statline{font-size:13px}
+ .live-chart,.linebars{height:108px;min-height:108px}
+ .central{position:relative;top:auto}
+}
+@media(max-width:1000px){
+ .chassis{grid-template-columns:1fr}
+ .central{order:-1;position:relative;top:auto}
+ .rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .orb-shell{height:clamp(460px,65vh,660px)}
+ .top{grid-template-columns:1fr auto}
+}
+@media(max-width:620px){
+ body{font-size:14px}
+ .rail{grid-template-columns:1fr}
+ .chassis{grid-template-columns:1fr}
+ .orb-shell{height:460px}
+ .panel-head{font-size:12px}
+ .tab{min-height:80px}
+ .tabs{height:auto}
+ .statline{font-size:13px}
+ .core-sigil .logo{font-size:17px}
+ .live-chart,.linebars{height:110px;min-height:110px}
+}
+
+.lower .panel[data-module="events"] .live-chart{height:76px;min-height:76px;margin:0 8px 8px}
+.lower .panel[data-module="events"] .rowscroll{max-height:75px}
+
 </style>
 </head>
 <body>
@@ -88,32 +156,32 @@ body{font-size:14px;line-height:1.55;letter-spacing:.015em}
 <header class="top"><div><div class="brand">ELDRITCH</div><div class="brand-sub">NEURAL COMMAND CENTER // PHASE 25</div></div><div class="topstats"><span><i class="led" id="top-led"></i><strong id="top-state">AUTH REQUIRED</strong></span><span>COORDINATOR <strong>LOCAL</strong></span><span>SYNC <strong id="sync-lag">—</strong></span><span>WORKERS <strong id="head-workers">—</strong></span><span>QUEUE <strong id="head-jobs">—</strong></span></div><div class="topright"><b>OBSERVE · ORCHESTRATE · RECOVER</b><span id="clock">—</span> · AUTHENTICATED CONTROL</div></header>
 <div class="chassis">
 <aside class="rail">
-<section class="panel identity click" data-module="identity"><div class="panel-head"><span class="name">IDENTITY / GENESIS</span><small>CORE 01</small></div><div class="panel-body"><div class="split"><div><div class="sectioncaption">IDENTITY HASH</div><div class="major cyan" style="font-size:18px;margin:8px 0" id="entity-short">—</div><div class="statline"><span>ORGANISM</span><b>ELDRITCH</b></div><div class="statline"><span>EVENTS</span><b id="event-count">—</b></div><div class="statline"><span>MODE</span><b id="identity-mode">—</b></div></div><div class="orbit-mini"><canvas id="mini-identity"></canvas></div></div></div></section>
+<section class="panel identity click" data-module="identity"><div class="panel-head"><span class="name">IDENTITY / GENESIS</span><small>CORE 01</small></div><div class="panel-body"><div class="split"><div><div class="sectioncaption">IDENTITY HASH</div><div class="major cyan" style="font-size:18px;margin:8px 0" id="entity-short">—</div><div class="statline"><span>ORGANISM</span><b>ELDRITCH</b></div><div class="statline"><span>EVENTS</span><b id="event-count">—</b></div><div class="statline"><span>MODE</span><b id="identity-mode">—</b></div></div><div class="orbit-mini"><canvas id="mini-identity"></canvas></div></div><div class="live-chart" id="chart-identity" aria-label="Real identity measurements"><span class="no-data">NO RECORDED DATA</span></div></div></section>
 <section class="panel click" data-module="mesh"><div class="panel-head"><span class="name">MESH / TOPOLOGY</span><small>SINGLE COORDINATOR</small></div><div class="panel-body"><div class="split"><div><div class="major" id="mesh-count">—</div><div class="sectioncaption">REGISTERED NODES</div><div class="dotrow" id="mesh-dots"></div></div><div><div class="statline"><span>ONLINE</span><b id="mesh-online">—</b></div><div class="statline"><span>PENDING</span><b id="mesh-pending">—</b></div><div class="statline"><span>LEASED</span><b id="mesh-leased">—</b></div><div class="statline"><span>DONE</span><b id="mesh-done">—</b></div></div></div><div class="ghostline live-chart" id="chart-mesh" aria-label="Actual mesh measurements"><span class="no-data">NO OBSERVATIONS</span></div></div></section>
-<section class="panel click" data-module="workers"><div class="panel-head"><span class="name">WORKERS / NERVOUS SYSTEM</span><small>LIVE</small></div><div class="panel-body"><div class="major cyan" id="worker-count">—</div><div class="sectioncaption">WORKERS IN LEDGER</div><div class="dotrow" id="worker-dots"></div><div class="statline"><span>ONLINE</span><b id="worker-online">—</b></div><div class="statline"><span>OFFLINE / IDLE</span><b id="worker-offline">—</b></div><div class="statline"><span>AUTH METHOD</span><b>LEASE / FENCE</b></div></div></section>
+<section class="panel click" data-module="workers"><div class="panel-head"><span class="name">WORKERS / NERVOUS SYSTEM</span><small>LIVE</small></div><div class="panel-body"><div class="major cyan" id="worker-count">—</div><div class="sectioncaption">WORKERS IN LEDGER</div><div class="dotrow" id="worker-dots"></div><div class="statline"><span>ONLINE</span><b id="worker-online">—</b></div><div class="statline"><span>OFFLINE / IDLE</span><b id="worker-offline">—</b></div><div class="statline"><span>AUTH METHOD</span><b>LEASE / FENCE</b></div><div class="live-chart" id="chart-workers" aria-label="Real workers measurements"><span class="no-data">NO RECORDED DATA</span></div></div></section>
 <section class="panel click" data-module="jobs"><div class="panel-head"><span class="name">TASKS / PROCESS STREAM</span><small>QUEUE</small></div><div class="panel-body"><div class="major magenta" id="jobs-total">—</div><div class="split"><div class="statline"><span>READY</span><b id="jobs-ready">—</b></div><div class="statline"><span>DONE</span><b id="jobs-done">—</b></div></div><div class="linebars" id="bars-jobs"></div><div class="statline"><span>RETRIES</span><b id="jobs-retries">—</b></div></div></section>
-<section class="panel workflows click" data-module="workflows"><div class="panel-head"><span class="name">WORKFLOWS / DAG ENGINE</span><small>PHASE 18+</small></div><div class="panel-body"><div class="statline"><span>STAGED WORKFLOWS</span><b id="wf-count">—</b></div><div class="rowscroll" id="wf-list"><div class="minor">Authenticate to read plans</div></div></div></section>
+<section class="panel workflows click" data-module="workflows"><div class="panel-head"><span class="name">WORKFLOWS / DAG ENGINE</span><small>PHASE 18+</small></div><div class="panel-body"><div class="statline"><span>STAGED WORKFLOWS</span><b id="wf-count">—</b></div><div class="rowscroll" id="wf-list"><div class="minor">Authenticate to read plans</div></div><div class="live-chart" id="chart-workflows" aria-label="Real workflows measurements"><span class="no-data">NO RECORDED DATA</span></div></div></section>
 <section class="panel recovery click" data-module="recovery"><div class="panel-head"><span class="name">RECOVERY / CHECKPOINTS</span><small>FENCED</small></div><div class="panel-body"><div class="statline"><span>RECOVERY POLICY</span><b id="recovery-state">—</b></div><div class="statline"><span>ARCHIVES</span><b id="archives-count">—</b></div><div class="statline"><span>INTERLOCK</span><b id="recovery-mode">—</b></div><div class="ghostline live-chart" id="chart-recovery" aria-label="Actual recovery measurements"><span class="no-data">NO OBSERVATIONS</span></div></div></section>
 </aside>
 <main class="central">
 <nav class="tabs" aria-label="Neural views"><button class="tab active" data-visual="0"><canvas></canvas><label>NEURAL CORE</label></button><button class="tab" data-visual="1"><canvas></canvas><label>NETWORK MAP</label></button><button class="tab" data-visual="2"><canvas></canvas><label>DATA FLOW</label></button><button class="tab" data-visual="3"><canvas></canvas><label>VECTOR SPACE</label></button><button class="tab" data-visual="4"><canvas></canvas><label>OPERATIONS</label></button></nav>
 <section class="orb-shell"><canvas class="orb" id="orb" role="img" aria-label="Animated neural mesh visualization; visual simulation, not a physical network map"></canvas><div class="orb-mode">◈ <span id="visual-mode">NEURAL CORE</span> / EXACT SPHERICAL FRAME · LIVE DATA MARKERS</div><div class="core-sigil"><svg viewBox="0 0 100 100" fill="none" stroke="#ac89ff" stroke-width="2"><path d="M50 4 96 50 50 96 4 50Z M50 20 80 50 50 80 20 50Z M50 4V96 M4 50H96"/></svg><div class="logo">ELDRITCH CORE</div><div class="sublabel">PERSISTENT SOFTWARE ENTITY</div><div class="coremetrics"><div><b id="orb-workers">—</b><small>WORKERS</small></div><div><b id="orb-jobs">—</b><small>JOBS</small></div><div><b id="orb-events">—</b><small>EVENTS</small></div></div></div>
 <div class="orbit-label a">INGEST<small>AUTHORISED INPUT</small></div><div class="orbit-label b">PROCESS<small>BOUNDED TASKS</small></div><div class="orbit-label c">MEMORY<small>PROVENANCE</small></div><div class="orbit-label d">ROUTE<small>WORKER MESH</small></div><div class="orbit-label e">MONITOR<small>TELEMETRY</small></div><div class="orbit-label f">RECOVER<small>FENCED LEASES</small></div>
-<div class="orb-hint">DRAG TO ROTATE · SCROLL TO ZOOM · PROCEDURAL SPHERE · <span id="live-marks">0</span> HIGHLIGHTED REAL RECORDS</div><button class="smalltag perf-toggle" id="perf-mode" type="button" aria-label="Change neural render quality">AUTO · CALIBRATING</button>
+<div class="orb-hint">DRAG TO ROTATE · SCROLL TO ZOOM · PROCEDURAL SPHERE & BRAIDS · <span id="live-marks">0</span> HIGHLIGHTED REAL RECORDS</div><button class="smalltag perf-toggle" id="perf-mode" type="button" aria-label="Change neural render quality">AUTO · CALIBRATING</button>
 </section>
 <div class="lower">
-<section class="panel click" data-module="events"><div class="panel-head"><span class="name">EVENT STREAM / CHRONICLE</span><small>REAL LEDGER</small></div><div class="panel-body rowscroll" id="event-stream"><div class="minor">Awaiting data</div></div></section>
-<section class="panel click" data-module="health"><div class="panel-head"><span class="name">SYSTEM HEALTH / DIAGNOSTICS</span><small id="health-label">—</small></div><div class="panel-body"><div class="gauge-row"><div class="gauge" id="health-gauge"><strong id="health-condition">—</strong><small>HEALTH</small></div><div class="grow"><div class="statline"><span>QUEUE AVAILABLE</span><b id="health-slots">—</b></div><div class="statline"><span>CRITICAL FINDINGS</span><b id="health-findings">—</b></div><div class="statline"><span>RECOVERY</span><b id="health-recovery">—</b></div></div></div></div></section>
+<section class="panel click" data-module="events"><div class="panel-head"><span class="name">EVENT STREAM / CHRONICLE</span><small>REAL LEDGER</small></div><div class="panel-body rowscroll" id="event-stream"><div class="minor">Awaiting data</div></div><div class="live-chart" id="chart-events" aria-label="Real events measurements"><span class="no-data">NO RECORDED DATA</span></div></section>
+<section class="panel click" data-module="health"><div class="panel-head"><span class="name">SYSTEM HEALTH / DIAGNOSTICS</span><small id="health-label">—</small></div><div class="panel-body"><div class="gauge-row"><div class="gauge" id="health-gauge"><strong id="health-condition">—</strong><small>HEALTH</small></div><div class="grow"><div class="statline"><span>QUEUE AVAILABLE</span><b id="health-slots">—</b></div><div class="statline"><span>CRITICAL FINDINGS</span><b id="health-findings">—</b></div><div class="statline"><span>RECOVERY</span><b id="health-recovery">—</b></div></div></div><div class="live-chart" id="chart-health" aria-label="Real health measurements"><span class="no-data">NO RECORDED DATA</span></div></div></section>
 <section class="panel click" data-module="doctor"><div class="panel-head"><span class="name">DOCTOR / SAFETY WARD</span><small>VERIFICATION</small></div><div class="panel-body"><div class="statline"><span>WORK ALLOWED</span><b id="doctor-work">—</b></div><div class="statline"><span>DIAGNOSTIC CHECK</span><b id="doctor-state">—</b></div><div class="statline"><span>MODE</span><b id="doctor-mode">—</b></div><div class="dotrow" id="doctor-dots"></div></div></section>
 </div>
 </main>
 <aside class="rail">
-<section class="panel click" data-module="routing"><div class="panel-head"><span class="name">ROUTING / CONNECTION MATRIX</span><small>PHASE 21</small></div><div class="panel-body"><div class="orbit-mini"><canvas id="mini-routing"></canvas></div><div class="statline"><span>ROUTABLE</span><b id="routing-ready">—</b></div><div class="statline"><span>INCOMPATIBLE</span><b id="routing-blocked">—</b></div><div class="statline"><span>DELAYED</span><b id="routing-delayed">—</b></div></div></section>
-<section class="panel click" data-module="capacity"><div class="panel-head"><span class="name">CAPACITY / RESOURCE VECTORS</span><small>PHASE 22</small></div><div class="panel-body"><div class="gauge-row"><div class="gauge" id="capacity-gauge"><strong id="capacity-count">—</strong><small>REPORTS</small></div><div class="grow"><div class="progressline"><span>FRESH</span><i id="cap-fresh"></i><b id="cap-fresh-n">—</b></div><div class="progressline"><span>PRESSURE</span><i id="cap-pressure"></i><b id="cap-pressure-n">—</b></div><div class="progressline"><span>STALE</span><i id="cap-stale"></i><b id="cap-stale-n">—</b></div></div></div><div class="minor">Worker-reported OS data · not hardware attestation</div></div></section>
+<section class="panel click" data-module="routing"><div class="panel-head"><span class="name">ROUTING / CONNECTION MATRIX</span><small>PHASE 21</small></div><div class="panel-body"><div class="orbit-mini"><canvas id="mini-routing"></canvas></div><div class="statline"><span>ROUTABLE</span><b id="routing-ready">—</b></div><div class="statline"><span>INCOMPATIBLE</span><b id="routing-blocked">—</b></div><div class="statline"><span>DELAYED</span><b id="routing-delayed">—</b></div><div class="live-chart" id="chart-routing" aria-label="Real routing measurements"><span class="no-data">NO RECORDED DATA</span></div></div></section>
+<section class="panel click" data-module="capacity"><div class="panel-head"><span class="name">CAPACITY / RESOURCE VECTORS</span><small>PHASE 22</small></div><div class="panel-body"><div class="gauge-row"><div class="gauge" id="capacity-gauge"><strong id="capacity-count">—</strong><small>REPORTS</small></div><div class="grow"><div class="progressline"><span>FRESH</span><i id="cap-fresh"></i><b id="cap-fresh-n">—</b></div><div class="progressline"><span>PRESSURE</span><i id="cap-pressure"></i><b id="cap-pressure-n">—</b></div><div class="progressline"><span>STALE</span><i id="cap-stale"></i><b id="cap-stale-n">—</b></div></div></div><div class="minor">Worker-reported OS data · not hardware attestation</div><div class="live-chart" id="chart-capacity" aria-label="Real capacity measurements"><span class="no-data">NO RECORDED DATA</span></div></div></section>
 <section class="panel click" data-module="distribution"><div class="panel-head"><span class="name">DISTRIBUTION / FAIRNESS</span><small>PHASE 23</small></div><div class="panel-body"><div class="statline"><span>BALANCER</span><b id="dist-enabled">—</b></div><div class="statline"><span>CLAIM-AHEAD POLICY</span><b id="dist-ahead">—</b></div><div class="statline"><span>GRACE WINDOW</span><b id="dist-grace">—</b></div><div class="ghostline live-chart" id="chart-distribution" aria-label="Actual distribution measurements"><span class="no-data">NO OBSERVATIONS</span></div></div></section>
 <section class="panel click" data-module="scheduler"><div class="panel-head"><span class="name">SCHEDULER / PRIORITY MATRIX</span><small>PHASE 24</small></div><div class="panel-body"><div class="statline"><span>SCARCITY ROUTING</span><b id="sched-enabled">—</b></div><div class="statline"><span>SCAN LIMIT</span><b id="sched-limit">—</b></div><div class="statline"><span>BYPASS WINDOW</span><b id="sched-window">—</b></div><div class="linebars" id="bars-sched"></div></div></section>
 <section class="panel benchmarks click" data-module="benchmark"><div class="panel-head"><span class="name">BENCHMARK / DETERMINISTIC WORK</span><small>LOCAL ONLY</small></div><div class="panel-body"><div class="sectioncaption">RESULTS FROM THIS SESSION ONLY</div><div class="statline"><span>NUMERIC PROFILE P95</span><b id="benchmark-numeric">NOT RUN</b></div><div class="statline"><span>TEXT ANALYSIS P95</span><b id="benchmark-text">NOT RUN</b></div><div class="ghostline live-chart" id="chart-benchmark" aria-label="Actual benchmark measurements"><span class="no-data">NO OBSERVATIONS</span></div><button class="action" id="bench-run" style="width:100%">RUN LOCAL BENCHMARK</button></div></section>
-<section class="panel click" data-module="memory"><div class="panel-head"><span class="name">MEMORY / ARCHIVE</span><small>PROVENANCE</small></div><div class="panel-body"><div class="statline"><span>RECORDS</span><b id="memory-count">—</b></div><div class="statline"><span>OBSERVATIONS</span><b id="memory-events">—</b></div><div class="statline"><span>STORAGE</span><b>LOCAL</b></div></div></section>
+<section class="panel click" data-module="memory"><div class="panel-head"><span class="name">MEMORY / ARCHIVE</span><small>PROVENANCE</small></div><div class="panel-body"><div class="statline"><span>RECORDS</span><b id="memory-count">—</b></div><div class="statline"><span>OBSERVATIONS</span><b id="memory-events">—</b></div><div class="statline"><span>STORAGE</span><b>LOCAL</b></div><div class="live-chart" id="chart-memory" aria-label="Real memory measurements"><span class="no-data">NO RECORDED DATA</span></div></div></section>
 <section class="panel interlock click" data-module="interlock"><div class="panel-head"><span class="name">INTERLOCK / EMERGENCY WARD</span><small>OPERATOR</small></div><div class="panel-body"><div class="statline"><span>SAFETY MODE</span><b id="safety-mode">—</b></div><div class="statline"><span>SAFETY REVISION</span><b id="safety-revision">—</b></div><div class="meter"><i id="safety-bar" style="width:0"></i></div><div class="sectioncaption">NO AUTOMATIC UNLOCK</div></div></section>
 </aside>
 </div>
@@ -224,12 +292,12 @@ function renderWaveMesh(context,width,height,rows,compact=false){
  const left=compact?8:16,right=compact?8:15;
  const labelBottom=compact?4:12;
  const available=Math.max(12,w-left-right-12);
- const layers=compact?4:7;
- const depthX=Math.min(3,w*.008);
- const depthY=Math.min(2.3,h*.045);
+ const layers=compact?6:12;
+ const depthX=Math.min(compact?1.7:3.9,w*.011);
+ const depthY=Math.min(compact?1.3:2.7,h*.035);
  const x=i=>left+(data.length===1?.5:i/(data.length-1))*(available-layers*depthX);
  const base=h-(compact?4:labelBottom)-5;
- const amplitude=Math.max(12,h*(compact?.61:.56));
+ const amplitude=Math.max(12,h*(compact?.53:.58));
  const y=i=>base-(data[i].value/top)*amplitude;
  // Back-to-front contour curves are shifted versions of REAL category data.
  // Smooth interpolation draws an aesthetic surface, not a historical series.
@@ -270,7 +338,7 @@ function renderWaveMesh(context,width,height,rows,compact=false){
  }
  context.globalAlpha=1;
  if(!compact){
-  context.font="9px ui-monospace,monospace";
+  context.font="11px ui-monospace,monospace";
   context.textAlign="center";
   data.forEach((row,i)=>{
    const xx=x(i);
@@ -371,15 +439,58 @@ function currentMetrics(){
 }
 function drawRealCharts(){
  const data=currentMetrics();
- drawSeries("chart-mesh",data.mesh,"MESH COUNTERS UNAVAILABLE");
- drawSeries("bars-jobs",data.jobs,"JOB COUNTERS UNAVAILABLE");
- drawSeries("chart-recovery",data.recovery,"RECOVERY COUNTERS UNAVAILABLE");
- drawSeries("chart-distribution",data.distribution,"NO ACTUAL WORKER CLAIM COUNTS");
- drawSeries("bars-sched",data.scheduler,"QUEUE DIAGNOSTICS UNAVAILABLE");
- drawSeries("chart-benchmark",benchmark?.measurements?.map(row=>({
-  name:row.name,short:row.name.includes("numeric")?"NUM":"TXT",
-  value:measured(row.p95Microseconds)
- }))||[],"BENCHMARK NOT RUN");
+ // Every plotted category is an observed count. A category comparison is
+ // never described as a historical time series.
+ const history=read("events");
+ const kindCounts=new Map();
+ if(Array.isArray(history)){
+  for(const row of history){
+   const kind=String(row.kind||"unknown");
+   kindCounts.set(kind,(kindCounts.get(kind)||0)+1);
+  }
+ }
+ const eventCounts=[...kindCounts].slice(0,12).map(([kind,count])=>({
+  name:kind,short:kind.slice(0,3).toUpperCase(),value:count
+ }));
+ const allWorkers=read("workers"),health=read("health");
+ const workerCounts=[
+  {name:"Registered workers",short:"REG",value:Array.isArray(allWorkers)?allWorkers.length:null},
+  {name:"Online workers",short:"ONL",value:measured(health?.workerTotals?.online)},
+  {name:"Offline workers",short:"OFF",value:measured(health?.workerTotals?.offline)}
+ ];
+ const ms=read("memory");
+ const memoryCounts=ms&&typeof ms==="object"?
+  Object.entries(ms).filter(([k,v])=>measured(v)!==null)
+   .slice(0,9).map(([name,v])=>({
+    name,short:name.slice(0,3).toUpperCase(),value:v
+   })): [];
+ const wf=read("workflows");
+ const workflows=wf&&Array.isArray(wf.workflows)?wf.workflows:null;
+ const workflowCounts=workflows?[
+   {name:"Stored workflows",short:"WF",value:workflows.length},
+   ...[...new Set(workflows.map(w=>w.state).filter(x=>typeof x==="string"))]
+    .slice(0,6).map(name=>({
+     name,short:name.slice(0,3).toUpperCase(),
+     value:workflows.filter(w=>w.state===name).length
+    }))
+ ]:[];
+ const readings={
+  "chart-mesh":data.mesh,"bars-jobs":data.jobs,
+  "chart-recovery":data.recovery,
+  "chart-distribution":data.distribution,
+  "bars-sched":data.scheduler,
+  "chart-benchmark":benchmark?.measurements?.map(row=>({
+   name:row.name,short:row.name.includes("numeric")?"NUM":"TXT",
+   value:measured(row.p95Microseconds)
+  }))||[],
+  "chart-identity":data.identity,"chart-workers":workerCounts,
+  "chart-routing":data.routing,"chart-capacity":data.capacity,
+  "chart-health":data.health,"chart-events":eventCounts,
+  "chart-memory":memoryCounts,"chart-workflows":workflowCounts
+ };
+ for(const [id,rows] of Object.entries(readings)){
+  drawSeries(id,rows,id==="chart-benchmark"?"BENCHMARK NOT RUN":"NO RECORDED DATA");
+ }
 }
 function display() {
  const core=read("identity")||{}, safe=read("interlock")||{},
@@ -475,6 +586,7 @@ function display() {
  addMarkers(flows,"workflow","#ffd36d",461,109);
  set("live-marks",realMarkers.length);
  if(neuralGPU?.isAvailable()) neuralGPU.updateMarkers(realMarkers);
+ startPainting();
  fillDots("mesh-dots",wc);fillDots("worker-dots",wc);
  fillDots("doctor-dots",safe.workAllowed===undefined?0:1);
  const safetyDot=$("doctor-dots").firstElementChild;
@@ -552,6 +664,7 @@ document.querySelectorAll("[data-visual]").forEach(item=>item.addEventListener("
  viewMode=Number(item.dataset.visual);
  document.querySelectorAll("[data-visual]").forEach(x=>x.classList.toggle("active",x===item));
  set("visual-mode",labels[viewMode]);
+ startPainting();
 }));
 $("drawer-close").onclick=()=>$("drawer").classList.remove("open");
 $("atlas").onclick=()=>openInspector("identity");
@@ -658,6 +771,26 @@ for(let band=0;band<30;band++){
   lace[k+2]=sa*a+ca*ct*b;
  }
  laces.push(lace);
+}
+// Procedural cyan/magenta braided particle ribbons, not measurements.
+// Allocate the geometric paths once; render only when the core changes.
+const braidPaths=[];
+for(let family=0;family<3;family++){
+ const phase=family*Math.PI*2/3;
+ for(let strand=0;strand<10;strand++){
+  const coordinates=new Float32Array(97*3);
+  for(let i=0;i<=96;i++){
+   const a=i/96*Math.PI*2;
+   const tilt=a+phase*.16;
+   const cross=strand*Math.PI/5+3*a;
+   const radius=1.07+.10*Math.cos(3*a+phase)+.085*Math.cos(cross);
+   const k=i*3;
+   coordinates[k]=radius*Math.cos(tilt);
+   coordinates[k+1]=.39*Math.sin(2*a+phase)+.087*Math.sin(cross);
+   coordinates[k+2]=radius*Math.sin(tilt);
+  }
+  braidPaths.push({family,coordinates});
+ }
 }
 // Hardware-accelerated neural field (WebGL1): uploaded once, drawn with
 // 3-7 GPU draw calls per frame instead of thousands of CPU Canvas operations.
@@ -779,6 +912,20 @@ function makeNeuralGPU(){
    ringArray.push(Math.cos(angle)*1.22,-.34,Math.sin(angle)*.22,1,
      Math.cos(next)*1.22,-.34,Math.sin(next)*.22,1);
   }
+  const braidLines=[];
+  const braidDots=[];
+  for(const path of braidPaths){
+   const p=path.coordinates,hue=[0,3,2][path.family];
+   for(let i=3;i<p.length;i+=3){
+    braidLines.push(p[i-3],p[i-2],p[i-1],hue,
+      p[i],p[i+1],p[i+2],hue);
+   }
+   for(let i=0;i<p.length;i+=15){
+    braidDots.push(p[i],p[i+1],p[i+2],hue);
+   }
+  }
+  const braidLinesGPU=upload(braidLines);
+  const braidDotsGPU=upload(braidDots);
   const vertices=upload(particleArray);
   const filaments=upload(filamentArray);
   const connections=upload(lineArray);
@@ -819,12 +966,17 @@ function makeNeuralGPU(){
    bind(connections);gl.drawArrays(gl.LINES,0,connections.count);
    gl.uniform1f(uniforms.uAlpha,quality==="ECO"?.18:.29);
    bind(filaments);gl.drawArrays(gl.LINES,0,filaments.count);
+   gl.uniform1f(uniforms.uAlpha,quality==="ECO"?.22:.32);
+   bind(braidLinesGPU);gl.drawArrays(gl.LINES,0,braidLinesGPU.count);
    gl.uniform1f(uniforms.uAlpha,.18);
    bind(orbit);gl.drawArrays(gl.LINES,0,orbit.count);
    gl.uniform1f(uniforms.uPoints,1);
    gl.uniform1f(uniforms.uPointSize,quality==="ECO"?2:2.8);
    gl.uniform1f(uniforms.uAlpha,.83);
    bind(vertices);gl.drawArrays(gl.POINTS,0,vertices.count);
+   gl.uniform1f(uniforms.uPointSize,quality==="ECO"?1.7:2.4);
+   gl.uniform1f(uniforms.uAlpha,.66);
+   bind(braidDotsGPU);gl.drawArrays(gl.POINTS,0,braidDotsGPU.count);
    if(markers.count){
     gl.uniform1f(uniforms.uPointSize,7.0);
     gl.uniform1f(uniforms.uAlpha,1.0);
@@ -903,6 +1055,7 @@ function redrawMinis(){
 const onResize=()=>{
  for(const c of [canvas,...tabs,...minis])remeasure(c);
  redrawTabs();redrawMinis();lastFrame=0;
+ startPainting();
 };
 if(typeof ResizeObserver==="function"){
  const observer=new ResizeObserver(onResize);
@@ -1010,6 +1163,19 @@ function renderOrb(time){
   ctx.arc(x,y,rad+1,0,Math.PI*2);ctx.stroke();
   ctx.fillStyle=record.color;ctx.beginPath();ctx.arc(x,y,rad*.48,0,Math.PI*2);ctx.fill();
  }
+ // Sparse decorative ribbon outlines for the CPU-only fallback.
+ ctx.shadowBlur=0;ctx.globalAlpha=.26;
+ for(let k=0;k<braidPaths.length;k+=3){
+  const path=braidPaths[k],p=path.coordinates;
+  ctx.beginPath();
+  for(let i=0;i<p.length;i+=6){
+   const xy=pointProjection(p[i],p[i+1],p[i+2],
+     co,sy,cp,sp,cx,cy,R);
+   if(i===0)ctx.moveTo(xy[0],xy[1]);else ctx.lineTo(xy[0],xy[1]);
+  }
+  ctx.strokeStyle=colors[[0,3,2][path.family]];
+  ctx.lineWidth=.75*ratio;ctx.stroke();
+ }
  ctx.globalAlpha=.34;ctx.lineWidth=.72*ratio;
  // Complex strands are still visible but precomputed (no thousands of
  // Math.sin/cos calls per frame, no stroke per particle).
@@ -1062,12 +1228,11 @@ function pace(){
 function paint(t){
  rafId=0;
  if(document.hidden||!visualVisible)return;
- if(!lastFrame || t-lastFrame>=1000/pace()){
-  if(!dragging && !reduced)yaw+=.0018*Math.min(2,(t-lastFrame||42)/42);
-  lastFrame=t;
-  renderOrb(t);
- }
- rafId=requestAnimationFrame(paint);
+ // Keep the sphere in place; GPU work only when something changes.
+ lastFrame=t;
+ renderOrb(t);
+ perfButton.textContent=renderMode+" · "+
+  (neuralGPU?.isAvailable()?"GPU":"CANVAS")+" · ON-DEMAND";
 }
 function startPainting(){
  if(!rafId && !document.hidden && visualVisible){
@@ -1090,10 +1255,12 @@ canvas.addEventListener("pointermove",e=>{
  yaw+=(e.clientX-prevX)*.008;
  pitch=Math.max(-1.2,Math.min(1.2,pitch+(e.clientY-prevY)*.007));
  prevX=e.clientX;prevY=e.clientY;
+ startPainting();
 });
 canvas.addEventListener("wheel",e=>{
  e.preventDefault();
  zoom=Math.max(.65,Math.min(1.6,zoom-e.deltaY*.001));
+ startPainting();
 },{passive:false});
 perfButton.onclick=()=>{
  const modes=["AUTO","ECO","HIGH"];
