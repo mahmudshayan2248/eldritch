@@ -81,6 +81,71 @@ body{font-size:14px;line-height:1.55;letter-spacing:.015em}
 .live-chart .mesh-wave,.linebars .mesh-wave{background:linear-gradient(160deg,#250b3612,#001e3522);border-radius:3px}
 .tab canvas,.orbit-mini canvas{image-rendering:auto}
 
+
+/* Phase 25 live-neural layout refinement: denser, larger, centered.
+   Intentional decorative geometry is confined to the core visual area.
+   Every chart outside the core is bound to measured backend values only. */
+.shell{max-width:1760px;padding:10px 8px 20px}
+.chassis{max-width:1510px;width:100%;margin:0 auto;grid-template-columns:minmax(320px,350px) minmax(480px,1fr) minmax(320px,350px);gap:5px;align-items:start}
+.rail{gap:8px}
+.rail .panel{min-height:170px}
+.panel-head{font-size:14px;min-height:42px;padding:9px 12px;letter-spacing:.075em}
+.panel-head small{font-size:11.5px;letter-spacing:.04em}
+body{font-size:16px;line-height:1.58}
+.panel-body{padding:13px 14px}
+.statline{font-size:14.5px;line-height:1.65;gap:8px}
+.major{font-size:37px}
+.brand{font-size:32px;letter-spacing:.3em}
+.brand-sub{font-size:12px}
+.topstats span,.topright,.topright b{font-size:12px}
+.minor,.minir,.sectioncaption,.smalltag,.progressline,.progressline span,.progressline b{font-size:12.5px}
+.orb-mode,.orb-hint,.orbit-label,.action,.connection,.command-strip{font-size:12px}
+.orbit-label small,.tab label,.coremetrics small,.gauge small{font-size:11px}
+.tab{min-height:113px}
+.tabs{height:113px}
+.core-sigil .logo{font-size:24px}
+.core-sigil .sublabel{font-size:12px}
+.coremetrics b{font-size:22px}
+.core-sigil{min-width:286px}
+.drawer pre{font-size:14px}
+.lower{height:185px}
+.lower .panel-head{font-size:12px}
+.lower .panel-body{font-size:12.5px}
+.central{min-width:0;position:sticky;top:6px;align-self:start}
+.orb-shell{height:clamp(490px,65vh,710px);flex:none}
+.orbit-label.a,.orbit-label.b,.orbit-label.c{left:2%}
+.orbit-label.d,.orbit-label.e,.orbit-label.f{right:2%}
+.live-chart,.linebars{height:126px;min-height:126px;margin:12px 0 5px}
+.rail .panel .live-chart{border-top:1px solid #1d578347;padding-top:5px}
+.mesh-wave{display:block;width:100%;height:100%}
+.rail .panel-body .statline b{max-width:58%}
+@media(max-width:1320px){
+ .chassis{grid-template-columns:minmax(255px,290px) minmax(400px,1fr) minmax(255px,290px)}
+ .panel-head{font-size:12px}
+ .statline{font-size:13px}
+ .live-chart,.linebars{height:108px;min-height:108px}
+ .central{position:relative;top:auto}
+}
+@media(max-width:1000px){
+ .chassis{grid-template-columns:1fr}
+ .central{order:-1;position:relative;top:auto}
+ .rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .orb-shell{height:clamp(460px,65vh,660px)}
+ .top{grid-template-columns:1fr auto}
+}
+@media(max-width:620px){
+ body{font-size:14px}
+ .rail{grid-template-columns:1fr}
+ .chassis{grid-template-columns:1fr}
+ .orb-shell{height:460px}
+ .panel-head{font-size:12px}
+ .tab{min-height:80px}
+ .tabs{height:auto}
+ .statline{font-size:13px}
+ .core-sigil .logo{font-size:17px}
+ .live-chart,.linebars{height:110px;min-height:110px}
+}
+
 </style>
 </head>
 <body>
@@ -88,11 +153,11 @@ body{font-size:14px;line-height:1.55;letter-spacing:.015em}
 <header class="top"><div><div class="brand">ELDRITCH</div><div class="brand-sub">NEURAL COMMAND CENTER // PHASE 25</div></div><div class="topstats"><span><i class="led" id="top-led"></i><strong id="top-state">AUTH REQUIRED</strong></span><span>COORDINATOR <strong>LOCAL</strong></span><span>SYNC <strong id="sync-lag">—</strong></span><span>WORKERS <strong id="head-workers">—</strong></span><span>QUEUE <strong id="head-jobs">—</strong></span></div><div class="topright"><b>OBSERVE · ORCHESTRATE · RECOVER</b><span id="clock">—</span> · AUTHENTICATED CONTROL</div></header>
 <div class="chassis">
 <aside class="rail">
-<section class="panel identity click" data-module="identity"><div class="panel-head"><span class="name">IDENTITY / GENESIS</span><small>CORE 01</small></div><div class="panel-body"><div class="split"><div><div class="sectioncaption">IDENTITY HASH</div><div class="major cyan" style="font-size:18px;margin:8px 0" id="entity-short">—</div><div class="statline"><span>ORGANISM</span><b>ELDRITCH</b></div><div class="statline"><span>EVENTS</span><b id="event-count">—</b></div><div class="statline"><span>MODE</span><b id="identity-mode">—</b></div></div><div class="orbit-mini"><canvas id="mini-identity"></canvas></div></div></div></section>
+<section class="panel identity click" data-module="identity"><div class="panel-head"><span class="name">IDENTITY / GENESIS</span><small>CORE 01</small></div><div class="panel-body"><div class="split"><div><div class="sectioncaption">IDENTITY HASH</div><div class="major cyan" style="font-size:18px;margin:8px 0" id="entity-short">—</div><div class="statline"><span>ORGANISM</span><b>ELDRITCH</b></div><div class="statline"><span>EVENTS</span><b id="event-count">—</b></div><div class="statline"><span>MODE</span><b id="identity-mode">—</b></div></div><div class="orbit-mini"><canvas id="mini-identity"></canvas></div></div><div class="live-chart" id="chart-identity" aria-label="Real identity measurements"><span class="no-data">NO RECORDED DATA</span></div></div></section>
 <section class="panel click" data-module="mesh"><div class="panel-head"><span class="name">MESH / TOPOLOGY</span><small>SINGLE COORDINATOR</small></div><div class="panel-body"><div class="split"><div><div class="major" id="mesh-count">—</div><div class="sectioncaption">REGISTERED NODES</div><div class="dotrow" id="mesh-dots"></div></div><div><div class="statline"><span>ONLINE</span><b id="mesh-online">—</b></div><div class="statline"><span>PENDING</span><b id="mesh-pending">—</b></div><div class="statline"><span>LEASED</span><b id="mesh-leased">—</b></div><div class="statline"><span>DONE</span><b id="mesh-done">—</b></div></div></div><div class="ghostline live-chart" id="chart-mesh" aria-label="Actual mesh measurements"><span class="no-data">NO OBSERVATIONS</span></div></div></section>
-<section class="panel click" data-module="workers"><div class="panel-head"><span class="name">WORKERS / NERVOUS SYSTEM</span><small>LIVE</small></div><div class="panel-body"><div class="major cyan" id="worker-count">—</div><div class="sectioncaption">WORKERS IN LEDGER</div><div class="dotrow" id="worker-dots"></div><div class="statline"><span>ONLINE</span><b id="worker-online">—</b></div><div class="statline"><span>OFFLINE / IDLE</span><b id="worker-offline">—</b></div><div class="statline"><span>AUTH METHOD</span><b>LEASE / FENCE</b></div></div></section>
+<section class="panel click" data-module="workers"><div class="panel-head"><span class="name">WORKERS / NERVOUS SYSTEM</span><small>LIVE</small></div><div class="panel-body"><div class="major cyan" id="worker-count">—</div><div class="sectioncaption">WORKERS IN LEDGER</div><div class="dotrow" id="worker-dots"></div><div class="statline"><span>ONLINE</span><b id="worker-online">—</b></div><div class="statline"><span>OFFLINE / IDLE</span><b id="worker-offline">—</b></div><div class="statline"><span>AUTH METHOD</span><b>LEASE / FENCE</b></div><div class="live-chart" id="chart-workers" aria-label="Real workers measurements"><span class="no-data">NO RECORDED DATA</span></div></div></section>
 <section class="panel click" data-module="jobs"><div class="panel-head"><span class="name">TASKS / PROCESS STREAM</span><small>QUEUE</small></div><div class="panel-body"><div class="major magenta" id="jobs-total">—</div><div class="split"><div class="statline"><span>READY</span><b id="jobs-ready">—</b></div><div class="statline"><span>DONE</span><b id="jobs-done">—</b></div></div><div class="linebars" id="bars-jobs"></div><div class="statline"><span>RETRIES</span><b id="jobs-retries">—</b></div></div></section>
-<section class="panel workflows click" data-module="workflows"><div class="panel-head"><span class="name">WORKFLOWS / DAG ENGINE</span><small>PHASE 18+</small></div><div class="panel-body"><div class="statline"><span>STAGED WORKFLOWS</span><b id="wf-count">—</b></div><div class="rowscroll" id="wf-list"><div class="minor">Authenticate to read plans</div></div></div></section>
+<section class="panel workflows click" data-module="workflows"><div class="panel-head"><span class="name">WORKFLOWS / DAG ENGINE</span><small>PHASE 18+</small></div><div class="panel-body"><div class="statline"><span>STAGED WORKFLOWS</span><b id="wf-count">—</b></div><div class="rowscroll" id="wf-list"><div class="minor">Authenticate to read plans</div></div><div class="live-chart" id="chart-workflows" aria-label="Real workflows measurements"><span class="no-data">NO RECORDED DATA</span></div></div></section>
 <section class="panel recovery click" data-module="recovery"><div class="panel-head"><span class="name">RECOVERY / CHECKPOINTS</span><small>FENCED</small></div><div class="panel-body"><div class="statline"><span>RECOVERY POLICY</span><b id="recovery-state">—</b></div><div class="statline"><span>ARCHIVES</span><b id="archives-count">—</b></div><div class="statline"><span>INTERLOCK</span><b id="recovery-mode">—</b></div><div class="ghostline live-chart" id="chart-recovery" aria-label="Actual recovery measurements"><span class="no-data">NO OBSERVATIONS</span></div></div></section>
 </aside>
 <main class="central">
@@ -102,18 +167,18 @@ body{font-size:14px;line-height:1.55;letter-spacing:.015em}
 <div class="orb-hint">DRAG TO ROTATE · SCROLL TO ZOOM · PROCEDURAL SPHERE · <span id="live-marks">0</span> HIGHLIGHTED REAL RECORDS</div><button class="smalltag perf-toggle" id="perf-mode" type="button" aria-label="Change neural render quality">AUTO · CALIBRATING</button>
 </section>
 <div class="lower">
-<section class="panel click" data-module="events"><div class="panel-head"><span class="name">EVENT STREAM / CHRONICLE</span><small>REAL LEDGER</small></div><div class="panel-body rowscroll" id="event-stream"><div class="minor">Awaiting data</div></div></section>
-<section class="panel click" data-module="health"><div class="panel-head"><span class="name">SYSTEM HEALTH / DIAGNOSTICS</span><small id="health-label">—</small></div><div class="panel-body"><div class="gauge-row"><div class="gauge" id="health-gauge"><strong id="health-condition">—</strong><small>HEALTH</small></div><div class="grow"><div class="statline"><span>QUEUE AVAILABLE</span><b id="health-slots">—</b></div><div class="statline"><span>CRITICAL FINDINGS</span><b id="health-findings">—</b></div><div class="statline"><span>RECOVERY</span><b id="health-recovery">—</b></div></div></div></div></section>
+<section class="panel click" data-module="events"><div class="panel-head"><span class="name">EVENT STREAM / CHRONICLE</span><small>REAL LEDGER</small></div><div class="panel-body rowscroll" id="event-stream"><div class="minor">Awaiting data</div><div class="live-chart" id="chart-events" aria-label="Real events measurements"><span class="no-data">NO RECORDED DATA</span></div></div></section>
+<section class="panel click" data-module="health"><div class="panel-head"><span class="name">SYSTEM HEALTH / DIAGNOSTICS</span><small id="health-label">—</small></div><div class="panel-body"><div class="gauge-row"><div class="gauge" id="health-gauge"><strong id="health-condition">—</strong><small>HEALTH</small></div><div class="grow"><div class="statline"><span>QUEUE AVAILABLE</span><b id="health-slots">—</b></div><div class="statline"><span>CRITICAL FINDINGS</span><b id="health-findings">—</b></div><div class="statline"><span>RECOVERY</span><b id="health-recovery">—</b></div></div></div><div class="live-chart" id="chart-health" aria-label="Real health measurements"><span class="no-data">NO RECORDED DATA</span></div></div></section>
 <section class="panel click" data-module="doctor"><div class="panel-head"><span class="name">DOCTOR / SAFETY WARD</span><small>VERIFICATION</small></div><div class="panel-body"><div class="statline"><span>WORK ALLOWED</span><b id="doctor-work">—</b></div><div class="statline"><span>DIAGNOSTIC CHECK</span><b id="doctor-state">—</b></div><div class="statline"><span>MODE</span><b id="doctor-mode">—</b></div><div class="dotrow" id="doctor-dots"></div></div></section>
 </div>
 </main>
 <aside class="rail">
-<section class="panel click" data-module="routing"><div class="panel-head"><span class="name">ROUTING / CONNECTION MATRIX</span><small>PHASE 21</small></div><div class="panel-body"><div class="orbit-mini"><canvas id="mini-routing"></canvas></div><div class="statline"><span>ROUTABLE</span><b id="routing-ready">—</b></div><div class="statline"><span>INCOMPATIBLE</span><b id="routing-blocked">—</b></div><div class="statline"><span>DELAYED</span><b id="routing-delayed">—</b></div></div></section>
-<section class="panel click" data-module="capacity"><div class="panel-head"><span class="name">CAPACITY / RESOURCE VECTORS</span><small>PHASE 22</small></div><div class="panel-body"><div class="gauge-row"><div class="gauge" id="capacity-gauge"><strong id="capacity-count">—</strong><small>REPORTS</small></div><div class="grow"><div class="progressline"><span>FRESH</span><i id="cap-fresh"></i><b id="cap-fresh-n">—</b></div><div class="progressline"><span>PRESSURE</span><i id="cap-pressure"></i><b id="cap-pressure-n">—</b></div><div class="progressline"><span>STALE</span><i id="cap-stale"></i><b id="cap-stale-n">—</b></div></div></div><div class="minor">Worker-reported OS data · not hardware attestation</div></div></section>
+<section class="panel click" data-module="routing"><div class="panel-head"><span class="name">ROUTING / CONNECTION MATRIX</span><small>PHASE 21</small></div><div class="panel-body"><div class="orbit-mini"><canvas id="mini-routing"></canvas></div><div class="statline"><span>ROUTABLE</span><b id="routing-ready">—</b></div><div class="statline"><span>INCOMPATIBLE</span><b id="routing-blocked">—</b></div><div class="statline"><span>DELAYED</span><b id="routing-delayed">—</b></div><div class="live-chart" id="chart-routing" aria-label="Real routing measurements"><span class="no-data">NO RECORDED DATA</span></div></div></section>
+<section class="panel click" data-module="capacity"><div class="panel-head"><span class="name">CAPACITY / RESOURCE VECTORS</span><small>PHASE 22</small></div><div class="panel-body"><div class="gauge-row"><div class="gauge" id="capacity-gauge"><strong id="capacity-count">—</strong><small>REPORTS</small></div><div class="grow"><div class="progressline"><span>FRESH</span><i id="cap-fresh"></i><b id="cap-fresh-n">—</b></div><div class="progressline"><span>PRESSURE</span><i id="cap-pressure"></i><b id="cap-pressure-n">—</b></div><div class="progressline"><span>STALE</span><i id="cap-stale"></i><b id="cap-stale-n">—</b></div></div></div><div class="minor">Worker-reported OS data · not hardware attestation</div><div class="live-chart" id="chart-capacity" aria-label="Real capacity measurements"><span class="no-data">NO RECORDED DATA</span></div></div></section>
 <section class="panel click" data-module="distribution"><div class="panel-head"><span class="name">DISTRIBUTION / FAIRNESS</span><small>PHASE 23</small></div><div class="panel-body"><div class="statline"><span>BALANCER</span><b id="dist-enabled">—</b></div><div class="statline"><span>CLAIM-AHEAD POLICY</span><b id="dist-ahead">—</b></div><div class="statline"><span>GRACE WINDOW</span><b id="dist-grace">—</b></div><div class="ghostline live-chart" id="chart-distribution" aria-label="Actual distribution measurements"><span class="no-data">NO OBSERVATIONS</span></div></div></section>
 <section class="panel click" data-module="scheduler"><div class="panel-head"><span class="name">SCHEDULER / PRIORITY MATRIX</span><small>PHASE 24</small></div><div class="panel-body"><div class="statline"><span>SCARCITY ROUTING</span><b id="sched-enabled">—</b></div><div class="statline"><span>SCAN LIMIT</span><b id="sched-limit">—</b></div><div class="statline"><span>BYPASS WINDOW</span><b id="sched-window">—</b></div><div class="linebars" id="bars-sched"></div></div></section>
 <section class="panel benchmarks click" data-module="benchmark"><div class="panel-head"><span class="name">BENCHMARK / DETERMINISTIC WORK</span><small>LOCAL ONLY</small></div><div class="panel-body"><div class="sectioncaption">RESULTS FROM THIS SESSION ONLY</div><div class="statline"><span>NUMERIC PROFILE P95</span><b id="benchmark-numeric">NOT RUN</b></div><div class="statline"><span>TEXT ANALYSIS P95</span><b id="benchmark-text">NOT RUN</b></div><div class="ghostline live-chart" id="chart-benchmark" aria-label="Actual benchmark measurements"><span class="no-data">NO OBSERVATIONS</span></div><button class="action" id="bench-run" style="width:100%">RUN LOCAL BENCHMARK</button></div></section>
-<section class="panel click" data-module="memory"><div class="panel-head"><span class="name">MEMORY / ARCHIVE</span><small>PROVENANCE</small></div><div class="panel-body"><div class="statline"><span>RECORDS</span><b id="memory-count">—</b></div><div class="statline"><span>OBSERVATIONS</span><b id="memory-events">—</b></div><div class="statline"><span>STORAGE</span><b>LOCAL</b></div></div></section>
+<section class="panel click" data-module="memory"><div class="panel-head"><span class="name">MEMORY / ARCHIVE</span><small>PROVENANCE</small></div><div class="panel-body"><div class="statline"><span>RECORDS</span><b id="memory-count">—</b></div><div class="statline"><span>OBSERVATIONS</span><b id="memory-events">—</b></div><div class="statline"><span>STORAGE</span><b>LOCAL</b></div><div class="live-chart" id="chart-memory" aria-label="Real memory measurements"><span class="no-data">NO RECORDED DATA</span></div></div></section>
 <section class="panel interlock click" data-module="interlock"><div class="panel-head"><span class="name">INTERLOCK / EMERGENCY WARD</span><small>OPERATOR</small></div><div class="panel-body"><div class="statline"><span>SAFETY MODE</span><b id="safety-mode">—</b></div><div class="statline"><span>SAFETY REVISION</span><b id="safety-revision">—</b></div><div class="meter"><i id="safety-bar" style="width:0"></i></div><div class="sectioncaption">NO AUTOMATIC UNLOCK</div></div></section>
 </aside>
 </div>
