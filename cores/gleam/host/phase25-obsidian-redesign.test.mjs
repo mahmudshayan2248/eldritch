@@ -34,7 +34,8 @@ test("every existing live module, ID, graph and safety command appears once",()=
   "scheduler","benchmark","memory","interlock"
  ];
  for(const name of modules){
-  const occurrences=[...html.matchAll(new RegExp('data-module="'+name+'"','g'))];
+  // Match actual section elements, excluding intentional CSS attribute selectors.
+  const occurrences=[...html.matchAll(new RegExp('<section class="panel[^"]*" data-module="'+name+'"','g'))];
   assert.equal(occurrences.length,1,"Module "+name+" should occur exactly once");
  }
  const chartIds=[
