@@ -1135,6 +1135,9 @@ function makeNeuralGPU(){
   const connections=upload(lineArray);
   const orbit=upload(ringArray);
   let markers=upload([],gl.DYNAMIC_DRAW);
+  const signalLines=upload([],gl.DYNAMIC_DRAW);
+  const signalCloud=upload([],gl.DYNAMIC_DRAW);
+  let actualActivity=0;
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
   gl.disable(gl.DEPTH_TEST);
@@ -1166,6 +1169,8 @@ function makeNeuralGPU(){
    gl.uniform1f(uniforms.uCenterY,.02);
    gl.uniform1f(uniforms.uShift,mode);
    gl.uniform1f(uniforms.uTime,time*.001);
+   gl.uniform1f(uniforms.uSignal,actualActivity);
+   gl.uniform1f(uniforms.uPalette,0.0); // original sphere colors preserved
    gl.uniform1f(uniforms.uPoints,0);
    gl.uniform1f(uniforms.uMotion,1.0); // nerve points and their links flow
    gl.uniform1f(uniforms.uAlpha,quality==="ECO"?.10:.16);
@@ -1173,10 +1178,19 @@ function makeNeuralGPU(){
    gl.uniform1f(uniforms.uMotion,0.0); // preserve exact round silhouette
    gl.uniform1f(uniforms.uAlpha,quality==="ECO"?.18:.29);
    bind(filaments);gl.drawArrays(gl.LINES,0,filaments.count);
-   gl.uniform1f(uniforms.uMotion,2.0); // braided orbital morphing
-   gl.uniform1f(uniforms.uAlpha,quality==="ECO"?.22:.32);
+   gl.uniform1f(uniforms.uMotion,2.0); // enlarged outer neural guides
+   gl.uniform1f(uniforms.uPalette,1.0); // warm exterior jade / gold / coral
+   gl.uniform1f(uniforms.uShift,0.0);
+   gl.uniform1f(uniforms.uAlpha,quality==="ECO"?.12:.25);
    bind(braidLinesGPU);gl.drawArrays(gl.LINES,0,braidLinesGPU.count);
+   gl.uniform1f(uniforms.uMotion,3.0); // real-record exterior-to-core fibers
+   gl.uniform1f(uniforms.uAlpha,quality==="ECO"?.28:.51);
+   if(signalLines.count) {
+    bind(signalLines);gl.drawArrays(gl.LINES,0,signalLines.count);
+   }
    gl.uniform1f(uniforms.uMotion,0.0);
+   gl.uniform1f(uniforms.uPalette,0.0);
+   gl.uniform1f(uniforms.uShift,mode);
    gl.uniform1f(uniforms.uAlpha,.18);
    bind(orbit);gl.drawArrays(gl.LINES,0,orbit.count);
    gl.uniform1f(uniforms.uPoints,1);
@@ -1186,8 +1200,18 @@ function makeNeuralGPU(){
    bind(vertices);gl.drawArrays(gl.POINTS,0,vertices.count);
    gl.uniform1f(uniforms.uPointSize,quality==="ECO"?1.7:2.4);
    gl.uniform1f(uniforms.uMotion,2.0);
-   gl.uniform1f(uniforms.uAlpha,.66);
+   gl.uniform1f(uniforms.uPalette,1.0);
+   gl.uniform1f(uniforms.uShift,0.0);
+   gl.uniform1f(uniforms.uAlpha,.75);
    bind(braidDotsGPU);gl.drawArrays(gl.POINTS,0,braidDotsGPU.count);
+   if(signalCloud.count){
+    gl.uniform1f(uniforms.uMotion,3.0);
+    gl.uniform1f(uniforms.uPointSize,quality==="ECO"?3.1:4.8);
+    gl.uniform1f(uniforms.uAlpha,.94);
+    bind(signalCloud);gl.drawArrays(gl.POINTS,0,signalCloud.count);
+   }
+   gl.uniform1f(uniforms.uPalette,0.0);
+   gl.uniform1f(uniforms.uShift,mode);
    if(markers.count){
     gl.uniform1f(uniforms.uMotion,1.0); // real markers track their source points
     gl.uniform1f(uniforms.uPointSize,7.0);
@@ -1209,7 +1233,28 @@ function makeNeuralGPU(){
    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(list),gl.DYNAMIC_DRAW);
    markers.count=list.length/4;
   }
-  return {draw,updateMarkers,isAvailable:()=>good};
+  function updateSignals(paths){
+   if(!good)return;
+   const lines=[],cloud=[];
+   for(const path of paths.slice(0,160)){
+    const coords=path.coordinates,hue=path.hue;
+    cloud.push(coords[0],coords[1],coords[2],hue);
+    for(let k=3;k<coords.length;k+=3){
+     lines.push(coords[k-3],coords[k-2],coords[k-1],hue,
+       coords[k],coords[k+1],coords[k+2],hue);
+    }
+   }
+   gl.bindBuffer(gl.ARRAY_BUFFER,signalLines.buffer);
+   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(lines),gl.DYNAMIC_DRAW);
+   signalLines.count=lines.length/4;
+   gl.bindBuffer(gl.ARRAY_BUFFER,signalCloud.buffer);
+   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(cloud),gl.DYNAMIC_DRAW);
+   signalCloud.count=cloud.length/4;
+   // Activity is derived only from the count of genuine loaded records.
+   actualActivity=paths.length?
+    Math.min(1,Math.log1p(paths.length)/Math.log(161)):0;
+  }
+  return {draw,updateMarkers,updateSignals,isAvailable:()=>good};
  } catch(error){
   if(layer)layer.remove();
   console.warn("ELDRITCH GPU renderer unavailable; using 2D fallback:",String(error).slice(0,160));
