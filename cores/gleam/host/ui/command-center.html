@@ -74,6 +74,13 @@ body{font-size:14px;line-height:1.55;letter-spacing:.015em}
  .rail .panel{min-height:142px}
 }
 
+
+/* Measured neural wave surfaces; no bars, no fabricated history */
+.mesh-wave{width:100%;height:100%;display:block;pointer-events:auto}
+.live-chart,.linebars{height:68px;padding:0;overflow:hidden;position:relative;display:block}
+.live-chart .mesh-wave,.linebars .mesh-wave{background:linear-gradient(160deg,#250b3612,#001e3522);border-radius:3px}
+.tab canvas,.orbit-mini canvas{image-rendering:auto}
+
 </style>
 </head>
 <body>
@@ -198,25 +205,106 @@ function fillDots(id,count) {
 function measured(n) {
  return typeof n==="number" && Number.isFinite(n) && n>=0 ? n : null;
 }
-function drawSeries(id,rows,empty="NO RECORDED DATA") {
- const parent=$(id);if(!parent)return;
- parent.replaceChildren();
+// Shared, zero-animation holographic wave-mesh chart. Every height comes
+// from an actual persisted measurement; layers are perspective projections of
+// the SAME observed profile, never fake readings or invented time history.
+const chartCache=new WeakMap();
+function renderWaveMesh(context,width,height,rows,compact=false){
  const data=rows.filter(row=>measured(row.value)!==null);
+ context.clearRect(0,0,width,height);
+ const h=height,w=width;
  if(!data.length || data.every(row=>row.value===0)){
-  const n=document.createElement("span");n.className="no-data";
-  n.textContent=data.length?"ALL MEASURED VALUES: 0":empty;
-  parent.append(n);return;
+  context.fillStyle="#86a7c7";
+  context.font=(compact?10:11)+"px ui-monospace,monospace";
+  context.textAlign="center";
+  context.fillText(data.length?"ALL MEASURED VALUES: 0":"NO RECORDED DATA",w/2,h/2);
+  return;
  }
- const top=Math.max(1,...data.map(row=>row.value));
- for(const row of data){
-  const outer=document.createElement("span");outer.className="chart-column";
-  outer.title=row.name+": "+row.value.toLocaleString()+" (actual ledger value)";
-  const label=document.createElement("small");label.textContent=row.short||row.name;
-  const valueNode=document.createElement("b");valueNode.textContent=row.value.toLocaleString();
-  const bar=document.createElement("i");
-  bar.style.height=Math.max(row.value?4:0,Math.round(row.value/top*29))+"px";
-  outer.append(valueNode,bar,label);parent.append(outer);
+ const top=Math.max(...data.map(row=>row.value),1);
+ const left=compact?8:16,right=compact?8:15;
+ const labelBottom=compact?4:12;
+ const available=Math.max(12,w-left-right-12);
+ const layers=compact?4:7;
+ const depthX=Math.min(3,w*.008);
+ const depthY=Math.min(2.3,h*.045);
+ const x=i=>left+(data.length===1?.5:i/(data.length-1))*(available-layers*depthX);
+ const base=h-(compact?4:labelBottom)-5;
+ const amplitude=Math.max(12,h*(compact?.61:.56));
+ const y=i=>base-(data[i].value/top)*amplitude;
+ // Back-to-front contour curves are shifted versions of REAL category data.
+ // Smooth interpolation draws an aesthetic surface, not a historical series.
+ const trace=(layer)=>{
+  const dx=layer*depthX,dy=layer*depthY;
+  context.moveTo(x(0)+dx,y(0)-dy);
+  for(let i=1;i<data.length;i++){
+   const x0=x(i-1)+dx,x1=x(i)+dx;
+   const y0=y(i-1)-dy,y1=y(i)-dy;
+   const mid=(x0+x1)/2;
+   context.bezierCurveTo(mid,y0,mid,y1,x1,y1);
+  }
+ };
+ context.save();
+ context.lineJoin="round";
+ const fill=context.createLinearGradient(0,h*.1,w,h*.8);
+ fill.addColorStop(0,"#d74fff");fill.addColorStop(.52,"#5caeff");fill.addColorStop(1,"#10e8f8");
+ if(data.length>1) {
+  context.beginPath();trace(layers-1);
+  context.lineTo(x(data.length-1),base+3);
+  context.lineTo(x(0),base+3);context.closePath();
+  context.globalAlpha=.12;context.fillStyle=fill;context.fill();
  }
+ // Cross-lattice lines: rendered only at recorded categories.
+ context.globalAlpha=.27;context.strokeStyle="#8b87fa";context.lineWidth=.55;
+ for(let i=0;i<data.length;i++){
+  context.beginPath();
+  context.moveTo(x(i),y(i));
+  context.lineTo(x(i)+(layers-1)*depthX,y(i)-(layers-1)*depthY);
+  context.stroke();
+ }
+ for(let layer=layers-1;layer>=0;layer--){
+  context.beginPath();trace(layer);
+  context.strokeStyle=layer%3===0?"#ec66fd":layer%3===1?"#69c9ff":"#18f3e4";
+  context.globalAlpha=.26+(layers-layer)/layers*.5;
+  context.lineWidth=layer===0?1.5:.7;
+  context.stroke();
+ }
+ context.globalAlpha=1;
+ if(!compact){
+  context.font="9px ui-monospace,monospace";
+  context.textAlign="center";
+  data.forEach((row,i)=>{
+   const xx=x(i);
+   context.fillStyle="#d5eaff";
+   context.fillText(row.short||row.name.slice(0,3),xx,base+labelBottom-1,Math.max(18,available/data.length));
+   context.fillStyle=i%2?"#ff81eb":"#39e3ff";
+   context.beginPath();context.arc(xx,y(i),1.6,0,Math.PI*2);context.fill();
+  });
+ }
+ context.restore();
+}
+function drawSeries(id,rows,empty="NO RECORDED DATA"){
+ const parent=$(id);if(!parent)return;
+ let canvas=parent.querySelector("canvas");
+ if(!canvas){
+  parent.replaceChildren();
+  canvas=document.createElement("canvas");
+  canvas.className="mesh-wave";
+  canvas.setAttribute("role","img");
+  parent.append(canvas);
+ }
+ const data=rows.filter(row=>measured(row.value)!==null);
+ const signature=JSON.stringify(data.map(row=>[row.name,row.short,row.value]));
+ const width=Math.max(80,Math.round(parent.clientWidth));
+ const height=Math.max(40,Math.round(parent.clientHeight));
+ const previous=chartCache.get(canvas);
+ if(previous?.signature===signature && previous.width===width &&
+    previous.height===height) return;
+ canvas.width=width;canvas.height=height;
+ canvas.title=data.map(row=>row.name+": "+row.value.toLocaleString()).join(" | ")||empty;
+ canvas.setAttribute("aria-label",data.length?
+  "Observed category profile: "+canvas.title:empty);
+ renderWaveMesh(canvas.getContext("2d"),width,height,data,false);
+ chartCache.set(canvas,{signature,width,height});
 }
 function currentMetrics(){
  const m=read("mesh"),c=m?.counts??{};
@@ -599,31 +687,11 @@ function remeasure(c){
 function drawMetricCanvas(canvas,rows) {
  const context=canvas.getContext("2d");
  const {w,h}=dimensions(canvas);
- context.clearRect(0,0,w,h);
- const data=rows.filter(x=>measured(x.value)!==null).slice(0,9);
- const max=Math.max(0,...data.map(x=>x.value));
- if(!data.length || max===0) {
-  context.fillStyle="#7295b7";
-  context.font=Math.max(10,Math.round(h*.15))+"px ui-monospace,monospace";
-  context.textAlign="center";
-  context.fillText(data.length?"NO RECORDED ACTIVITY":"NO DATA",w/2,h*.53);
-  return;
- }
- const gap=w/(data.length+1);
- for(let i=0;i<data.length;i++){
-  const row=data[i];
-  const tall=(row.value/max)*(h*.65);
-  const x=(i+1)*gap;
-  context.fillStyle=colors[i%colors.length];
-  context.globalAlpha=.78;
-  context.fillRect(x-gap*.25,h*.81-tall,gap*.5,tall);
-  context.globalAlpha=1;
-  context.fillStyle="#b5d6f1";
-  context.font=Math.max(9,Math.round(h*.12))+"px ui-monospace,monospace";
-  context.textAlign="center";
-  context.fillText(row.short||String(i+1),x,h*.96,Math.max(10,gap*.9));
- }
- context.globalAlpha=1;
+ const signature=JSON.stringify(rows.map(row=>[row.short,row.value]));
+ const prev=chartCache.get(canvas);
+ if(prev?.signature===signature && prev.width===w && prev.height===h)return;
+ renderWaveMesh(context,w,h,rows,true);
+ chartCache.set(canvas,{signature,width:w,height:h});
 }
 function redrawTabs(){
  const data=currentMetrics();
