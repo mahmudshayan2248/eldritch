@@ -12,6 +12,7 @@ import { exportFile, importFile } from "./replication.mjs";
 import * as behavior from "./behavior-runtime.mjs";
 import * as laboratory from "./evolution-control.mjs";
 import * as mesh from "./mesh-state.mjs";
+import { runLocalWorkerBenchmark } from "./phase24-local-benchmark.mjs";
 import { inspectMeshHealth } from "./mesh-health.mjs";
 import { readMeshHealthHistory, recordMeshHealth } from "./mesh-health-history.mjs";
 import * as intelligence from "./intelligence-control.mjs";
@@ -547,6 +548,26 @@ export async function main(argv = process.argv.slice(2)) {
       const directory = dataDirectory();
       const action = argv[1] || "status";
       // Health inspection must not initialize or mutate an absent organism.
+      if (action === "benchmark") {
+        return output(runLocalWorkerBenchmark(argv[2],
+          argv[3]===undefined?12:Number(argv[3])));
+      }
+      if (action === "scheduler") {
+        const operation=argv[2] || "status";
+        if (operation==="status") return output(mesh.inspectScarcityScheduler(directory));
+        if (operation==="preview") {
+          if (!argv[3]) throw Error("Usage: mesh scheduler preview WORKER_ID");
+          return output(mesh.previewScarcityForWorker(directory,argv[3]));
+        }
+        if (operation==="configure") {
+          if (!["enable","disable"].includes(argv[3])) {
+            throw Error("Usage: mesh scheduler configure enable|disable SCAN_LIMIT MAX_BYPASS_MS CONFIGURE_SCARCITY_AWARE_SCHEDULER");
+          }
+          return output(mesh.configureScarcityScheduler(directory,
+            argv[3]==="enable",Number(argv[4]),Number(argv[5]),argv[6]));
+        }
+        throw Error("Usage: mesh scheduler status|preview WORKER_ID|configure");
+      }
       if (action === "distribution") {
         const actionName = argv[2] || "status";
         if (actionName === "status") return output(mesh.inspectWorkerDistribution(directory));
@@ -714,7 +735,7 @@ export async function main(argv = process.argv.slice(2)) {
           added: results.filter(result => !result.duplicate).length,
           duplicates: results.filter(result => result.duplicate).length });
       }
-      throw Error("Usage: mesh distribution|capacity|routing|workflow|plan|health|health-history|health-record RECORD_MESH_HEALTH|recovery status|plan|configure|tick|status|workers|jobs|audit|sweep|provision|disable|cancel|local-once|enqueue-text|enqueue-numbers|seed-memory");
+      throw Error("Usage: mesh scheduler|benchmark|distribution|capacity|routing|workflow|plan|health|health-history|health-record RECORD_MESH_HEALTH|recovery status|plan|configure|tick|status|workers|jobs|audit|sweep|provision|disable|cancel|local-once|enqueue-text|enqueue-numbers|seed-memory");
     }
     case "run": {
       const interval = Number(process.env.ELDRITCH_NATIVE_POLL_MS || 5000);
