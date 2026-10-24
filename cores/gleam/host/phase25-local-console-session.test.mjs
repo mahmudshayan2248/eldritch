@@ -3,6 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
+import { request as httpRequest } from "node:http";
 import { mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -116,8 +117,15 @@ test("frictionless localhost cookie is HttpOnly, host-bound and scoped only to d
  assert.equal((await after.json()).data.sections.identity.data.eventCount,1);
  // Host-header rebinding cannot bootstrap or access the local session.
  const unsafeHost="subdomain.evil.example:"+server.address().port;
- assert.equal((await call("/",{headers:{Host:unsafeHost}})).status,404);
- assert.equal((await call("/api/v1/console/snapshot",{
-  cookie,headers:{Host:unsafeHost}
- })).status,401);
+ // Undici's fetch normalizes/replaces Host on some Node versions.
+ // Use a real HTTP/1 request to test the actual wire-level Host header.
+ const poisoned=path=>new Promise((resolve,reject)=>{
+  const req=httpRequest({
+   hostname:"127.0.0.1",port:server.address().port,
+   path,method:"GET",headers:{Host:unsafeHost,Cookie:cookie},
+  },response=>{response.resume();response.on("end",()=>resolve(response.statusCode));});
+  req.on("error",reject);req.end();
+ });
+ assert.equal(await poisoned("/"),404);
+ assert.equal(await poisoned("/api/v1/console/snapshot"),401);
 });
