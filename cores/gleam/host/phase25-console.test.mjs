@@ -16,7 +16,10 @@ test("neural UI is valid self-contained JavaScript and includes real interface h
   const html=readFileSync(new URL("./ui/command-center.html",import.meta.url),"utf8");
   assert.match(html,/<!doctype html>/i);
   assert.match(html,/id="orb"/);
-  assert.match(html,/id="login-form"/);
+  assert.doesNotMatch(html,/id="login-form"/);
+  assert.doesNotMatch(html,/id="gate"/);
+  assert.doesNotMatch(html,/Bearer \+"\+token/);
+  assert.match(html,/credentials:"same-origin"/);
   assert.match(html,/id="event-stream"/);
   assert.match(html,/data-command="emergency"/);
   assert.match(html,/data-module="workflows"/);
