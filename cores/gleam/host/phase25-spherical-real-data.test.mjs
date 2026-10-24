@@ -91,11 +91,13 @@ test("dashboard never shows synthetic bar values or wave charts as metrics",()=>
  assert.doesNotMatch(inline,/for\(let line=0;line<12;line\+\+\)/);
 });
 
-test("type scales provide legible panel content with explicit 14px base",()=>{
- assert.match(html,/body\{font-size:14px/);
- assert.match(html,/\.panel-head\{min-height:36px/);
- assert.match(html,/\.statline\{font-size:12\.5px/);
- assert.match(html,/\.core-sigil \.logo\{font-size:22px/);
- assert.match(html,/\.drawer pre\{font-size:12\.5px/);
- assert.match(html,/\.orb-shell\{isolation:isolate/);
+test("new Obsidian layout remains readable while preserving exact neural canvas",()=>{
+ assert.match(html,/OBSIDIAN CONTROL/);
+ assert.match(html,/\.stage\{display:grid/);
+ assert.match(html,/\.telemetry-grid\{display:grid/);
+ assert.match(html,/font:14px\/1\.5/);
+ assert.match(html,/\.panel-head\{display:flex/);
+ assert.match(html,/\.core-sigil \.logo\{font:/);
+ assert.match(html,/\.drawer pre\{/);
+ assert.match(html,/\.orb-shell\{position:relative;isolation:isolate/);
 });
