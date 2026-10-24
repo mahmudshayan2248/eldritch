@@ -42,7 +42,7 @@ body{font-size:14px;line-height:1.55;letter-spacing:.015em}
 .foot{font-size:10px}
 .drawer pre{font-size:12.5px}
 .drawer-note{font-size:11px}
-.gauge{width:83px;height:83px}
+.gauge{width:83px;height:83px;border:5px solid #153958;box-shadow:inset 0 0 15px #1b68b911}
 .gauge strong{font-size:18px}.gauge small{font-size:10px}
 .orb-shell{isolation:isolate}.orb-shell .orb-hint{max-width:calc(100% - 195px)}
 .live-chart,.linebars{display:flex;align-items:flex-end;gap:5px;height:57px;padding:7px 0 5px;background:linear-gradient(180deg,#07162600,#081c3228)}
@@ -96,13 +96,13 @@ body{font-size:14px;line-height:1.55;letter-spacing:.015em}
 </section>
 <div class="lower">
 <section class="panel click" data-module="events"><div class="panel-head"><span class="name">EVENT STREAM / CHRONICLE</span><small>REAL LEDGER</small></div><div class="panel-body rowscroll" id="event-stream"><div class="minor">Awaiting data</div></div></section>
-<section class="panel click" data-module="health"><div class="panel-head"><span class="name">SYSTEM HEALTH / DIAGNOSTICS</span><small id="health-label">—</small></div><div class="panel-body"><div class="gauge-row"><div class="gauge"><strong id="health-condition">—</strong><small>HEALTH</small></div><div class="grow"><div class="statline"><span>QUEUE AVAILABLE</span><b id="health-slots">—</b></div><div class="statline"><span>CRITICAL FINDINGS</span><b id="health-findings">—</b></div><div class="statline"><span>RECOVERY</span><b id="health-recovery">—</b></div></div></div></div></section>
+<section class="panel click" data-module="health"><div class="panel-head"><span class="name">SYSTEM HEALTH / DIAGNOSTICS</span><small id="health-label">—</small></div><div class="panel-body"><div class="gauge-row"><div class="gauge" id="health-gauge"><strong id="health-condition">—</strong><small>HEALTH</small></div><div class="grow"><div class="statline"><span>QUEUE AVAILABLE</span><b id="health-slots">—</b></div><div class="statline"><span>CRITICAL FINDINGS</span><b id="health-findings">—</b></div><div class="statline"><span>RECOVERY</span><b id="health-recovery">—</b></div></div></div></div></section>
 <section class="panel click" data-module="doctor"><div class="panel-head"><span class="name">DOCTOR / SAFETY WARD</span><small>VERIFICATION</small></div><div class="panel-body"><div class="statline"><span>WORK ALLOWED</span><b id="doctor-work">—</b></div><div class="statline"><span>DIAGNOSTIC CHECK</span><b id="doctor-state">—</b></div><div class="statline"><span>MODE</span><b id="doctor-mode">—</b></div><div class="dotrow" id="doctor-dots"></div></div></section>
 </div>
 </main>
 <aside class="rail">
 <section class="panel click" data-module="routing"><div class="panel-head"><span class="name">ROUTING / CONNECTION MATRIX</span><small>PHASE 21</small></div><div class="panel-body"><div class="orbit-mini"><canvas id="mini-routing"></canvas></div><div class="statline"><span>ROUTABLE</span><b id="routing-ready">—</b></div><div class="statline"><span>INCOMPATIBLE</span><b id="routing-blocked">—</b></div><div class="statline"><span>DELAYED</span><b id="routing-delayed">—</b></div></div></section>
-<section class="panel click" data-module="capacity"><div class="panel-head"><span class="name">CAPACITY / RESOURCE VECTORS</span><small>PHASE 22</small></div><div class="panel-body"><div class="gauge-row"><div class="gauge"><strong id="capacity-count">—</strong><small>REPORTS</small></div><div class="grow"><div class="progressline"><span>FRESH</span><i id="cap-fresh"></i><b id="cap-fresh-n">—</b></div><div class="progressline"><span>PRESSURE</span><i id="cap-pressure"></i><b id="cap-pressure-n">—</b></div><div class="progressline"><span>STALE</span><i id="cap-stale"></i><b id="cap-stale-n">—</b></div></div></div><div class="minor">Worker-reported OS data · not hardware attestation</div></div></section>
+<section class="panel click" data-module="capacity"><div class="panel-head"><span class="name">CAPACITY / RESOURCE VECTORS</span><small>PHASE 22</small></div><div class="panel-body"><div class="gauge-row"><div class="gauge" id="capacity-gauge"><strong id="capacity-count">—</strong><small>REPORTS</small></div><div class="grow"><div class="progressline"><span>FRESH</span><i id="cap-fresh"></i><b id="cap-fresh-n">—</b></div><div class="progressline"><span>PRESSURE</span><i id="cap-pressure"></i><b id="cap-pressure-n">—</b></div><div class="progressline"><span>STALE</span><i id="cap-stale"></i><b id="cap-stale-n">—</b></div></div></div><div class="minor">Worker-reported OS data · not hardware attestation</div></div></section>
 <section class="panel click" data-module="distribution"><div class="panel-head"><span class="name">DISTRIBUTION / FAIRNESS</span><small>PHASE 23</small></div><div class="panel-body"><div class="statline"><span>BALANCER</span><b id="dist-enabled">—</b></div><div class="statline"><span>CLAIM-AHEAD POLICY</span><b id="dist-ahead">—</b></div><div class="statline"><span>GRACE WINDOW</span><b id="dist-grace">—</b></div><div class="ghostline live-chart" id="chart-distribution" aria-label="Actual distribution measurements"><span class="no-data">NO OBSERVATIONS</span></div></div></section>
 <section class="panel click" data-module="scheduler"><div class="panel-head"><span class="name">SCHEDULER / PRIORITY MATRIX</span><small>PHASE 24</small></div><div class="panel-body"><div class="statline"><span>SCARCITY ROUTING</span><b id="sched-enabled">—</b></div><div class="statline"><span>SCAN LIMIT</span><b id="sched-limit">—</b></div><div class="statline"><span>BYPASS WINDOW</span><b id="sched-window">—</b></div><div class="linebars" id="bars-sched"></div></div></section>
 <section class="panel benchmarks click" data-module="benchmark"><div class="panel-head"><span class="name">BENCHMARK / DETERMINISTIC WORK</span><small>LOCAL ONLY</small></div><div class="panel-body"><div class="sectioncaption">RESULTS FROM THIS SESSION ONLY</div><div class="statline"><span>NUMERIC PROFILE P95</span><b id="benchmark-numeric">NOT RUN</b></div><div class="statline"><span>TEXT ANALYSIS P95</span><b id="benchmark-text">NOT RUN</b></div><div class="ghostline live-chart" id="chart-benchmark" aria-label="Actual benchmark measurements"><span class="no-data">NO OBSERVATIONS</span></div><button class="action" id="bench-run" style="width:100%">RUN LOCAL BENCHMARK</button></div></section>
@@ -326,6 +326,11 @@ function display() {
  set("recovery-state",!read("recovery")?"—":recovery.enabled===undefined?"not configured":recovery.enabled?"ENABLED":"DISABLED");
  set("archives-count",archives.archives?.length);set("recovery-mode",mode);
  set("health-label",health.condition?.toUpperCase());set("health-condition",health.condition?.slice(0,4).toUpperCase());
+ const condition=String(health.condition||"").toLowerCase();
+ const gaugeColor=!read("health")?"#153958":/healthy|good|ready|stable/.test(condition)?
+  "var(--green)":/critical|failed|emergency/.test(condition)?"var(--red)":
+  /warning|degraded/.test(condition)?"var(--amber)":"#34607e";
+ $("health-gauge").style.borderColor=gaugeColor;
  set("health-slots",health.queue?.remainingSlots);
  set("health-findings",health.findings?.length);
  set("health-recovery",health.recovery?.operatorReviewRequired===undefined?"—":health.recovery.operatorReviewRequired?"REVIEW":"NORMAL");
@@ -335,6 +340,9 @@ function display() {
  set("routing-ready",route.counts?.routable);set("routing-blocked",route.counts?.incompatible);
  set("routing-delayed",route.counts?.delayed);
  set("capacity-count",cap.counts?.workers);set("cap-fresh-n",cap.counts?.fresh);
+ $("capacity-gauge").style.borderColor=measured(cap.counts?.workers)===null ||
+  cap.counts.workers===0?"#153958":measured(cap.counts?.pressure)>0?
+  "var(--amber)":"var(--cyan)";
  set("cap-pressure-n",cap.counts?.pressure);set("cap-stale-n",cap.counts?.stale);
  ["fresh","pressure","stale"].forEach(k=>{
   const total=measured(cap.counts?.workers);
