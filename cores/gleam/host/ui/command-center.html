@@ -44,9 +44,9 @@ body{font-size:14px;line-height:1.55;letter-spacing:.015em}
 .drawer-note{font-size:11px}
 .gauge{width:83px;height:83px}
 .gauge strong{font-size:18px}.gauge small{font-size:10px}
-.orb-shell{isolation:isolate}
+.orb-shell{isolation:isolate}.orb-shell .orb-hint{max-width:calc(100% - 195px)}
 .live-chart,.linebars{display:flex;align-items:flex-end;gap:5px;height:57px;padding:7px 0 5px;background:linear-gradient(180deg,#07162600,#081c3228)}
-.live-chart .chart-column,.linebars .chart-column{display:flex;flex:1;min-width:0;align-items:center;justify-content:flex-end;flex-direction:column;height:100%;gap:3px;position:relative}
+.live-chart .chart-column,.linebars .chart-column{background:transparent;opacity:1;display:flex;flex:1;min-width:0;align-items:center;justify-content:flex-end;flex-direction:column;height:100%;gap:3px;position:relative}
 .live-chart .chart-column i,.linebars .chart-column i{display:block;min-height:0;width:70%;max-width:26px;border:1px solid #4ca7f944;border-radius:2px 2px 0 0;background:linear-gradient(0deg,#1a58ab,#05d6f9);flex:none}
 .live-chart .chart-column:nth-child(3n) i,.linebars .chart-column:nth-child(3n) i{background:linear-gradient(0deg,#6638a3,#fa4dd7)}
 .live-chart .chart-column small,.linebars .chart-column small{font-size:8.5px;color:#8fb8db;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;max-width:100%}
@@ -271,7 +271,7 @@ function currentMetrics(){
   events:Array.isArray(ev)?ev.slice(-10).map((row,index)=>({
    name:"Actual journal event "+String(row.kind||row.seq||index+1),
    short:String(row.kind||"EVT").slice(0,3).toUpperCase(),
-   value:measured(row.seq)??index+1
+   value:1 // Each real ledger event contributes exactly one count
   })) : [],
   health:[
    {name:"Online workers",short:"ON",value:measured(health?.workerTotals?.online)},
