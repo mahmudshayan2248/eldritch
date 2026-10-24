@@ -16,6 +16,64 @@ button,input,textarea{font:inherit}button{cursor:pointer;color:inherit}.shell{po
 .overlay{position:fixed;z-index:50;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(10px)}.modal{width:min(480px,92vw);padding:28px;border:1px solid #2f80bf;background:radial-gradient(circle at 50% 0,#173b5e,#030e1f 70%);box-shadow:0 0 60px #0c8cff44;border-radius:12px}.modal h2{letter-spacing:.28em;font:400 23px system-ui;margin:0 0 10px}.modal p{color:#86a9cb;font-size:12px}.modal input,.drawer input,.drawer select{background:#030f21;border:1px solid #31628a;border-radius:4px;color:#fff;width:100%;padding:12px;margin:12px 0;outline:0}.modal input:focus,.drawer input:focus{border-color:var(--cyan)}.drawer{position:fixed;z-index:35;top:70px;right:15px;bottom:14px;width:min(560px,calc(100vw - 30px));transform:translateX(calc(100% + 25px));transition:transform .3s;background:#041322f8;border:1px solid #2675aa;box-shadow:-20px 0 60px #000b,0 0 30px #118ff433;border-radius:8px;padding:19px;overflow:auto}.drawer.open{transform:translateX(0)}.drawer-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1a4b73;padding-bottom:12px}.drawer-head h2{margin:0;font:500 18px system-ui;letter-spacing:.15em}.drawer pre{white-space:pre-wrap;word-break:break-word;color:#9aceff;font-size:11px;line-height:1.65}.drawer-note{font-size:10px;color:#708ea9;margin:12px 0}.toast{position:fixed;z-index:80;bottom:64px;left:50%;transform:translateX(-50%);background:#09203bf7;border:1px solid #2b9aff;color:#cdf4ff;padding:12px 20px;border-radius:7px;max-width:min(85vw,700px);display:none;box-shadow:0 0 30px #0077ff45}.foot{text-align:center;color:#527398;font-size:9px;letter-spacing:.18em;padding:3px}.hide{display:none!important}body.locked .shell{filter:blur(5px);pointer-events:none}
 @media(max-width:1250px){.chassis{grid-template-columns:225px minmax(330px,1fr) 225px}.top{grid-template-columns:245px 1fr 210px}.topstats{gap:10px}.topstats span{font-size:9px}.brand{font-size:22px}.panel-body{padding:8px}.orbit-label{display:none}}@media(max-width:950px){.top{grid-template-columns:1fr auto}.topstats{display:none}.chassis{grid-template-columns:1fr}.central{order:-1}.rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.rail .panel{min-height:120px}.orb-shell{height:570px;flex:none}.lower{height:auto;min-height:140px}.shell{gap:8px}.command-strip{position:sticky;bottom:5px;z-index:10}}@media(max-width:540px){.tabs{grid-template-columns:repeat(3,1fr);height:auto}.tab{height:82px}.tab:nth-child(n+4){display:none}.orb-shell{height:470px}.orbit-label{display:none}.lower{grid-template-columns:1fr}.rail{grid-template-columns:1fr}.topright{font-size:8px}.brand{font-size:19px}.core-sigil .logo{font-size:14px}.coremetrics{gap:12px!important}.action{padding:7px}.major{font-size:22px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Phase 25 precision sphere / data integrity / readable HUD. Existing style and layout remain. */
+body{font-size:14px;line-height:1.55;letter-spacing:.015em}
+.chassis{grid-template-columns:305px minmax(400px,1fr) 305px}
+.top{height:70px;grid-template-columns:325px minmax(0,1fr) 305px}
+.brand{font-size:29px}.brand-sub{font-size:11px}
+.topstats span,.topright,.topright b{font-size:11px}
+.panel-head{min-height:36px;height:auto;padding:7px 11px;font-size:12px;letter-spacing:.11em;line-height:1.4}
+.panel-head small{font-size:10px}
+.panel-body{padding:12px 13px}
+.statline{font-size:12.5px;line-height:1.65;gap:9px}
+.major{font-size:31px}
+.minor,.minir,.sectioncaption,.smalltag,.progressline,.progressline span,.progressline b{font-size:11.5px}
+.minir{line-height:1.6;min-height:25px}
+.rail .panel{min-height:148px}
+.orb-mode,.orbit-label,.orb-hint,.action,.command-strip,.connection{font-size:11.5px}
+.orbit-label small{font-size:10.5px}
+.tab label{font-size:10.5px;padding:6px 8px}
+.core-sigil .logo{font-size:22px}
+.core-sigil .sublabel{font-size:11px}
+.coremetrics b{font-size:20px}
+.coremetrics small{font-size:10px}
+.core-sigil{min-width:265px;padding:20px 27px}
+.foot{font-size:10px}
+.drawer pre{font-size:12.5px}
+.drawer-note{font-size:11px}
+.gauge{width:83px;height:83px;border:5px solid #153958;box-shadow:inset 0 0 15px #1b68b911}
+.gauge strong{font-size:18px}.gauge small{font-size:10px}
+.orb-shell{isolation:isolate}.orb-shell .orb-hint{max-width:calc(100% - 195px)}
+.live-chart,.linebars{display:flex;align-items:flex-end;gap:5px;height:57px;padding:7px 0 5px;background:linear-gradient(180deg,#07162600,#081c3228)}
+.live-chart .chart-column,.linebars .chart-column{background:transparent;opacity:1;display:flex;flex:1;min-width:0;align-items:center;justify-content:flex-end;flex-direction:column;height:100%;gap:3px;position:relative}
+.live-chart .chart-column i,.linebars .chart-column i{display:block;min-height:0;width:70%;max-width:26px;border:1px solid #4ca7f944;border-radius:2px 2px 0 0;background:linear-gradient(0deg,#1a58ab,#05d6f9);flex:none}
+.live-chart .chart-column:nth-child(3n) i,.linebars .chart-column:nth-child(3n) i{background:linear-gradient(0deg,#6638a3,#fa4dd7)}
+.live-chart .chart-column small,.linebars .chart-column small{font-size:8.5px;color:#8fb8db;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;max-width:100%}
+.live-chart .chart-column b,.linebars .chart-column b{font-size:9px;color:#d2efff;font-weight:500;line-height:1}
+.live-chart .no-data,.linebars .no-data{font-size:10.5px;color:#7b9cba;text-align:center;align-self:center;margin:auto;letter-spacing:.06em}
+.orbit-mini canvas,.tab canvas{image-rendering:auto}
+@media(max-width:1250px){
+ .chassis{grid-template-columns:260px minmax(330px,1fr) 260px}
+ .top{grid-template-columns:260px 1fr 220px}
+ .topstats span,.topright{font-size:10.5px}
+ .rail .panel{min-height:150px}
+}
+@media(max-width:950px){
+ .chassis{grid-template-columns:1fr}
+ .top{grid-template-columns:1fr auto}
+ .rail .panel{min-height:150px}
+ .orb-shell{height:620px}
+}
+@media(max-width:540px){
+ .top{height:68px}
+ .brand{font-size:22px}
+ .core-sigil .logo{font-size:17px}
+ .coremetrics b{font-size:16px}
+ .orb-shell{height:460px}
+ .rail .panel{min-height:142px}
+}
+
 </style>
 </head>
 <body class="locked">
@@ -23,31 +81,31 @@ button,input,textarea{font:inherit}button{cursor:pointer;color:inherit}.shell{po
 <header class="top"><div><div class="brand">ELDRITCH</div><div class="brand-sub">NEURAL COMMAND CENTER // PHASE 25</div></div><div class="topstats"><span><i class="led" id="top-led"></i><strong id="top-state">AUTH REQUIRED</strong></span><span>COORDINATOR <strong>LOCAL</strong></span><span>SYNC <strong id="sync-lag">—</strong></span><span>WORKERS <strong id="head-workers">—</strong></span><span>QUEUE <strong id="head-jobs">—</strong></span></div><div class="topright"><b>OBSERVE · ORCHESTRATE · RECOVER</b><span id="clock">—</span> · AUTHENTICATED CONTROL</div></header>
 <div class="chassis">
 <aside class="rail">
-<section class="panel identity click" data-module="identity"><div class="panel-head"><span class="name">IDENTITY / GENESIS</span><small>CORE 01</small></div><div class="panel-body"><div class="split"><div><div class="sectioncaption">IDENTITY HASH</div><div class="major cyan" style="font-size:15px;margin:8px 0" id="entity-short">—</div><div class="statline"><span>ORGANISM</span><b>ELDRITCH</b></div><div class="statline"><span>EVENTS</span><b id="event-count">—</b></div><div class="statline"><span>MODE</span><b id="identity-mode">—</b></div></div><div class="orbit-mini"><canvas id="mini-identity"></canvas></div></div></div></section>
-<section class="panel click" data-module="mesh"><div class="panel-head"><span class="name">MESH / TOPOLOGY</span><small>SINGLE COORDINATOR</small></div><div class="panel-body"><div class="split"><div><div class="major" id="mesh-count">—</div><div class="sectioncaption">REGISTERED NODES</div><div class="dotrow" id="mesh-dots"></div></div><div><div class="statline"><span>ONLINE</span><b id="mesh-online">—</b></div><div class="statline"><span>PENDING</span><b id="mesh-pending">—</b></div><div class="statline"><span>LEASED</span><b id="mesh-leased">—</b></div><div class="statline"><span>DONE</span><b id="mesh-done">—</b></div></div></div><div class="ghostline"><svg viewBox="0 0 250 50" preserveAspectRatio="none"><path d="M0 37 Q30 0 60 25 T120 22 T180 25 T250 12"/><path d="M0 42 Q45 10 80 37 T165 18 T250 36"/></svg></div></div></section>
+<section class="panel identity click" data-module="identity"><div class="panel-head"><span class="name">IDENTITY / GENESIS</span><small>CORE 01</small></div><div class="panel-body"><div class="split"><div><div class="sectioncaption">IDENTITY HASH</div><div class="major cyan" style="font-size:18px;margin:8px 0" id="entity-short">—</div><div class="statline"><span>ORGANISM</span><b>ELDRITCH</b></div><div class="statline"><span>EVENTS</span><b id="event-count">—</b></div><div class="statline"><span>MODE</span><b id="identity-mode">—</b></div></div><div class="orbit-mini"><canvas id="mini-identity"></canvas></div></div></div></section>
+<section class="panel click" data-module="mesh"><div class="panel-head"><span class="name">MESH / TOPOLOGY</span><small>SINGLE COORDINATOR</small></div><div class="panel-body"><div class="split"><div><div class="major" id="mesh-count">—</div><div class="sectioncaption">REGISTERED NODES</div><div class="dotrow" id="mesh-dots"></div></div><div><div class="statline"><span>ONLINE</span><b id="mesh-online">—</b></div><div class="statline"><span>PENDING</span><b id="mesh-pending">—</b></div><div class="statline"><span>LEASED</span><b id="mesh-leased">—</b></div><div class="statline"><span>DONE</span><b id="mesh-done">—</b></div></div></div><div class="ghostline live-chart" id="chart-mesh" aria-label="Actual mesh measurements"><span class="no-data">NO OBSERVATIONS</span></div></div></section>
 <section class="panel click" data-module="workers"><div class="panel-head"><span class="name">WORKERS / NERVOUS SYSTEM</span><small>LIVE</small></div><div class="panel-body"><div class="major cyan" id="worker-count">—</div><div class="sectioncaption">WORKERS IN LEDGER</div><div class="dotrow" id="worker-dots"></div><div class="statline"><span>ONLINE</span><b id="worker-online">—</b></div><div class="statline"><span>OFFLINE / IDLE</span><b id="worker-offline">—</b></div><div class="statline"><span>AUTH METHOD</span><b>LEASE / FENCE</b></div></div></section>
 <section class="panel click" data-module="jobs"><div class="panel-head"><span class="name">TASKS / PROCESS STREAM</span><small>QUEUE</small></div><div class="panel-body"><div class="major magenta" id="jobs-total">—</div><div class="split"><div class="statline"><span>READY</span><b id="jobs-ready">—</b></div><div class="statline"><span>DONE</span><b id="jobs-done">—</b></div></div><div class="linebars" id="bars-jobs"></div><div class="statline"><span>RETRIES</span><b id="jobs-retries">—</b></div></div></section>
 <section class="panel workflows click" data-module="workflows"><div class="panel-head"><span class="name">WORKFLOWS / DAG ENGINE</span><small>PHASE 18+</small></div><div class="panel-body"><div class="statline"><span>STAGED WORKFLOWS</span><b id="wf-count">—</b></div><div class="rowscroll" id="wf-list"><div class="minor">Authenticate to read plans</div></div></div></section>
-<section class="panel recovery click" data-module="recovery"><div class="panel-head"><span class="name">RECOVERY / CHECKPOINTS</span><small>FENCED</small></div><div class="panel-body"><div class="statline"><span>RECOVERY POLICY</span><b id="recovery-state">—</b></div><div class="statline"><span>ARCHIVES</span><b id="archives-count">—</b></div><div class="statline"><span>INTERLOCK</span><b id="recovery-mode">—</b></div><div class="ghostline"><svg viewBox="0 0 250 50" preserveAspectRatio="none"><path d="M0 35 L25 30 40 35 60 7 77 36 103 28 118 39 143 11 163 26 187 20 204 35 225 14 250 24"/><path d="M0 44 Q60 25 120 40 T250 18"/></svg></div></div></section>
+<section class="panel recovery click" data-module="recovery"><div class="panel-head"><span class="name">RECOVERY / CHECKPOINTS</span><small>FENCED</small></div><div class="panel-body"><div class="statline"><span>RECOVERY POLICY</span><b id="recovery-state">—</b></div><div class="statline"><span>ARCHIVES</span><b id="archives-count">—</b></div><div class="statline"><span>INTERLOCK</span><b id="recovery-mode">—</b></div><div class="ghostline live-chart" id="chart-recovery" aria-label="Actual recovery measurements"><span class="no-data">NO OBSERVATIONS</span></div></div></section>
 </aside>
 <main class="central">
 <nav class="tabs" aria-label="Neural views"><button class="tab active" data-visual="0"><canvas></canvas><label>NEURAL CORE</label></button><button class="tab" data-visual="1"><canvas></canvas><label>NETWORK MAP</label></button><button class="tab" data-visual="2"><canvas></canvas><label>DATA FLOW</label></button><button class="tab" data-visual="3"><canvas></canvas><label>VECTOR SPACE</label></button><button class="tab" data-visual="4"><canvas></canvas><label>OPERATIONS</label></button></nav>
-<section class="orb-shell"><canvas class="orb" id="orb" role="img" aria-label="Animated neural mesh visualization; visual simulation, not a physical network map"></canvas><div class="orb-mode">◈ <span id="visual-mode">NEURAL CORE</span> / SIMULATED VISUAL LAYER</div><div class="core-sigil"><svg viewBox="0 0 100 100" fill="none" stroke="#ac89ff" stroke-width="2"><path d="M50 4 96 50 50 96 4 50Z M50 20 80 50 50 80 20 50Z M50 4V96 M4 50H96"/></svg><div class="logo">ELDRITCH CORE</div><div class="sublabel">PERSISTENT SOFTWARE ENTITY</div><div class="coremetrics"><div><b id="orb-workers">—</b><small>WORKERS</small></div><div><b id="orb-jobs">—</b><small>JOBS</small></div><div><b id="orb-events">—</b><small>EVENTS</small></div></div></div>
+<section class="orb-shell"><canvas class="orb" id="orb" role="img" aria-label="Animated neural mesh visualization; visual simulation, not a physical network map"></canvas><div class="orb-mode">◈ <span id="visual-mode">NEURAL CORE</span> / EXACT SPHERICAL FRAME · LIVE DATA MARKERS</div><div class="core-sigil"><svg viewBox="0 0 100 100" fill="none" stroke="#ac89ff" stroke-width="2"><path d="M50 4 96 50 50 96 4 50Z M50 20 80 50 50 80 20 50Z M50 4V96 M4 50H96"/></svg><div class="logo">ELDRITCH CORE</div><div class="sublabel">PERSISTENT SOFTWARE ENTITY</div><div class="coremetrics"><div><b id="orb-workers">—</b><small>WORKERS</small></div><div><b id="orb-jobs">—</b><small>JOBS</small></div><div><b id="orb-events">—</b><small>EVENTS</small></div></div></div>
 <div class="orbit-label a">INGEST<small>AUTHORISED INPUT</small></div><div class="orbit-label b">PROCESS<small>BOUNDED TASKS</small></div><div class="orbit-label c">MEMORY<small>PROVENANCE</small></div><div class="orbit-label d">ROUTE<small>WORKER MESH</small></div><div class="orbit-label e">MONITOR<small>TELEMETRY</small></div><div class="orbit-label f">RECOVER<small>FENCED LEASES</small></div>
-<div class="orb-hint">DRAG TO ROTATE • SCROLL TO ZOOM • NEURAL FORM IS AN ARTISTIC SIMULATION</div><button class="smalltag perf-toggle" id="perf-mode" type="button" aria-label="Change neural render quality">AUTO · CALIBRATING</button>
+<div class="orb-hint">DRAG TO ROTATE · SCROLL TO ZOOM · PROCEDURAL SPHERE · <span id="live-marks">0</span> HIGHLIGHTED REAL RECORDS</div><button class="smalltag perf-toggle" id="perf-mode" type="button" aria-label="Change neural render quality">AUTO · CALIBRATING</button>
 </section>
 <div class="lower">
 <section class="panel click" data-module="events"><div class="panel-head"><span class="name">EVENT STREAM / CHRONICLE</span><small>REAL LEDGER</small></div><div class="panel-body rowscroll" id="event-stream"><div class="minor">Awaiting data</div></div></section>
-<section class="panel click" data-module="health"><div class="panel-head"><span class="name">SYSTEM HEALTH / DIAGNOSTICS</span><small id="health-label">—</small></div><div class="panel-body"><div class="gauge-row"><div class="gauge"><strong id="health-condition">—</strong><small>HEALTH</small></div><div class="grow"><div class="statline"><span>QUEUE AVAILABLE</span><b id="health-slots">—</b></div><div class="statline"><span>CRITICAL FINDINGS</span><b id="health-findings">—</b></div><div class="statline"><span>RECOVERY</span><b id="health-recovery">—</b></div></div></div></div></section>
+<section class="panel click" data-module="health"><div class="panel-head"><span class="name">SYSTEM HEALTH / DIAGNOSTICS</span><small id="health-label">—</small></div><div class="panel-body"><div class="gauge-row"><div class="gauge" id="health-gauge"><strong id="health-condition">—</strong><small>HEALTH</small></div><div class="grow"><div class="statline"><span>QUEUE AVAILABLE</span><b id="health-slots">—</b></div><div class="statline"><span>CRITICAL FINDINGS</span><b id="health-findings">—</b></div><div class="statline"><span>RECOVERY</span><b id="health-recovery">—</b></div></div></div></div></section>
 <section class="panel click" data-module="doctor"><div class="panel-head"><span class="name">DOCTOR / SAFETY WARD</span><small>VERIFICATION</small></div><div class="panel-body"><div class="statline"><span>WORK ALLOWED</span><b id="doctor-work">—</b></div><div class="statline"><span>DIAGNOSTIC CHECK</span><b id="doctor-state">—</b></div><div class="statline"><span>MODE</span><b id="doctor-mode">—</b></div><div class="dotrow" id="doctor-dots"></div></div></section>
 </div>
 </main>
 <aside class="rail">
 <section class="panel click" data-module="routing"><div class="panel-head"><span class="name">ROUTING / CONNECTION MATRIX</span><small>PHASE 21</small></div><div class="panel-body"><div class="orbit-mini"><canvas id="mini-routing"></canvas></div><div class="statline"><span>ROUTABLE</span><b id="routing-ready">—</b></div><div class="statline"><span>INCOMPATIBLE</span><b id="routing-blocked">—</b></div><div class="statline"><span>DELAYED</span><b id="routing-delayed">—</b></div></div></section>
-<section class="panel click" data-module="capacity"><div class="panel-head"><span class="name">CAPACITY / RESOURCE VECTORS</span><small>PHASE 22</small></div><div class="panel-body"><div class="gauge-row"><div class="gauge"><strong id="capacity-count">—</strong><small>REPORTS</small></div><div class="grow"><div class="progressline"><span>FRESH</span><i id="cap-fresh"></i><b id="cap-fresh-n">—</b></div><div class="progressline"><span>PRESSURE</span><i id="cap-pressure"></i><b id="cap-pressure-n">—</b></div><div class="progressline"><span>STALE</span><i id="cap-stale"></i><b id="cap-stale-n">—</b></div></div></div><div class="minor">Worker-reported OS data · not hardware attestation</div></div></section>
-<section class="panel click" data-module="distribution"><div class="panel-head"><span class="name">DISTRIBUTION / FAIRNESS</span><small>PHASE 23</small></div><div class="panel-body"><div class="statline"><span>BALANCER</span><b id="dist-enabled">—</b></div><div class="statline"><span>CLAIM-AHEAD POLICY</span><b id="dist-ahead">—</b></div><div class="statline"><span>GRACE WINDOW</span><b id="dist-grace">—</b></div><div class="ghostline"><svg viewBox="0 0 250 50" preserveAspectRatio="none"><path d="M0 30 Q30 4 65 22 T125 13 T192 30 T250 10"/><path d="M0 45 Q42 10 88 40 T168 13 T250 33"/></svg></div></div></section>
+<section class="panel click" data-module="capacity"><div class="panel-head"><span class="name">CAPACITY / RESOURCE VECTORS</span><small>PHASE 22</small></div><div class="panel-body"><div class="gauge-row"><div class="gauge" id="capacity-gauge"><strong id="capacity-count">—</strong><small>REPORTS</small></div><div class="grow"><div class="progressline"><span>FRESH</span><i id="cap-fresh"></i><b id="cap-fresh-n">—</b></div><div class="progressline"><span>PRESSURE</span><i id="cap-pressure"></i><b id="cap-pressure-n">—</b></div><div class="progressline"><span>STALE</span><i id="cap-stale"></i><b id="cap-stale-n">—</b></div></div></div><div class="minor">Worker-reported OS data · not hardware attestation</div></div></section>
+<section class="panel click" data-module="distribution"><div class="panel-head"><span class="name">DISTRIBUTION / FAIRNESS</span><small>PHASE 23</small></div><div class="panel-body"><div class="statline"><span>BALANCER</span><b id="dist-enabled">—</b></div><div class="statline"><span>CLAIM-AHEAD POLICY</span><b id="dist-ahead">—</b></div><div class="statline"><span>GRACE WINDOW</span><b id="dist-grace">—</b></div><div class="ghostline live-chart" id="chart-distribution" aria-label="Actual distribution measurements"><span class="no-data">NO OBSERVATIONS</span></div></div></section>
 <section class="panel click" data-module="scheduler"><div class="panel-head"><span class="name">SCHEDULER / PRIORITY MATRIX</span><small>PHASE 24</small></div><div class="panel-body"><div class="statline"><span>SCARCITY ROUTING</span><b id="sched-enabled">—</b></div><div class="statline"><span>SCAN LIMIT</span><b id="sched-limit">—</b></div><div class="statline"><span>BYPASS WINDOW</span><b id="sched-window">—</b></div><div class="linebars" id="bars-sched"></div></div></section>
-<section class="panel benchmarks click" data-module="benchmark"><div class="panel-head"><span class="name">BENCHMARK / DETERMINISTIC WORK</span><small>LOCAL ONLY</small></div><div class="panel-body"><div class="sectioncaption">RESULTS FROM THIS SESSION ONLY</div><div class="statline"><span>NUMERIC PROFILE P95</span><b id="benchmark-numeric">NOT RUN</b></div><div class="statline"><span>TEXT ANALYSIS P95</span><b id="benchmark-text">NOT RUN</b></div><div class="ghostline"><svg viewBox="0 0 250 50" preserveAspectRatio="none"><path d="M0 29 8 32 16 20 25 30 36 9 45 31 55 25 64 35 74 12 84 30 99 28 110 10 121 38 136 30 149 8 158 31 175 22 192 34 204 9 219 28 236 25 250 7"/><path d="M0 41 Q30 14 60 36 T120 25 T195 40 T250 16"/></svg></div><button class="action" id="bench-run" style="width:100%">RUN LOCAL BENCHMARK</button></div></section>
+<section class="panel benchmarks click" data-module="benchmark"><div class="panel-head"><span class="name">BENCHMARK / DETERMINISTIC WORK</span><small>LOCAL ONLY</small></div><div class="panel-body"><div class="sectioncaption">RESULTS FROM THIS SESSION ONLY</div><div class="statline"><span>NUMERIC PROFILE P95</span><b id="benchmark-numeric">NOT RUN</b></div><div class="statline"><span>TEXT ANALYSIS P95</span><b id="benchmark-text">NOT RUN</b></div><div class="ghostline live-chart" id="chart-benchmark" aria-label="Actual benchmark measurements"><span class="no-data">NO OBSERVATIONS</span></div><button class="action" id="bench-run" style="width:100%">RUN LOCAL BENCHMARK</button></div></section>
 <section class="panel click" data-module="memory"><div class="panel-head"><span class="name">MEMORY / ARCHIVE</span><small>PROVENANCE</small></div><div class="panel-body"><div class="statline"><span>RECORDS</span><b id="memory-count">—</b></div><div class="statline"><span>OBSERVATIONS</span><b id="memory-events">—</b></div><div class="statline"><span>STORAGE</span><b>LOCAL</b></div></div></section>
 <section class="panel interlock click" data-module="interlock"><div class="panel-head"><span class="name">INTERLOCK / EMERGENCY WARD</span><small>OPERATOR</small></div><div class="panel-body"><div class="statline"><span>SAFETY MODE</span><b id="safety-mode">—</b></div><div class="statline"><span>SAFETY REVISION</span><b id="safety-revision">—</b></div><div class="meter"><i id="safety-bar" style="width:0"></i></div><div class="sectioncaption">NO AUTOMATIC UNLOCK</div></div></section>
 </aside>
@@ -133,12 +191,105 @@ function fillDots(id,count) {
   const dot=document.createElement("i");p.appendChild(dot);
  }
 }
-function addBars(id,bias=0) {
- const p=$(id);p.replaceChildren();
- for(let i=0;i<40;i++) {
-  const b=document.createElement("span");const h=8+Math.abs(Math.sin(i*.44+bias)*Math.cos(i*.19+bias*.3))*80;
-  b.style.height=h+"%";p.append(b);
+// Charts render measured values only. No fabricated history, decorative
+// waveforms, random bars, or invented zeros for unavailable modules.
+function measured(n) {
+ return typeof n==="number" && Number.isFinite(n) && n>=0 ? n : null;
+}
+function drawSeries(id,rows,empty="NO RECORDED DATA") {
+ const parent=$(id);if(!parent)return;
+ parent.replaceChildren();
+ const data=rows.filter(row=>measured(row.value)!==null);
+ if(!data.length || data.every(row=>row.value===0)){
+  const n=document.createElement("span");n.className="no-data";
+  n.textContent=data.length?"ALL MEASURED VALUES: 0":empty;
+  parent.append(n);return;
  }
+ const top=Math.max(1,...data.map(row=>row.value));
+ for(const row of data){
+  const outer=document.createElement("span");outer.className="chart-column";
+  outer.title=row.name+": "+row.value.toLocaleString()+" (actual ledger value)";
+  const label=document.createElement("small");label.textContent=row.short||row.name;
+  const valueNode=document.createElement("b");valueNode.textContent=row.value.toLocaleString();
+  const bar=document.createElement("i");
+  bar.style.height=Math.max(row.value?4:0,Math.round(row.value/top*29))+"px";
+  outer.append(valueNode,bar,label);parent.append(outer);
+ }
+}
+function currentMetrics(){
+ const m=read("mesh"),c=m?.counts??{};
+ const cap=read("capacity"),routing=read("routing");
+ const dist=read("distribution"),s=read("scheduler");
+ const w=read("workers"),ev=read("events"),health=read("health");
+ const jobs=read("jobs");
+ return {
+  mesh:[
+   {name:"Pending",short:"PND",value:measured(c.pending)},
+   {name:"Leased",short:"LSE",value:measured(c.leased)},
+   {name:"Completed",short:"DON",value:measured(c.done)},
+   {name:"Dead",short:"DED",value:measured(c.dead)},
+   {name:"Cancelled",short:"CAN",value:measured(c.cancelled)}
+  ],
+  jobs:[
+   {name:"Pending",short:"PND",value:measured(c.pending)},
+   {name:"Leased",short:"LSE",value:measured(c.leased)},
+   {name:"Done",short:"DON",value:measured(c.done)},
+   {name:"Dead",short:"DED",value:measured(c.dead)},
+   {name:"Cancelled",short:"CAN",value:measured(c.cancelled)}
+  ],
+  recovery:[
+   {name:"Live leases",short:"LSE",value:measured(c.leased)},
+   {name:"Dead letters",short:"DED",value:measured(c.dead)},
+   {name:"Cancelled",short:"CAN",value:measured(c.cancelled)}
+  ],
+  routing:[
+   {name:"Routable",short:"RT",value:measured(routing?.counts?.routable)},
+   {name:"Incompatible",short:"INC",value:measured(routing?.counts?.incompatible)},
+   {name:"Delayed",short:"DLY",value:measured(routing?.counts?.delayed)}
+  ],
+  capacity:[
+   {name:"Fresh",short:"FRS",value:measured(cap?.counts?.fresh)},
+   {name:"Pressure",short:"PRS",value:measured(cap?.counts?.pressure)},
+   {name:"Stale",short:"STL",value:measured(cap?.counts?.stale)},
+   {name:"Unmeasured",short:"UNM",value:measured(cap?.counts?.unmeasured)}
+  ],
+  distribution:Array.isArray(dist?.workers) ?
+   dist.workers.slice(0,8).map(row=>({
+    name:String(row.id),short:String(row.id).slice(0,6),
+    value:measured(row.claimsSincePhase23)})) : [],
+  scheduler:[
+   {name:"Ready jobs",short:"RDY",value:measured(read("capacity")?.readyQueue?.total)},
+   {name:"Capacity ready",short:"CAP",value:measured(read("capacity")?.readyQueue?.readyToClaim)},
+   {name:"Resource pressure",short:"PRS",value:measured(read("capacity")?.readyQueue?.blockedByPressure)},
+   {name:"No compatible profile",short:"INC",value:measured(read("capacity")?.readyQueue?.noCompatibleProfile)}
+  ],
+  identity:[
+   {name:"Recorded events",short:"EVT",value:measured(read("identity")?.eventCount)},
+   {name:"Registered workers",short:"WRK",value:Array.isArray(w)?w.length:null},
+   {name:"Live queue entries",short:"JOB",value:Array.isArray(jobs)?jobs.length:null}
+  ],
+  events:Array.isArray(ev)?ev.slice(-10).map((row,index)=>({
+   name:"Actual journal event "+String(row.kind||row.seq||index+1),
+   short:String(row.kind||"EVT").slice(0,3).toUpperCase(),
+   value:1 // Each real ledger event contributes exactly one count
+  })) : [],
+  health:[
+   {name:"Online workers",short:"ON",value:measured(health?.workerTotals?.online)},
+   {name:"Offline workers",short:"OFF",value:measured(health?.workerTotals?.offline)}
+  ]
+ };
+}
+function drawRealCharts(){
+ const data=currentMetrics();
+ drawSeries("chart-mesh",data.mesh,"MESH COUNTERS UNAVAILABLE");
+ drawSeries("bars-jobs",data.jobs,"JOB COUNTERS UNAVAILABLE");
+ drawSeries("chart-recovery",data.recovery,"RECOVERY COUNTERS UNAVAILABLE");
+ drawSeries("chart-distribution",data.distribution,"NO ACTUAL WORKER CLAIM COUNTS");
+ drawSeries("bars-sched",data.scheduler,"QUEUE DIAGNOSTICS UNAVAILABLE");
+ drawSeries("chart-benchmark",benchmark?.measurements?.map(row=>({
+  name:row.name,short:row.name.includes("numeric")?"NUM":"TXT",
+  value:measured(row.p95Microseconds)
+ }))||[],"BENCHMARK NOT RUN");
 }
 function display() {
  const core=read("identity")||{}, safe=read("interlock")||{},
@@ -150,7 +301,8 @@ function display() {
  memory=read("memory")||{}, events=read("events")||[],
  doctor=read("doctor")||{};
  const counts=mesh.counts||{};
- const wc=workers.length, jc=jobs.length;
+ const wc=Array.isArray(read("workers"))?workers.length:null;
+ const jc=read("mesh")?Object.values(counts).reduce((n,x)=>n+(measured(x)??0),0):null;
  const mode=safe.mode||"unknown";
  const connected=Boolean(snapshot);
  set("top-state",mode.toUpperCase());$("top-led").className="led"+(mode==="running"?"":" off");
@@ -168,35 +320,47 @@ function display() {
  set("jobs-total",jc);set("jobs-ready",mesh.diagnostics?.readyJobs);set("jobs-done",counts.done);
  set("jobs-retries",mesh.diagnostics?.retriedJobs);
  const flows=Array.isArray(work.workflows)?work.workflows:[];
- set("wf-count",flows.length); const fl=$("wf-list");fl.replaceChildren();
- if(!flows.length) makeRow(fl,"No staged workflows","0");
+ set("wf-count",read("workflows")?flows.length:null); const fl=$("wf-list");fl.replaceChildren();
+ if(!flows.length) makeRow(fl,read("workflows")?"No staged workflows":"Workflow status unavailable",read("workflows")?"0":"—");
  flows.slice(0,8).forEach(f=>makeRow(fl,f.id,"ticks "+value(f.ticks),"pink"));
- set("recovery-state",recovery.enabled===undefined?"not configured":recovery.enabled?"ENABLED":"DISABLED");
- set("archives-count",archives.archives?.length??0);set("recovery-mode",mode);
+ set("recovery-state",!read("recovery")?"—":recovery.enabled===undefined?"not configured":recovery.enabled?"ENABLED":"DISABLED");
+ set("archives-count",archives.archives?.length);set("recovery-mode",mode);
  set("health-label",health.condition?.toUpperCase());set("health-condition",health.condition?.slice(0,4).toUpperCase());
+ const condition=String(health.condition||"").toLowerCase();
+ const gaugeColor=!read("health")?"#153958":/healthy|good|ready|stable/.test(condition)?
+  "var(--green)":/critical|failed|emergency/.test(condition)?"var(--red)":
+  /warning|degraded/.test(condition)?"var(--amber)":"#34607e";
+ $("health-gauge").style.borderColor=gaugeColor;
  set("health-slots",health.queue?.remainingSlots);
  set("health-findings",health.findings?.length);
- set("health-recovery",health.recovery?.operatorReviewRequired?"REVIEW":"NORMAL");
- set("doctor-work",safe.workAllowed?"YES":"NO");
+ set("health-recovery",health.recovery?.operatorReviewRequired===undefined?"—":health.recovery.operatorReviewRequired?"REVIEW":"NORMAL");
+ set("doctor-work",safe.workAllowed===undefined?"—":safe.workAllowed?"YES":"NO");
  set("doctor-state",doctor.readyForWork===undefined?"—":doctor.readyForWork?"READY":"ATTENTION");
  set("doctor-mode",mode.toUpperCase());
  set("routing-ready",route.counts?.routable);set("routing-blocked",route.counts?.incompatible);
  set("routing-delayed",route.counts?.delayed);
  set("capacity-count",cap.counts?.workers);set("cap-fresh-n",cap.counts?.fresh);
+ $("capacity-gauge").style.borderColor=measured(cap.counts?.workers)===null ||
+  cap.counts.workers===0?"#153958":measured(cap.counts?.pressure)>0?
+  "var(--amber)":"var(--cyan)";
  set("cap-pressure-n",cap.counts?.pressure);set("cap-stale-n",cap.counts?.stale);
  ["fresh","pressure","stale"].forEach(k=>{
-  const total=Math.max(1,num(cap.counts?.workers));
-  const pct=Math.min(100,100*num(cap.counts?.[k])/total);
+  const total=measured(cap.counts?.workers);
+  const measuredValue=measured(cap.counts?.[k]);
+  const pct=total!==null && measuredValue!==null && total>0 ?
+   Math.min(100,100*measuredValue/total) : 0;
   $("cap-"+k).style.width=pct+"%";
+  $("cap-"+k).title=total===null?"No measured worker capacity":
+   String(measuredValue??0)+" of "+total+" workers";
  });
- set("dist-enabled",dist.balancingEnabled?"ENABLED":"DEFAULT FIFO");
+ set("dist-enabled",!read("distribution")?"—":dist.balancingEnabled?"ENABLED":"DEFAULT FIFO");
  set("dist-ahead",dist.policy?.maxAhead);set("dist-grace",
   dist.policy?.graceMs===undefined?"—":dist.policy.graceMs+"ms");
- set("sched-enabled",sched.enabled?"ENABLED":"DEFAULT FIFO");
+ set("sched-enabled",!read("scheduler")?"—":sched.enabled?"ENABLED":"DEFAULT FIFO");
  set("sched-limit",sched.config?.scanLimit);
  set("sched-window",sched.config?.maxBypassMs===undefined?"—":sched.config.maxBypassMs+"ms");
  set("safety-mode",mode.toUpperCase());set("safety-revision",safe.revision);
- $("safety-bar").style.width=mode==="running"?"100%":"18%";
+ $("safety-bar").style.width=safe.workAllowed===undefined?"0%":safe.workAllowed?"100%":"0%";
  const memoryVal=memory.records??memory.totalRecords??memory.count??memory.total;
  set("memory-count",memoryVal);set("memory-events",core.eventCount);
  const ev=$("event-stream");ev.replaceChildren();
@@ -205,12 +369,31 @@ function display() {
   makeRow(ev,fmtTime(e.at)+"  "+value(e.kind),
    "SEQ "+value(e.seq),"pink");
  });
+ // Geometric sphere remains decorative, but bright overlay marks are sourced
+ // exclusively from existing records (never populate fictional workers/jobs).
+ realMarkers=[];
+ const addMarkers=(items,kind,color,offset,stride)=>{
+  if(!Array.isArray(items))return;
+  items.slice(0,128).forEach((row,i)=>{
+   realMarkers.push({point:(offset+i*stride)%1900,kind,color,
+    label:String(row?.id??row?.seq??row?.key??kind)});
+  });
+ };
+ addMarkers(workers,"worker","#18f4b1",23,53);
+ addMarkers(jobs,"job","#ff4cae",159,71);
+ addMarkers(events,"event","#16deff",317,97);
+ addMarkers(flows,"workflow","#ffd36d",461,109);
+ set("live-marks",realMarkers.length);
  fillDots("mesh-dots",wc);fillDots("worker-dots",wc);
- fillDots("doctor-dots",safe.workAllowed?8:3);
+ fillDots("doctor-dots",safe.workAllowed===undefined?0:1);
+ const safetyDot=$("doctor-dots").firstElementChild;
+ if(safetyDot){safetyDot.style.background=safe.workAllowed?"var(--green)":"var(--red)";}
  const led=$("conn");led.className="connection"+(connected?"":" offline");
  led.textContent=connected?"● LINK ACTIVE / "+new Date(snapshot.at).toLocaleTimeString():"● DISCONNECTED";
  lastSynced=Date.now();
  $("sync-lag").textContent="0s";
+ drawRealCharts();
+ redrawTabs();redrawMinis();
  if($("drawer").classList.contains("open"))renderInspector();
 }
 function renderInspector() {
@@ -306,6 +489,7 @@ async function execute(command,payload={}) {
   notify(command.toUpperCase()+" complete");
   if(command==="benchmark"){
    benchmark=data;
+   drawRealCharts();
    set("benchmark-numeric",data.measurements?.[0]?.p95Microseconds+" µs");
    set("benchmark-text",data.measurements?.[1]?.p95Microseconds+" µs");
   }
@@ -384,22 +568,29 @@ for(let i=0;i<N;i++){
  if(i>17 && i%3===0)links.push([i,i-17]);
  if(i>34 && i%5===0)links.push([i,i-34]);
 }
-// Curves have precomputed trigonometry; every frame only rotates projections.
+// True spherical GREAT CIRCLES. Old laces used a near-constant horizontal
+// radius through different heights, giving the mesh a cylinder silhouette.
+// These orthonormal bases guarantee x*x+y*y+z*z === 1 at every line vertex.
 const laces=[];
-for(let band=0;band<24;band++){
+for(let band=0;band<30;band++){
  const lace=new Float32Array(97*3);
+ const azimuth=band*GOLD;
+ const inclination=.12+(band%13)/12*(Math.PI-.24);
+ const ca=Math.cos(azimuth),sa=Math.sin(azimuth);
+ const ct=Math.cos(inclination),st=Math.sin(inclination);
  for(let step=0;step<=96;step++){
-  const angle=step/96*Math.PI*2+band*.037;
-  const lat=Math.sin(angle*1.8+band*.36)*.62;
-  const rad=1-lat*.13,k=step*3;
-  lace[k]=Math.cos(angle)*rad;lace[k+1]=lat;
-  lace[k+2]=Math.sin(angle)*rad;
+  const angle=step/96*Math.PI*2;
+  const a=Math.cos(angle),b=Math.sin(angle),k=step*3;
+  lace[k]=ca*a-sa*ct*b;
+  lace[k+1]=st*b;
+  lace[k+2]=sa*a+ca*ct*b;
  }
  laces.push(lace);
 }
 let yaw=.14,pitch=.16,zoom=1,dragging=false,prevX=0,prevY=0;
 let visualVisible=true,rafId=0,lastFrame=0,lastStats=0,frames=0,frame=0;
 let renderMode="AUTO",lod=1,rollingCost=0,qualityChecks=0;
+let realMarkers=[]; // positions correspond only to existing ledger records.
 const perfButton=$("perf-mode");
 const canvasDims=new WeakMap();
 const tabs=[...document.querySelectorAll(".tab canvas")];
@@ -420,43 +611,47 @@ function dimensions(c){
 function remeasure(c){
  canvasDims.delete(c);dimensions(c);
 }
-function redrawTabs(){
- for(let index=0;index<tabs.length;index++){
-  const c=tabs[index],context=c.getContext("2d");
-  const {w,h}=dimensions(c);
-  context.clearRect(0,0,w,h);
-  for(let line=0;line<12;line++){
-   context.beginPath();
-   context.strokeStyle=colors[(line+index)%6];
-   context.globalAlpha=.2+line*.022;
-   for(let j=0;j<48;j++){
-    const x=j/47*w;
-    const y=h*.45+Math.sin(j*.19+line*.37)*h*.18+
-      Math.cos(j*.065+line*.7)*h*.13;
-    if(j===0)context.moveTo(x,y);else context.lineTo(x,y);
-   }
-   context.stroke();
-  }
-  context.globalAlpha=1;
+// Five previews and two miniature readouts now plot REAL ledger counters.
+// No sine waves, fictitious measurements or random particle clouds.
+function drawMetricCanvas(canvas,rows) {
+ const context=canvas.getContext("2d");
+ const {w,h}=dimensions(canvas);
+ context.clearRect(0,0,w,h);
+ const data=rows.filter(x=>measured(x.value)!==null).slice(0,9);
+ const max=Math.max(0,...data.map(x=>x.value));
+ if(!data.length || max===0) {
+  context.fillStyle="#7295b7";
+  context.font=Math.max(10,Math.round(h*.15))+"px ui-monospace,monospace";
+  context.textAlign="center";
+  context.fillText(data.length?"NO RECORDED ACTIVITY":"NO DATA",w/2,h*.53);
+  return;
  }
+ const gap=w/(data.length+1);
+ for(let i=0;i<data.length;i++){
+  const row=data[i];
+  const tall=(row.value/max)*(h*.65);
+  const x=(i+1)*gap;
+  context.fillStyle=colors[i%colors.length];
+  context.globalAlpha=.78;
+  context.fillRect(x-gap*.25,h*.81-tall,gap*.5,tall);
+  context.globalAlpha=1;
+  context.fillStyle="#b5d6f1";
+  context.font=Math.max(9,Math.round(h*.12))+"px ui-monospace,monospace";
+  context.textAlign="center";
+  context.fillText(row.short||String(i+1),x,h*.96,Math.max(10,gap*.9));
+ }
+ context.globalAlpha=1;
+}
+function redrawTabs(){
+ const data=currentMetrics();
+ const keys=["identity","routing","jobs","capacity","health"];
+ tabs.forEach((c,i)=>drawMetricCanvas(c,data[keys[i]]));
 }
 function redrawMinis(){
  if(document.hidden)return;
- for(const c of minis){
-  const context=c.getContext("2d");
-  const {w,h,ratio}=dimensions(c);
-  context.clearRect(0,0,w,h);
-  context.save();context.translate(w/2,h/2);
-  const rad=Math.min(w,h)*.36;
-  for(let j=0;j<125;j++){
-   const a=j*2.4+frame*.015;
-   const y=Math.sin(j*2.4+frame*.02)*rad*.75;
-   const x=Math.cos(a)*rad;
-   context.fillStyle=colors[j%6];context.globalAlpha=.34+Math.sin(j*.43)**2*.45;
-   context.fillRect(x,y,1.3*ratio,1.3*ratio);
-  }
-  context.restore();
- }
+ const data=currentMetrics();
+ if(minis[0])drawMetricCanvas(minis[0],data.identity);
+ if(minis[1])drawMetricCanvas(minis[1],data.routing);
 }
 const onResize=()=>{
  for(const c of [canvas,...tabs,...minis])remeasure(c);
@@ -466,16 +661,17 @@ if(typeof ResizeObserver==="function"){
  const observer=new ResizeObserver(onResize);
  for(const c of [canvas,...tabs,...minis])observer.observe(c);
 }else window.addEventListener("resize",onResize,{passive:true});
+// Orthographic projection: X and Y share ONE scale. A unit sphere's outline
+// stays exactly round at every rotation, on wide and tall displays.
 function pointProjection(x,y,z,co,sy,cp,sp,cx,cy,R){
  const px=x*co+z*sy,pz=-x*sy+z*co;
- const py=y*cp-pz*sp,depth=y*sp+pz*cp;
- const radius=R*(2.9/(2.9-depth*.34));
- return [cx+px*radius,cy+py*radius];
+ const py=y*cp-pz*sp;
+ return [cx+px*R,cy+py*R];
 }
 function renderOrb(time){
  const started=performance.now();
  const dim=dimensions(canvas),w=dim.w,h=dim.h,ratio=dim.ratio;
- const cx=w*.5,cy=h*.48,R=Math.min(w*.39,h*.42)*zoom;
+ const cx=w*.5,cy=h*.49,R=Math.min(w*.366,h*.426)*zoom;
  const co=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
  const pointStep=renderMode==="ECO"?4:renderMode==="HIGH"?1:(lod===0?1:lod===1?2:lod===2?3:4);
  const linkStep=renderMode==="ECO"?4:renderMode==="HIGH"?1:lod+1;
@@ -498,10 +694,9 @@ function renderOrb(time){
   const k=i*3,x=source[k],y=source[k+1],z=source[k+2];
   const px=x*co+z*sy,pz=-x*sy+z*co;
   let py=y*cp-pz*sp;const depth=y*sp+pz*cp;
-  if(viewMode===2)py+=Math.sin(px*7+time*.0003)*.065;
-  const radius=R*(2.9/(2.9-depth*.34));
-  projectedX[i]=cx+px*radius;
-  projectedY[i]=cy+py*radius;
+  // Never warp geometry by the selected visualization mode.
+  projectedX[i]=cx+px*R;
+  projectedY[i]=cy+py*R;
   projectedZ[i]=depth;
  }
  // Instead of ~1,800 individual stroke() calls every frame, build 6 paths.
@@ -543,7 +738,20 @@ function renderOrb(time){
   ctx.globalAlpha=.85;ctx.shadowColor=ctx.fillStyle;
   ctx.shadowBlur=5*ratio;ctx.fill();
  }
- ctx.shadowBlur=0;ctx.globalAlpha=.34;ctx.lineWidth=.72*ratio;
+ // Actual records stand out as larger, colored edge-lit marks.
+ // No data record -> no extra mark on the procedural mesh.
+ ctx.shadowBlur=0;ctx.lineWidth=1.35*ratio;
+ for(const record of realMarkers){
+  const n=record.point,depth=projectedZ[n];
+  if(depth<-.2)continue; // hide markers behind the spherical surface
+  const x=projectedX[n],y=projectedY[n];
+  const rad=3.1*ratio;
+  ctx.globalAlpha=.94;
+  ctx.strokeStyle=record.color;ctx.beginPath();
+  ctx.arc(x,y,rad+1,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle=record.color;ctx.beginPath();ctx.arc(x,y,rad*.48,0,Math.PI*2);ctx.fill();
+ }
+ ctx.globalAlpha=.34;ctx.lineWidth=.72*ratio;
  // Complex strands are still visible but precomputed (no thousands of
  // Math.sin/cos calls per frame, no stroke per particle).
  for(let band=0;band<laces.length;band+=bandStep){
@@ -551,11 +759,15 @@ function renderOrb(time){
   ctx.beginPath();
   for(let p=0;p<lace.length;p+=3){
    const v=pointProjection(lace[p],lace[p+1],lace[p+2],
-     co,sy,cp,sp,cx,cy,R*(1+band*.0013));
+     co,sy,cp,sp,cx,cy,R);
    if(p===0)ctx.moveTo(v[0],v[1]);else ctx.lineTo(v[0],v[1]);
   }
   ctx.strokeStyle=colors[(band+viewMode)%6];ctx.stroke();
  }
+ // An exact circular silhouette, not an elliptical simulated boundary.
+ ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);
+ ctx.lineWidth=.95*ratio;ctx.strokeStyle="#39bffc";
+ ctx.globalAlpha=.48;ctx.stroke();
  ctx.globalAlpha=.45;
  for(let i=0;i<12;i++){
   const a=i/12*Math.PI*2+time*.00007;
@@ -641,10 +853,10 @@ if(typeof IntersectionObserver==="function"){
  },{threshold:.01});
  watcher.observe(canvas);
 }
-setInterval(()=>{if(!document.hidden)redrawMinis();},1300);
+// Actual data refreshes redraw the small readouts; no idle timer needed.
 onResize();
 startPainting();
-addBars("bars-jobs",.4);addBars("bars-sched",1.5);
+drawRealCharts();
 $("clock").textContent=new Date().toLocaleString();
 </script>
 </body>
