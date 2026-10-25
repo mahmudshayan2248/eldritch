@@ -1,13 +1,14 @@
 // ELDRITCH native intelligence: deterministic symbolic forward chaining.
 // This module has no I/O, no eval, and no autonomous external side effects.
 const name = x => typeof x === "string" && /^[a-z][a-z0-9:_-]{0,79}$/.test(x);
-const atom = x => x && name(x.subject) && name(x.predicate) && name(x.object);
+const term = x => name(x) || (typeof x === "string" && /^\\$[a-z][a-z0-9_]{0,39}$/.test(x));
+const atom = x => x && term(x.subject) && term(x.predicate) && term(x.object);
 const key = x => JSON.stringify([x.subject, x.predicate, x.object]);
 export function inferFacts(facts, rules, { maxRounds = 12, maxFacts = 2048 } = {}) {
   if (!Array.isArray(facts) || !Array.isArray(rules) || facts.length > maxFacts ||
       rules.length > 128 || !Number.isSafeInteger(maxRounds) || maxRounds < 1 || maxRounds > 64 ||
       !Number.isSafeInteger(maxFacts) || maxFacts < 1 || maxFacts > 8192 ||
-      !facts.every(atom) || !rules.every(r => name(r.id) &&
+      !facts.every(f => atom(f) && Object.values(f).every(name)) || !rules.every(r => name(r.id) &&
         Array.isArray(r.when) && r.when.length > 0 && r.when.length <= 8 &&
         r.when.every(atom) && atom(r.then))) throw Error("Invalid reasoning input");
   const known = new Map(facts.map(f => [key(f), { ...f, derived: false }]));
