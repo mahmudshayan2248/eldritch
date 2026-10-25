@@ -11,14 +11,20 @@ export function capabilityFacts(event) {
     !/^[a-f0-9]{64}$/.test(event.afterHash||''))
     return [];
   const {id,contract}=event.objective;
-  if(!valid(id)||contract?.domain!=='number-array'||
-    !['all','positive','negative','even','odd','nonzero'].includes(contract.filter)||
-    !['identity','absolute','square','double','increment','negate'].includes(contract.map)||
-    !['sum','count','min','max','sorted','average'].includes(contract.terminal)||
+  const numeric=contract?.domain==='number-array';
+  const textual=contract?.domain==='string-array';
+  const filters=numeric?['all','positive','negative','even','odd','nonzero']:
+    ['all','nonempty','contains-a','prefix-a','length-three','suffix-s'];
+  const maps=numeric?['identity','absolute','square','double','increment','negate']:
+    ['identity','lowercase','uppercase','trim','reverse'];
+  const terminals=numeric?['sum','count','min','max','sorted','average']:
+    ['count','sorted','joined','first','last'];
+  if(!valid(id)||(!numeric&&!textual)||!filters.includes(contract.filter)||
+    !maps.includes(contract.map)||!terminals.includes(contract.terminal)||
     typeof contract.distinct!=='boolean')
     throw Error('Invalid verified capability provenance');
   const properties=[
-    ['implements','number-array-transform'],
+    ['implements',contract.domain==='number-array'?'number-array-transform':'string-array-transform'],
     ['filters',contract.filter],
     ['maps',contract.map],
     ['aggregates',contract.terminal],
