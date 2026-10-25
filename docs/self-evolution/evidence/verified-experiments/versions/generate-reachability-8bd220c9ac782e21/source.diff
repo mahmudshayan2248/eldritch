@@ -1,0 +1,18 @@
+diff --git a/original.mjs b/candidate.mjs
+index e69de29..7019ac9 100644
+--- a/original.mjs
++++ b/candidate.mjs
+@@ -0,0 +1,13 @@
++export function reachable(edges, start, goal) {
++  const queue = [start];
++  const seen = new Set(queue);
++  for (let i = 0; i < queue.length; i++) {
++    const current = queue[i];
++    if (current === goal) return true;
++    for (const [from, to] of edges) if (from === current && !seen.has(to)) {
++      seen.add(to);
++      queue.push(to);
++    }
++  }
++  return false;
++}

@@ -1,0 +1,44 @@
+✔ benchmark reports actual bounded measurements (2.704147ms)
+✔ benchmark rejects oversized workloads (0.259553ms)
+✔ derives a transitive relationship and records proof (1.117978ms)
+✔ rejects malformed facts and limits inference growth (0.348795ms)
+✔ plans dependency order and total cost (0.970441ms)
+✔ rejects cyclic dependencies (0.161308ms)
+✔ ranks risk-adjusted utility without executing actions (0.285782ms)
+✔ integrated cycle produces advisory decisions and timing (1.968031ms)
+✔ risk gate blocks unsuitable actions (0.165614ms)
+✔ verifier rejects faster-looking but semantically different ordering (8.269671ms)
+✔ verifier rejects unrecognized generated source (0.180206ms)
+✔ selector skips unsafe candidate and chooses equivalent revision (1.485911ms)
+✔ self-rewriter composes edits and records hashes (1.380475ms)
+✔ evolution creates a reproducible multi-generation lineage (0.947487ms)
+✔ rejects unknown rewrite operations (0.258791ms)
+✔ held-out verification is deterministic and bounded (9.863222ms)
+✔ lexical ordering is not silently accepted as locale ordering (0.261286ms)
+✔ invalid verification budgets are rejected (0.371128ms)
+✔ lab evaluates candidates without modifying source (10.013804ms)
+✔ lab rejects unrecognized source and excessive workloads (0.25814ms)
+✔ produces a review-only revision proposal (1.212808ms)
+✔ rejects unauthorized paths and stale source hashes (0.834179ms)
+✔ accepts measured improvements for review only (0.550882ms)
+✔ rejects failing tests or latency regressions (0.207286ms)
+✔ deterministic classification and evidence-based gap report work offline (6.371564ms)
+✔ local adapter is loopback-only, strictly typed, and does not expose tools (26.361524ms)
+✔ code-first default never sends network requests or consumes model budget (4.853385ms)
+✔ manual benchmark requires measured improvement before local model opt-in (10.024784ms)
+✔ inaccurate model benchmark cannot be enabled (4.58475ms)
+✔ outages fail safely; repeated failures open circuit without calling model (9.001841ms)
+✔ bounded daily model calls stop further inference when quota exhausted (16.588997ms)
+✔ quarantined organism never delegates to optional AI (7.255767ms)
+✔ a read-only verified backup includes the private intelligence control ledger (2.626973ms)
+✔ a failed replacement benchmark revokes prior passing evidence (5.286564ms)
+✔ audit modifications are detected before intelligence state changes (0.628236ms)
+✔ a second concurrent benchmark is refused until the first finishes (3.789046ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 36
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 646.34245

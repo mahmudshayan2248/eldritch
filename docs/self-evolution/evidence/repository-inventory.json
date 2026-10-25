@@ -1,0 +1,1481 @@
+{
+  "trackedFiles": [
+    {
+      "path": ".env.example",
+      "bytes": 175,
+      "sha256": "52c060f8030023f7b892e06b6ffdf5fb61d5751a83709bbf262723d6be97bcd7",
+      "lines": 7
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "bytes": 987,
+      "sha256": "25cd19bdc5fb6d5793c3adb0ef3869a52d7449660c3ea4cdaa619da751427fd7",
+      "lines": 37
+    },
+    {
+      "path": ".github/workflows/native-gleam.yml",
+      "bytes": 6073,
+      "sha256": "97bfba4aff48b25318ea09c86982627eb94226e174728ae2a5c1ac3d3463b43c",
+      "lines": 131
+    },
+    {
+      "path": ".gitignore",
+      "bytes": 122,
+      "sha256": "a96688153e97d08f7086e2cb2972b0385fbe7c89d0d1673d053f3cd79ea9b92c",
+      "lines": 14
+    },
+    {
+      "path": "AGENTS.md",
+      "bytes": 4488,
+      "sha256": "f019cbee3005f73af48b4306a72b5ec1560f261ce723e565ac3c84701b17ceeb",
+      "lines": 42
+    },
+    {
+      "path": "Eldritch_MASTER_PLAN.md",
+      "bytes": 21115,
+      "sha256": "bf7f2557c23bbb78a673abf729c41635c073ef3211484d5ee9dadaec7d3697d4",
+      "lines": 360
+    },
+    {
+      "path": "README.md",
+      "bytes": 23181,
+      "sha256": "bf2368f23eea4f0c5c3069b08671859e5699eb4090c4fec464d72695ec4ade14",
+      "lines": 510
+    },
+    {
+      "path": "cores/gleam/.gitignore",
+      "bytes": 127,
+      "sha256": "729b575e809805a74bf37cf38fb9beb262ba1e6b5cc059160f3dde928857e8ab",
+      "lines": 12
+    },
+    {
+      "path": "cores/gleam/README.md",
+      "bytes": 12502,
+      "sha256": "a1e1775053eac509c3d1151003633bcf294a398f96588d1a6a7185fa2a287040",
+      "lines": 385
+    },
+    {
+      "path": "cores/gleam/beam/eldritch_heart.erl",
+      "bytes": 1129,
+      "sha256": "7f1fe719490abe281f076944ba8fb07a94e2fc66ad12453060f0d1a1178bce11",
+      "lines": 43
+    },
+    {
+      "path": "cores/gleam/beam/eldritch_smoke.erl",
+      "bytes": 711,
+      "sha256": "1736829d4e5fc527bf307465ee82f10c5d13b01955b27cda5dc9469cabb7f5fd",
+      "lines": 19
+    },
+    {
+      "path": "cores/gleam/beam/eldritch_supervisor.erl",
+      "bytes": 550,
+      "sha256": "88915429efae9ba12755444be4104414baebb8b88261e0c584ba8ed566875d49",
+      "lines": 19
+    },
+    {
+      "path": "cores/gleam/examples/behavior-rules.json",
+      "bytes": 345,
+      "sha256": "3e420262ec139eb5c8acf52a14099988b8775ef701f1b30ffd4af07e2cbbb3e7",
+      "lines": 5
+    },
+    {
+      "path": "cores/gleam/examples/intelligence-request.json",
+      "bytes": 663,
+      "sha256": "69d1d5b1a79ac5580b90c58964b5aa12d6dc612a837241ff1a480eb2da06caf6",
+      "lines": 23
+    },
+    {
+      "path": "cores/gleam/gleam.toml",
+      "bytes": 298,
+      "sha256": "97f9466ddd51665a34edd0e5e88c2ae8fabc73346a5319abfaad03a8ffcd6a11",
+      "lines": 14
+    },
+    {
+      "path": "cores/gleam/host/archive-scan-scaling.test.mjs",
+      "bytes": 5365,
+      "sha256": "b8a5abb267e0135deb275d37c2d250f37332e3266938637dcb0f576ad004bb03",
+      "lines": 121
+    },
+    {
+      "path": "cores/gleam/host/backup-integrity.mjs",
+      "bytes": 5458,
+      "sha256": "15efae96df31316fb0bae0a0f83c4bb926664187705c5da85b57ccbc419a9c60",
+      "lines": 139
+    },
+    {
+      "path": "cores/gleam/host/backup-integrity.test.mjs",
+      "bytes": 2325,
+      "sha256": "705f2c8b5bed7bbad92d6f02aaed590cfc7367d4f040dae903ea7d5cbaa835ce",
+      "lines": 58
+    },
+    {
+      "path": "cores/gleam/host/behavior-runtime.mjs",
+      "bytes": 3059,
+      "sha256": "e60e825108a156e7cd836d00abc94d90dddb5274a307216f0266729a04e4376c",
+      "lines": 43
+    },
+    {
+      "path": "cores/gleam/host/behavior.mjs",
+      "bytes": 3070,
+      "sha256": "b09903ba5ab30449311f4379220f276c1ef81b5a611a0decd20bd947cdea0255",
+      "lines": 55
+    },
+    {
+      "path": "cores/gleam/host/behavior.test.mjs",
+      "bytes": 1785,
+      "sha256": "71f44c1c0ba83d3088390d3cd662300da11d6b34a04781762543ca7226b31c3e",
+      "lines": 36
+    },
+    {
+      "path": "cores/gleam/host/canary-evidence.mjs",
+      "bytes": 5835,
+      "sha256": "a265af6fbd41ad7eb53302401a6736f2e7cc69a3de8acb251bb20f07b98a2b99",
+      "lines": 156
+    },
+    {
+      "path": "cores/gleam/host/cli.mjs",
+      "bytes": 48059,
+      "sha256": "adfcff56df3dda37d1d045dd323874963fe050d90a187a5192092277012d8233",
+      "lines": 974
+    },
+    {
+      "path": "cores/gleam/host/cycle.mjs",
+      "bytes": 3266,
+      "sha256": "0eea371b9de8c9c9e0ba73dc9c876a3ba6ec8e8738af278ed71f3b4724aca18c",
+      "lines": 78
+    },
+    {
+      "path": "cores/gleam/host/dead-letter-recovery.test.mjs",
+      "bytes": 7288,
+      "sha256": "b077c2dc300ea03c4a4101530cb8031404f6bc70430b5130eaf2b1fd06b0d11e",
+      "lines": 160
+    },
+    {
+      "path": "cores/gleam/host/deployment-persistence.mjs",
+      "bytes": 5753,
+      "sha256": "e7adb0ac4adce4fab6382d215deeeba7744fa9713e1efd092639858c38ed32b8",
+      "lines": 157
+    },
+    {
+      "path": "cores/gleam/host/deployment.test.mjs",
+      "bytes": 8186,
+      "sha256": "c83395d6423401ec3da74db0991d3073fad1e62da6ca94ee67c3888f39c6b77d",
+      "lines": 179
+    },
+    {
+      "path": "cores/gleam/host/event-delivery.mjs",
+      "bytes": 7245,
+      "sha256": "96b633ee30902786839ce733e4fbc259ad83fafaf9e9a2451dc894e1217ecfa6",
+      "lines": 146
+    },
+    {
+      "path": "cores/gleam/host/event-delivery.test.mjs",
+      "bytes": 7472,
+      "sha256": "172ff21937ebdfc96884e15d7a9bd75e039b8148eb4afba064897645df65f0ed",
+      "lines": 145
+    },
+    {
+      "path": "cores/gleam/host/event-subscriptions.mjs",
+      "bytes": 11554,
+      "sha256": "ee5fe39dd958a33c5f0564157f8c15e74d75f3993873eb86a9ddf9a4338ed0c7",
+      "lines": 251
+    },
+    {
+      "path": "cores/gleam/host/event-subscriptions.test.mjs",
+      "bytes": 6028,
+      "sha256": "472b50d6d124c5362291b3493951626a8d28c61785f4e53aa5a74ce214761007",
+      "lines": 117
+    },
+    {
+      "path": "cores/gleam/host/evolution-control.mjs",
+      "bytes": 16025,
+      "sha256": "cfacac97e0b2c8eb98df9e79aa5909bab1025dcf82782325336aa12a85a39b16",
+      "lines": 429
+    },
+    {
+      "path": "cores/gleam/host/evolution-lab.mjs",
+      "bytes": 7798,
+      "sha256": "60d98755b3111a2b681051c85ffdd4a3c391ff03001c9ba7b8e15b7acc4fbe9d",
+      "lines": 208
+    },
+    {
+      "path": "cores/gleam/host/evolution.test.mjs",
+      "bytes": 10680,
+      "sha256": "584c92bb4de18bca9b76c7a7c4bfae881ec755210b5973c3ca69089388a5588b",
+      "lines": 240
+    },
+    {
+      "path": "cores/gleam/host/intelligence-benchmark-cli.mjs",
+      "bytes": 637,
+      "sha256": "267574ac3d1977abe2ec97338cf90c374167f2cb4559f2ca3db4c61a95f7fce3",
+      "lines": 14
+    },
+    {
+      "path": "cores/gleam/host/intelligence-benchmark.mjs",
+      "bytes": 1917,
+      "sha256": "e3c9533fbb554b37ad03203b1ecaeb7b3c182473b097d3b3783fc4abd6e71a90",
+      "lines": 41
+    },
+    {
+      "path": "cores/gleam/host/intelligence-benchmark.test.mjs",
+      "bytes": 729,
+      "sha256": "c7e96f81a8ac883fb30665f2806a92eb074c522acc0c70ab475676a298eabd2b",
+      "lines": 17
+    },
+    {
+      "path": "cores/gleam/host/intelligence-candidate-sandbox.mjs",
+      "bytes": 3002,
+      "sha256": "ea58152a5a3c214772aca42d1d84225c0597ecc317df67ea6d56b180b77d60e7",
+      "lines": 58
+    },
+    {
+      "path": "cores/gleam/host/intelligence-cli.mjs",
+      "bytes": 991,
+      "sha256": "57a269556f35f1c6ff4694f4ddda8cedd740fd91d941f9bca63052b12853654c",
+      "lines": 21
+    },
+    {
+      "path": "cores/gleam/host/intelligence-control.mjs",
+      "bytes": 15764,
+      "sha256": "214176e44d03e21f2bfae4b9ca2322e944101d04f888cf549f59d5abd67c51e1",
+      "lines": 424
+    },
+    {
+      "path": "cores/gleam/host/intelligence-core.test.mjs",
+      "bytes": 2203,
+      "sha256": "d8b1a0f715825d61d8de7f9c1e7d0b4655ba583d2490d60cc4c8e87df4ed80be",
+      "lines": 50
+    },
+    {
+      "path": "cores/gleam/host/intelligence-cycle.mjs",
+      "bytes": 1701,
+      "sha256": "c85028f768c5bb59bf30125da5c5f098aea2e0b1f1a0383b504841fc0775cbac",
+      "lines": 35
+    },
+    {
+      "path": "cores/gleam/host/intelligence-cycle.test.mjs",
+      "bytes": 962,
+      "sha256": "471dda1dffda4a65d41f9815da65d78b15eeb51abdb933c9d1edda6af7d7af4b",
+      "lines": 24
+    },
+    {
+      "path": "cores/gleam/host/intelligence-evolution-selector.mjs",
+      "bytes": 1618,
+      "sha256": "54b84771b65d886c4f8e58ea0d1d7efadf54f1f0c7c0717dea84678c3ddd8081",
+      "lines": 34
+    },
+    {
+      "path": "cores/gleam/host/intelligence-evolution-selector.test.mjs",
+      "bytes": 1515,
+      "sha256": "40b58fa6208a7ee0e1bf893fba3ca22eee8252f59282800b9e6809bdf842f4a7",
+      "lines": 30
+    },
+    {
+      "path": "cores/gleam/host/intelligence-evolution.mjs",
+      "bytes": 1065,
+      "sha256": "de97789dd80d79dd2030b2e1342a2b00888c244bee17576eeac63eb4877839a8",
+      "lines": 21
+    },
+    {
+      "path": "cores/gleam/host/intelligence-evolution.test.mjs",
+      "bytes": 1517,
+      "sha256": "8e519a11546db5f0233e082a55dc87582e74a333f6a9a11c481b83c3d23ba48a",
+      "lines": 30
+    },
+    {
+      "path": "cores/gleam/host/intelligence-experiment-cli.mjs",
+      "bytes": 1178,
+      "sha256": "8502c39750c41afc4083df32f330b41c2bba3129e7d36ee3a4bde8406c52605c",
+      "lines": 17
+    },
+    {
+      "path": "cores/gleam/host/intelligence-experiment-evidence.mjs",
+      "bytes": 1560,
+      "sha256": "b6e2f59fa26002c3184199aa4d0881ec3cd414d24e7df45f012fabac4e41d0b2",
+      "lines": 28
+    },
+    {
+      "path": "cores/gleam/host/intelligence-heldout-verifier.mjs",
+      "bytes": 1634,
+      "sha256": "7f03526f851d25ddf68fb261c6f558f7e43d35a86c0cde31774188344245a4f6",
+      "lines": 32
+    },
+    {
+      "path": "cores/gleam/host/intelligence-heldout-verifier.test.mjs",
+      "bytes": 836,
+      "sha256": "884a087c1ae88692c8922269c1aed589af03ae34a1bfff3d37ce29ec9c6f52fa",
+      "lines": 19
+    },
+    {
+      "path": "cores/gleam/host/intelligence-improvement-lab-cli.mjs",
+      "bytes": 1011,
+      "sha256": "2067d997ef48459c9584ea18fe382c527e3a8282fd9c4026cde626ca39a4c416",
+      "lines": 22
+    },
+    {
+      "path": "cores/gleam/host/intelligence-improvement-lab.mjs",
+      "bytes": 3129,
+      "sha256": "59bcc7e801474ffec79e3daf68dbecf9bb307bb2d65179115a74ec39f8b9ba25",
+      "lines": 61
+    },
+    {
+      "path": "cores/gleam/host/intelligence-improvement-lab.test.mjs",
+      "bytes": 1012,
+      "sha256": "06f9037fcea376444202dd8e2ca79387fa1fcd1c01c5419b5dff3d8db79095e4",
+      "lines": 20
+    },
+    {
+      "path": "cores/gleam/host/intelligence-knowledge.mjs",
+      "bytes": 1946,
+      "sha256": "c24a15d3a8808233d2c837f337c20a71e3ce5fc3da4d564cb2517333a80a0efb",
+      "lines": 36
+    },
+    {
+      "path": "cores/gleam/host/intelligence-local.mjs",
+      "bytes": 4651,
+      "sha256": "c047055ce06e2fc710164d00a90722ef057d38d2959dc823e9abf9cf3560e3ba",
+      "lines": 122
+    },
+    {
+      "path": "cores/gleam/host/intelligence-planner.mjs",
+      "bytes": 2083,
+      "sha256": "f4569deb2b676fced064206b3d36febed60833e6a2baf8ab17453b7ab6f2ed91",
+      "lines": 40
+    },
+    {
+      "path": "cores/gleam/host/intelligence-reasoner.mjs",
+      "bytes": 3033,
+      "sha256": "66ce3e88345f979aedb0d1a3b8b9b654bcefa14960b64f0c242af1e3ad31739c",
+      "lines": 61
+    },
+    {
+      "path": "cores/gleam/host/intelligence-revision-evaluator.mjs",
+      "bytes": 1558,
+      "sha256": "ea10f2a7cf5e4835a8f001bfccd679917a8902aa40f939a2e27cb18a8d5a18b7",
+      "lines": 32
+    },
+    {
+      "path": "cores/gleam/host/intelligence-rewriter.mjs",
+      "bytes": 1693,
+      "sha256": "a6f11b9930cc0e30b5fe703f93ad565b76789a1cf98a5dcac3535f99b5db3f9a",
+      "lines": 33
+    },
+    {
+      "path": "cores/gleam/host/intelligence-rules.mjs",
+      "bytes": 4883,
+      "sha256": "cdf6232ca6c068bab5cdd74e4f8e0b039ad5daf390a074d6fe7c03d8fb29ccc1",
+      "lines": 105
+    },
+    {
+      "path": "cores/gleam/host/intelligence-self-revision.mjs",
+      "bytes": 1789,
+      "sha256": "8b47c65cff34faa1e2ae110e600ae5978358e3f498d4b8135b3cdea4b10581d4",
+      "lines": 34
+    },
+    {
+      "path": "cores/gleam/host/intelligence-self-revision.test.mjs",
+      "bytes": 1766,
+      "sha256": "5c0cb853cee30a7dd6e35f92589994bc88985de5aca0a0eb028f47ca48d2d9fb",
+      "lines": 39
+    },
+    {
+      "path": "cores/gleam/host/intelligence-source-verifier.mjs",
+      "bytes": 1511,
+      "sha256": "e101c93d2542c29549f8ca2dae4e0c741e03351c8a4fdf72fed2e65645e3b695",
+      "lines": 28
+    },
+    {
+      "path": "cores/gleam/host/intelligence.test.mjs",
+      "bytes": 13565,
+      "sha256": "55d44e9cc6e2671580498ee417a19bdbc02a7a400cf3589622222d1df535967c",
+      "lines": 331
+    },
+    {
+      "path": "cores/gleam/host/journal-archived-range.test.mjs",
+      "bytes": 11817,
+      "sha256": "345e207e01974f4fb56f28f16cbad902eadfddb0f64a8ca7b29e4861c4c68f8d",
+      "lines": 251
+    },
+    {
+      "path": "cores/gleam/host/journal-checkpoints.mjs",
+      "bytes": 7744,
+      "sha256": "6f2b562f9097456abbbf71e91f0a650f57c8621d31e492c2599bbaa03974f22c",
+      "lines": 174
+    },
+    {
+      "path": "cores/gleam/host/journal-checkpoints.test.mjs",
+      "bytes": 12369,
+      "sha256": "70fd1c6f9c940629d70608bfb8479fb4faac3bc69e1d14baeb76c292e02ba6e4",
+      "lines": 280
+    },
+    {
+      "path": "cores/gleam/host/journal-index-benchmark.mjs",
+      "bytes": 3880,
+      "sha256": "0bf92bd98a27f4c0cd7ca1c4c40336f56c693b7aac5a3727f07f12a12ae32452",
+      "lines": 94
+    },
+    {
+      "path": "cores/gleam/host/journal-physical-archive-adversarial.test.mjs",
+      "bytes": 3911,
+      "sha256": "701b859b5f222112e7ea7c3941509cc8f970297319234ecf8a8bce32e7dd71ea",
+      "lines": 85
+    },
+    {
+      "path": "cores/gleam/host/journal-physical-archive.mjs",
+      "bytes": 16300,
+      "sha256": "8f0f79a80eaace0c89ad7830b56e6b6667b6e53f80ad77e7aeaae18c24bf4b20",
+      "lines": 407
+    },
+    {
+      "path": "cores/gleam/host/journal-physical-archive.test.mjs",
+      "bytes": 14615,
+      "sha256": "d7df4dce11bee1401859c57df4e9abea242b4e763d3f6424fe0b9fc4bd28aed6",
+      "lines": 298
+    },
+    {
+      "path": "cores/gleam/host/journal-range-index.mjs",
+      "bytes": 21467,
+      "sha256": "d512d0e240ea88d25de7b7c84df57f0ab4d6ffbd2d88f2035b2c23b2e1c95c07",
+      "lines": 517
+    },
+    {
+      "path": "cores/gleam/host/journal-range-index.test.mjs",
+      "bytes": 11958,
+      "sha256": "2de78e3e69b3d26f41bf9cdca472ae5093a5664338beef4bc812059d91aeba54",
+      "lines": 268
+    },
+    {
+      "path": "cores/gleam/host/memory-index.mjs",
+      "bytes": 5088,
+      "sha256": "8f0cb0172c07fadf23b8f40e4b01930781148d8322d643356e34742bd6e13ee2",
+      "lines": 100
+    },
+    {
+      "path": "cores/gleam/host/memory-index.test.mjs",
+      "bytes": 5962,
+      "sha256": "04e2efdbefaef1026fcdb13c3cd3a441cac0ca239f9962840534f5b56b951ee1",
+      "lines": 108
+    },
+    {
+      "path": "cores/gleam/host/memory.mjs",
+      "bytes": 6221,
+      "sha256": "dc6d6e6a601f78591a4ec1296c453fa93547a7649e813a708fbb1c7369383de9",
+      "lines": 163
+    },
+    {
+      "path": "cores/gleam/host/mesh-archive.test.mjs",
+      "bytes": 5680,
+      "sha256": "e6412b3875a54a4e19da9cc0b302abd231ca29cf9ba5b08c08f168e2bda26ec0",
+      "lines": 111
+    },
+    {
+      "path": "cores/gleam/host/mesh-health-history.mjs",
+      "bytes": 4155,
+      "sha256": "1b5175c5baca2f5c43bb32b7368f2f16d78cd1aa75d6a0b0f3d2e1cb846b6871",
+      "lines": 98
+    },
+    {
+      "path": "cores/gleam/host/mesh-health.mjs",
+      "bytes": 4184,
+      "sha256": "41789913b6347c735dfd25f302984caa8c2f5fe81aa3108bff47cbd7c6df3ea1",
+      "lines": 105
+    },
+    {
+      "path": "cores/gleam/host/mesh-http.test.mjs",
+      "bytes": 4044,
+      "sha256": "141f04c7d6204c64173def705638c8d5c01a888251533e6b714251e2d8d0ccc2",
+      "lines": 109
+    },
+    {
+      "path": "cores/gleam/host/mesh-integrity.mjs",
+      "bytes": 1761,
+      "sha256": "11ae149cea00299b7f4a8a101999054a80b211bf7a7d554b398d4e180dbae7cc",
+      "lines": 39
+    },
+    {
+      "path": "cores/gleam/host/mesh-integrity.test.mjs",
+      "bytes": 2832,
+      "sha256": "0e389bf1260485c9fc77385ccf1afa9bde08b16e056287373bc45b05c10b9c09",
+      "lines": 61
+    },
+    {
+      "path": "cores/gleam/host/mesh-local.mjs",
+      "bytes": 1098,
+      "sha256": "a0550afcd69fe90ab3953ee33ee878ddfc0c890eae28f16c41d5ad19a8cd330c",
+      "lines": 30
+    },
+    {
+      "path": "cores/gleam/host/mesh-retention.test.mjs",
+      "bytes": 8198,
+      "sha256": "46f56650fcda5c015cfa4a703202b2157438966b5fa1e10fb1d2c1a938fce91d",
+      "lines": 183
+    },
+    {
+      "path": "cores/gleam/host/mesh-state.mjs",
+      "bytes": 63694,
+      "sha256": "c55c784c9b11e605835d4d0bda817a723a9b18f633eee28d33826882427cac4e",
+      "lines": 1555
+    },
+    {
+      "path": "cores/gleam/host/mesh-work.mjs",
+      "bytes": 3333,
+      "sha256": "aef1dd3b95d6cf67e9c5fcc2edcedee1a3640d8fb214915cbfecafa2e3964ff9",
+      "lines": 81
+    },
+    {
+      "path": "cores/gleam/host/mesh.test.mjs",
+      "bytes": 11871,
+      "sha256": "40a90afe0bc50f307ede4d1ed05e9016836150db6c14246654cc4e760d4022ab",
+      "lines": 246
+    },
+    {
+      "path": "cores/gleam/host/operational-metrics.mjs",
+      "bytes": 2631,
+      "sha256": "d2d597cb7997bc5558d1970ba6502b16e867f3ce58950558ebffbc38afd12c76",
+      "lines": 74
+    },
+    {
+      "path": "cores/gleam/host/organism-checkpoint.mjs",
+      "bytes": 8194,
+      "sha256": "489ca1f9e478cc7a89b1044f1c524405982ee8264cdca5dd886cd44fc91770af",
+      "lines": 193
+    },
+    {
+      "path": "cores/gleam/host/organism-checkpoint.test.mjs",
+      "bytes": 10142,
+      "sha256": "36c23890d0711185b7841bfb1c4330f3a4151cc8f71e07466926824f941910c0",
+      "lines": 216
+    },
+    {
+      "path": "cores/gleam/host/perception.mjs",
+      "bytes": 9667,
+      "sha256": "72e26685e0405d68cc62c36fc12210979578bc1ae3e95d11e5723656d2c618b5",
+      "lines": 249
+    },
+    {
+      "path": "cores/gleam/host/perception.test.mjs",
+      "bytes": 7318,
+      "sha256": "362715de643bf790e7f6994fdc534b492bed8174d4c986c9c114c6fa12b4bf1d",
+      "lines": 170
+    },
+    {
+      "path": "cores/gleam/host/phase10-integration.test.mjs",
+      "bytes": 8783,
+      "sha256": "e9cf24915ff42f7b6c82ea9273c0c4991cee7b7b85272cb472c43da3b2bcc681",
+      "lines": 190
+    },
+    {
+      "path": "cores/gleam/host/phase12-fault-injection.test.mjs",
+      "bytes": 8055,
+      "sha256": "e2f24cba2551be3b9569901af8d1e45763bf45db89d2fe2930c804544dda5eaf",
+      "lines": 179
+    },
+    {
+      "path": "cores/gleam/host/phase13-restart-health.test.mjs",
+      "bytes": 8684,
+      "sha256": "dc47987251273cf04cf7862d5db97be76aacbf32b9ac4e2bf88f1500018e85ca",
+      "lines": 191
+    },
+    {
+      "path": "cores/gleam/host/phase14-recovery-schedule.test.mjs",
+      "bytes": 9070,
+      "sha256": "235ef437bf77c9eaf2a5d7716ee96a5ed82ccb2615b7fda46efa33bed9a052ec",
+      "lines": 185
+    },
+    {
+      "path": "cores/gleam/host/phase15-recovery-evidence.test.mjs",
+      "bytes": 9299,
+      "sha256": "c9c6fe3c7ae6b671e555c865e825340804d15a8102019147e8dd1497db4168f5",
+      "lines": 198
+    },
+    {
+      "path": "cores/gleam/host/phase16-capabilities.test.mjs",
+      "bytes": 7829,
+      "sha256": "bc32f361aaf2bc0f0115a44096c1787e45c4f0ee3d36d78e4b059f70896005cd",
+      "lines": 155
+    },
+    {
+      "path": "cores/gleam/host/phase16-single-file.mjs",
+      "bytes": 616077,
+      "sha256": "f126adae2fe5e183f9e2c7701feb1a56b2b34436bdd27553d271e75ebc213163",
+      "lines": 10223
+    },
+    {
+      "path": "cores/gleam/host/phase16-single-file.test.mjs",
+      "bytes": 1904,
+      "sha256": "3f185c822c381db8cb9452477a2a40a2e2749834b27a30f5ee572a1baf1fd275",
+      "lines": 37
+    },
+    {
+      "path": "cores/gleam/host/phase17-task-plans.mjs",
+      "bytes": 7647,
+      "sha256": "4e7604be2a95130bd8ebb8985d122ad5e6dcd705b1776d0d9f2f0b6e155cb543",
+      "lines": 180
+    },
+    {
+      "path": "cores/gleam/host/phase17-task-plans.test.mjs",
+      "bytes": 10286,
+      "sha256": "46953edb0bab2caa76df7975c7744b8777c97cfcd5fa0e6bdb7641a56c280b1d",
+      "lines": 203
+    },
+    {
+      "path": "cores/gleam/host/phase18-result-workflow.mjs",
+      "bytes": 10382,
+      "sha256": "356e8e1dc78fca49f5163950c53b742ffe43c9a14afef21d36b802b963d82c01",
+      "lines": 223
+    },
+    {
+      "path": "cores/gleam/host/phase18-result-workflow.test.mjs",
+      "bytes": 12996,
+      "sha256": "2611f7a4307109f34025b2ba4be77cc5133c504162cb749cb54c029cc70997cd",
+      "lines": 248
+    },
+    {
+      "path": "cores/gleam/host/phase19-workflow-checkpoints.mjs",
+      "bytes": 7616,
+      "sha256": "5fb0e7ea0032b3d6b66cecec11bc6fe90eae623877723a1b5f7bad6a09862e12",
+      "lines": 180
+    },
+    {
+      "path": "cores/gleam/host/phase19-workflow-checkpoints.test.mjs",
+      "bytes": 13185,
+      "sha256": "696ac8cc76327755acea0ff6e7fd636b1cfe0db42764ff0970539e052aa8b350",
+      "lines": 257
+    },
+    {
+      "path": "cores/gleam/host/phase20-workflow-recovery.mjs",
+      "bytes": 8566,
+      "sha256": "abcd56a9a716891501c78823b4a5ff874cbbfc89802d1dc76242d065a783f6b6",
+      "lines": 186
+    },
+    {
+      "path": "cores/gleam/host/phase20-workflow-recovery.test.mjs",
+      "bytes": 15296,
+      "sha256": "eb3c88c0d4d489c9670ba519db03899c1a2dca09b4a9e30081333554fc1492ff",
+      "lines": 328
+    },
+    {
+      "path": "cores/gleam/host/phase21-worker-routing.mjs",
+      "bytes": 7275,
+      "sha256": "ddd085913516136cf3cf05e651d4935866ba5abc9fdb48749370910075bab470",
+      "lines": 176
+    },
+    {
+      "path": "cores/gleam/host/phase21-worker-routing.test.mjs",
+      "bytes": 11460,
+      "sha256": "695c0196eeb359d384ca17561dfd8517d9d6dfad9de7d063d7822369ad78d53b",
+      "lines": 238
+    },
+    {
+      "path": "cores/gleam/host/phase22-worker-telemetry.mjs",
+      "bytes": 7795,
+      "sha256": "d151892f4adb2fc50a574002171f22679ad3eba27cbb76d3ed7b6ef1b5058c26",
+      "lines": 172
+    },
+    {
+      "path": "cores/gleam/host/phase22-worker-telemetry.test.mjs",
+      "bytes": 11828,
+      "sha256": "ffa85d410ab778488125d2a5ac8a269f0a6fb34beb09efc1f4a0b59f666eacc6",
+      "lines": 262
+    },
+    {
+      "path": "cores/gleam/host/phase23-heartbeat-reliability.mjs",
+      "bytes": 1106,
+      "sha256": "329db9ea27fe83926ee15a3154c51da9bcbaf5660b9d6730612e4d9f04c389ec",
+      "lines": 26
+    },
+    {
+      "path": "cores/gleam/host/phase23-worker-distribution.mjs",
+      "bytes": 5550,
+      "sha256": "9722bbf2c80e454c0c8286af45096fabc33101ba320e6461e3103a80e8d0ffa7",
+      "lines": 128
+    },
+    {
+      "path": "cores/gleam/host/phase23-worker-distribution.test.mjs",
+      "bytes": 11549,
+      "sha256": "0e2836a6240d13ec7557809c9dfd8edb688f9989ebee089630d49cc6e986dafb",
+      "lines": 271
+    },
+    {
+      "path": "cores/gleam/host/phase24-local-benchmark.mjs",
+      "bytes": 2711,
+      "sha256": "7c361577c0a0ea783fcb7ea66eec0a5fe4c31cfdcdaf0b1b209609fdaf20e981",
+      "lines": 66
+    },
+    {
+      "path": "cores/gleam/host/phase24-scarcity-scheduler.mjs",
+      "bytes": 5999,
+      "sha256": "2208e66775e7fe0db95c2d7bb9428e974594589ade6e3175f08ff7d7d2a5fac6",
+      "lines": 135
+    },
+    {
+      "path": "cores/gleam/host/phase24-scarcity-scheduler.test.mjs",
+      "bytes": 10973,
+      "sha256": "dd6495d0b1295ae4dc563eea35a67a1b0696fea22352a256af17fba34208a05e",
+      "lines": 247
+    },
+    {
+      "path": "cores/gleam/host/phase25-console-performance.test.mjs",
+      "bytes": 4997,
+      "sha256": "55ead8759a3473fb9523e207e8a01e2075f73306186c55e6e131bdb75263ba77",
+      "lines": 113
+    },
+    {
+      "path": "cores/gleam/host/phase25-console.mjs",
+      "bytes": 4207,
+      "sha256": "46974409fc77f79c108b19dcb3e619411a858604c272bc8f237b4b4468a2389e",
+      "lines": 97
+    },
+    {
+      "path": "cores/gleam/host/phase25-console.test.mjs",
+      "bytes": 5573,
+      "sha256": "0324a1862c04f823f860ae5210f82afb0fe4d5554d4d13b4382d2d9c0df23934",
+      "lines": 121
+    },
+    {
+      "path": "cores/gleam/host/phase25-gpu-wavemesh.test.mjs",
+      "bytes": 3852,
+      "sha256": "effb07c77199949fa07c01ed62c8c3abed9c7f980888bf9b891f13947319f9b9",
+      "lines": 92
+    },
+    {
+      "path": "cores/gleam/host/phase25-local-console-session.test.mjs",
+      "bytes": 6061,
+      "sha256": "8a347a82b50b67842a736aa9e67a345ab55f8fd5a4f9153801ab811c1f923798",
+      "lines": 131
+    },
+    {
+      "path": "cores/gleam/host/phase25-spherical-real-data.test.mjs",
+      "bytes": 4361,
+      "sha256": "2631a6545d6fe219fec3693d18e4e9b4eb6aac146471fbabc74c06f73eb8890a",
+      "lines": 101
+    },
+    {
+      "path": "cores/gleam/host/phase26-capacity-view.mjs",
+      "bytes": 1446,
+      "sha256": "5592da1bd5b44afb169233e98b7cc1c0fb318fe21542cfac2220e31859e3d481",
+      "lines": 27
+    },
+    {
+      "path": "cores/gleam/host/phase26-capacity-view.test.mjs",
+      "bytes": 2007,
+      "sha256": "1895373641ba63ad4ca67323c96293e8171fe30768cd2feddc600d2601bb50aa",
+      "lines": 40
+    },
+    {
+      "path": "cores/gleam/host/phase26-placement.mjs",
+      "bytes": 2365,
+      "sha256": "c9bce7e1c47f13d8b0e0443ab77b600f834bc6e85e31a88363874cfa53a326f3",
+      "lines": 39
+    },
+    {
+      "path": "cores/gleam/host/phase26-placement.test.mjs",
+      "bytes": 2098,
+      "sha256": "7acc3e4b3376e880b8849311d059faf68baa534d6a7d47d7fed3fc35b08f5377",
+      "lines": 45
+    },
+    {
+      "path": "cores/gleam/host/physical-archive-benchmark.mjs",
+      "bytes": 4781,
+      "sha256": "414b727030e6dbcfd913af1995a243649c3ab80ffdbb84a436bde4d4bf80a8ce",
+      "lines": 112
+    },
+    {
+      "path": "cores/gleam/host/production-canary.mjs",
+      "bytes": 9075,
+      "sha256": "a433735238d19c082447cf36eb1adaecf1c28c28fb0b2ccba3ffde736f6bdbfa",
+      "lines": 226
+    },
+    {
+      "path": "cores/gleam/host/production-canary.test.mjs",
+      "bytes": 8823,
+      "sha256": "284f5827dc818b6dc951927f1f472dfd9b221de978e59cc73cde571ab7159f65",
+      "lines": 211
+    },
+    {
+      "path": "cores/gleam/host/receipt-recovery.test.mjs",
+      "bytes": 6138,
+      "sha256": "7d57466a250731b6fec341664d19dfee27a22e7b9f0c0fb112f7072ce5ab44c8",
+      "lines": 107
+    },
+    {
+      "path": "cores/gleam/host/release-manifest.mjs",
+      "bytes": 4409,
+      "sha256": "dd9e9f6837de2c54104203df66a5e328cc86c86b56c2e093e2daae278fe7d32d",
+      "lines": 123
+    },
+    {
+      "path": "cores/gleam/host/replay-benchmark.mjs",
+      "bytes": 5859,
+      "sha256": "046c2d6375d35da763b753436a5e54f42fb0657c3e0b0a7c320a2ab3248d822e",
+      "lines": 138
+    },
+    {
+      "path": "cores/gleam/host/replay-performance.test.mjs",
+      "bytes": 6150,
+      "sha256": "a8ef69fbd7a9f8d6a94421c182562f4177a28624e846e2dfd1fdf38abf340028",
+      "lines": 143
+    },
+    {
+      "path": "cores/gleam/host/replication.mjs",
+      "bytes": 3547,
+      "sha256": "bd1467aa05efbfe2cc06e3ee31287819a7e3f102a1818b219c872df72b69905f",
+      "lines": 90
+    },
+    {
+      "path": "cores/gleam/host/resilience-actions.mjs",
+      "bytes": 1785,
+      "sha256": "f3f1adb71c3cfb785392c65c54e5556e4fc6b686fa96f46e7cbc66d1178af17d",
+      "lines": 42
+    },
+    {
+      "path": "cores/gleam/host/resilience-archive.test.mjs",
+      "bytes": 5175,
+      "sha256": "5afab7806cd67a0fef3e535cfff9fdde918f92453cb889891bd2893378465abc",
+      "lines": 98
+    },
+    {
+      "path": "cores/gleam/host/resilience-doctor.mjs",
+      "bytes": 8377,
+      "sha256": "2bb8e1fffad8eee1b5718b13f2267d5d34d9df80aa72f724bf4e7f69b4171fc7",
+      "lines": 183
+    },
+    {
+      "path": "cores/gleam/host/resilience-http.test.mjs",
+      "bytes": 4265,
+      "sha256": "828df6ce0da42d982bf65bfc11e3102d599e5d36b6373f6fa9a777ed72ef8b4d",
+      "lines": 103
+    },
+    {
+      "path": "cores/gleam/host/resilience-state.mjs",
+      "bytes": 7682,
+      "sha256": "88616d1ca56d67e092bd29524f476c35dfb4b13b4265f4245c73778efa7f9f19",
+      "lines": 186
+    },
+    {
+      "path": "cores/gleam/host/resilience.test.mjs",
+      "bytes": 11163,
+      "sha256": "2cd7dbaaed26b9f89c2d54be35b09d9568793b63ee77263cf7fed181b0060d49",
+      "lines": 248
+    },
+    {
+      "path": "cores/gleam/host/restore-drill.mjs",
+      "bytes": 2449,
+      "sha256": "e5b700d2fe86baefa908c0ea770c27b4a78bdef98df09ca3f285383cb022b40b",
+      "lines": 58
+    },
+    {
+      "path": "cores/gleam/host/runtime.mjs",
+      "bytes": 7929,
+      "sha256": "4f443cfb2f4310f726ede1d86e1f5e6c3b01d9e42d02250a33b6012ca22bd520",
+      "lines": 193
+    },
+    {
+      "path": "cores/gleam/host/runtime.test.mjs",
+      "bytes": 3476,
+      "sha256": "a9daed7e0231f286e585ceb8e1478c4e0e0b95ca1811399830a9d6eaf7c52ec4",
+      "lines": 101
+    },
+    {
+      "path": "cores/gleam/host/store.mjs",
+      "bytes": 13000,
+      "sha256": "6220d478b4150d0b996e933cba0209d0c10a4d4e0dab632f2e3b2e69a5bef2af",
+      "lines": 333
+    },
+    {
+      "path": "cores/gleam/host/ui/command-center.html",
+      "bytes": 73154,
+      "sha256": "8525e4ad5714444b090d5289c74d4daaada8402e5ff462c24ccf597d5ef86c07",
+      "lines": 1127
+    },
+    {
+      "path": "cores/gleam/host/worker-outbox.mjs",
+      "bytes": 4054,
+      "sha256": "7f5e1e86f58920c965617b09d955bee794bbd125c23e8693065ab1defbb9a41c",
+      "lines": 85
+    },
+    {
+      "path": "cores/gleam/host/worker-outbox.test.mjs",
+      "bytes": 4543,
+      "sha256": "e7a56dc14cff00f5731427d7e0154e4709c083c794bdf12165a910f94523075c",
+      "lines": 87
+    },
+    {
+      "path": "cores/gleam/host/worker-protocol.mjs",
+      "bytes": 1433,
+      "sha256": "39b99cbec6653152adc723de7596c6fe750f423fb4e59410d4e963cdf1707abb",
+      "lines": 34
+    },
+    {
+      "path": "cores/gleam/host/worker-protocol.test.mjs",
+      "bytes": 2115,
+      "sha256": "b8aa5cecdae2669bc0f84f85a73a9ed4ef3dd8b42000843d153def2dd3fd4fe1",
+      "lines": 51
+    },
+    {
+      "path": "cores/gleam/host/worker-transport.mjs",
+      "bytes": 1470,
+      "sha256": "2e00f8069465aa10226093ef537f06aa51c96aa4c7de790c947ce01f6a308f47",
+      "lines": 45
+    },
+    {
+      "path": "cores/gleam/host/worker-transport.test.mjs",
+      "bytes": 1849,
+      "sha256": "ba033fb2a8624b93242f8b296de2d8a03814bf83706902c870b313d44fba66aa",
+      "lines": 48
+    },
+    {
+      "path": "cores/gleam/host/worker.mjs",
+      "bytes": 7907,
+      "sha256": "8efda0b9fb2e1a0785b4762811e4cb0ee8d8c8e7131481ff0ebe7b91bf70ccec",
+      "lines": 176
+    },
+    {
+      "path": "cores/gleam/package.json",
+      "bytes": 1644,
+      "sha256": "5d083d4f4d6a247d031eae1add0270aa00770e8097a3134e6dec969d1c633ed1",
+      "lines": 39
+    },
+    {
+      "path": "cores/gleam/scripts/hostinger-cron.example.sh",
+      "bytes": 272,
+      "sha256": "815dc64d3fe519eceb7cc46525c35170824cfbf13533f2f7e7bf3ec7639b346e",
+      "lines": 7
+    },
+    {
+      "path": "cores/gleam/scripts/prepare-hostinger.mjs",
+      "bytes": 2194,
+      "sha256": "25526205244c41c2cee40ea2aa4f0e171d3ab53f042201cdef1aa687f9bcc175",
+      "lines": 45
+    },
+    {
+      "path": "cores/gleam/scripts/run-local-console.sh",
+      "bytes": 1839,
+      "sha256": "3c1d7502c19f6217af9edd6501a97b4eae24ab10b1de204598f243d2511a0770",
+      "lines": 59
+    },
+    {
+      "path": "cores/gleam/scripts/validate-network-failures.mjs",
+      "bytes": 17626,
+      "sha256": "95d877e16b469b32dd9f07ea76c5d50e6a8ee8d0890375a256994fd88d02163a",
+      "lines": 384
+    },
+    {
+      "path": "cores/gleam/scripts/validate-topology.mjs",
+      "bytes": 6565,
+      "sha256": "3449d5ba25764337e695e3ea4c3a689c685980e20a4211ec43178a4254ccb2bc",
+      "lines": 179
+    },
+    {
+      "path": "cores/gleam/src/eldritch_native.gleam",
+      "bytes": 3615,
+      "sha256": "6f954b8928baf021e5f1df01cd00fc96c64cb331d0e820de8c7e32d3cfa5c1bc",
+      "lines": 117
+    },
+    {
+      "path": "cores/gleam/src/eldritch_native/clock.gleam",
+      "bytes": 1084,
+      "sha256": "127d036af66ce3f8ccd6dc7d5a5ceb5b2e80399ee10d223bdd1998a6dfc9efa5",
+      "lines": 49
+    },
+    {
+      "path": "cores/gleam/src/eldritch_native/evolution.gleam",
+      "bytes": 1852,
+      "sha256": "9c6716e9df209b9046505a3f40522b3799033f905ec25abe16dd0fa3e35fe0ec",
+      "lines": 73
+    },
+    {
+      "path": "cores/gleam/src/eldritch_native/intelligence.gleam",
+      "bytes": 610,
+      "sha256": "daa2c475d0759b6fc545fbffb0a2d91e2825be7662303cf14feabf1cc70f222e",
+      "lines": 27
+    },
+    {
+      "path": "cores/gleam/src/eldritch_native/memory.gleam",
+      "bytes": 1563,
+      "sha256": "5ca41d8806ff1ab527878a4e36f620cd07ee21dcd74e211d8a2b8c730709d045",
+      "lines": 58
+    },
+    {
+      "path": "cores/gleam/src/eldritch_native/observatory.gleam",
+      "bytes": 803,
+      "sha256": "6bed44b05ccdd2b72a42643dde6b5bec49c3faae1552cfee604b20720e7389a8",
+      "lines": 37
+    },
+    {
+      "path": "cores/gleam/src/eldritch_native/organism.gleam",
+      "bytes": 2415,
+      "sha256": "6601b226da70ec9ef6cf47ba0a3f05c1e806f6f8efec1479b44f59b5c57b2730",
+      "lines": 108
+    },
+    {
+      "path": "cores/gleam/src/eldritch_native/ward.gleam",
+      "bytes": 1212,
+      "sha256": "42e8d8473da1a57bf390909f80cce4df2b2db000c3e2c4a7760005c458e74c18",
+      "lines": 53
+    },
+    {
+      "path": "cores/gleam/test/clock_test.gleam",
+      "bytes": 691,
+      "sha256": "c6363e98b96e96e1ec6c9dec4d895a6cfda58921fa58e16315bbe726d2c04ba9",
+      "lines": 23
+    },
+    {
+      "path": "cores/gleam/test/eldritch_native_test.gleam",
+      "bytes": 53,
+      "sha256": "1de3b3fc14f6c79a0829b39954afec969acc60295c645d4932a7a4492474f3af",
+      "lines": 5
+    },
+    {
+      "path": "cores/gleam/test/evolution_test.gleam",
+      "bytes": 998,
+      "sha256": "99f10da7b274e03535378cff934ff13f4510c9790d6a7e53c0a03dedb80111bb",
+      "lines": 29
+    },
+    {
+      "path": "cores/gleam/test/intelligence_test.gleam",
+      "bytes": 829,
+      "sha256": "bc6e564a30f993fabed1d78f70fb19663b30ee32acdeb3485510bda8850a1526",
+      "lines": 23
+    },
+    {
+      "path": "cores/gleam/test/memory_test.gleam",
+      "bytes": 969,
+      "sha256": "6bdc34698e98fdd5cd4880688e84887d51b46d3ca209437bfaaaaa80cc4cf215",
+      "lines": 27
+    },
+    {
+      "path": "cores/gleam/test/organism_test.gleam",
+      "bytes": 2884,
+      "sha256": "28d614599d273ac5ba3d0055656137c3b75080c99bfb8931060c55471ee2aeef",
+      "lines": 73
+    },
+    {
+      "path": "cores/gleam/test/ward_test.gleam",
+      "bytes": 1199,
+      "sha256": "70d678a6f6218a2557f4b36d03481f4cd4acb76ae2a9033ca2535cc81316e84b",
+      "lines": 31
+    },
+    {
+      "path": "docs/ADR-0001-GLEAM-CORE.md",
+      "bytes": 5823,
+      "sha256": "a04b09ceb6c9e6b428f075ff9cb50b28331c628a16148639f73a62acb7cc07c8",
+      "lines": 122
+    },
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "bytes": 4292,
+      "sha256": "3f1e87642d3ecb1d26109e0542bd0a64f8f25cfc5c7e312126497b81342dc1d1",
+      "lines": 99
+    },
+    {
+      "path": "docs/CODEX_HANDOFF.md",
+      "bytes": 18109,
+      "sha256": "9387d34081533cfbd3d9232089aa02a17a2f82359a8d4f86c699edfd252d2301",
+      "lines": 190
+    },
+    {
+      "path": "docs/CONTROLLED_SELF_REVISION.md",
+      "bytes": 3317,
+      "sha256": "09f0779cb38f701a76b7a6cc77b60e82d18b64a90aea932ade59b4da47799b36",
+      "lines": 66
+    },
+    {
+      "path": "docs/NATIVE_INTELLIGENCE_CORE.md",
+      "bytes": 2581,
+      "sha256": "71d9e927bcf68070c94e8b64cb112003271bdc805f365af2bae0ff66babfe2fc",
+      "lines": 54
+    },
+    {
+      "path": "docs/OPERATIONS.md",
+      "bytes": 3315,
+      "sha256": "051a13d34e78994574d6919235b442e6886ca8d626a2358e5531ed9b3a6e1d85",
+      "lines": 118
+    },
+    {
+      "path": "docs/PHASE10_ARCHIVED_RANGE_INDEX.md",
+      "bytes": 5452,
+      "sha256": "fd86713d60c1c04794feeaa59ec100e4b985afcc5b1d7f94ad6bb8e4d62e1f15",
+      "lines": 113
+    },
+    {
+      "path": "docs/PHASE10_ARCHIVE_SCALING.md",
+      "bytes": 3399,
+      "sha256": "8f8cc5d2a3f72fc5293edfb5f1283b856ce062ce637cb060394d6af436c5eff4",
+      "lines": 72
+    },
+    {
+      "path": "docs/PHASE10_INTEGRATED_VALIDATION.md",
+      "bytes": 3988,
+      "sha256": "329a16ed01a193b8bf8184fd2d2946edf991f040d0288c927972ec795f671f03",
+      "lines": 78
+    },
+    {
+      "path": "docs/PHASE10_JOURNAL_CHECKPOINTS.md",
+      "bytes": 6238,
+      "sha256": "df3292d1b8a639ff8c9ee147b3e27a8120aaec688f06f75dc19799dfda81accf",
+      "lines": 128
+    },
+    {
+      "path": "docs/PHASE10_JOURNAL_RANGE_INDEX.md",
+      "bytes": 6714,
+      "sha256": "0e846a104c1e023dbdbc451b35a244d72992a7228b63461893905d9e244b45d2",
+      "lines": 147
+    },
+    {
+      "path": "docs/PHASE10_PHYSICAL_ARCHIVE.md",
+      "bytes": 10092,
+      "sha256": "474564582fb58c2da237241f38dbd95a147ed8a6f5a15f5f2d4dc241ba174fa7",
+      "lines": 212
+    },
+    {
+      "path": "docs/PHASE10_RECOVERY.md",
+      "bytes": 11509,
+      "sha256": "0597575ef634eb97ffb75eab9d349694f46a01cdd107e030e49fa1b4ca5405eb",
+      "lines": 227
+    },
+    {
+      "path": "docs/PHASE10_REPLAY_PERFORMANCE.md",
+      "bytes": 6627,
+      "sha256": "f9893d5a864e24faa6c6d703817b7be1e2d7178e4718205a0285def65e6f7091",
+      "lines": 136
+    },
+    {
+      "path": "docs/PHASE10_TYPED_HYDRATION.md",
+      "bytes": 5280,
+      "sha256": "b89d9b39242bb41676edba15fb0712b28320299df122b636c3f1cea331e03362",
+      "lines": 111
+    },
+    {
+      "path": "docs/PHASE12_WORKER_FAULT_INJECTION.md",
+      "bytes": 2638,
+      "sha256": "61cbb35d0974d011bf0c5bce689b1dfdd9729b7db3f4b48172122514fed03160",
+      "lines": 38
+    },
+    {
+      "path": "docs/PHASE13_HEALTH_AND_RESTART.md",
+      "bytes": 3838,
+      "sha256": "bc97a6a1a99838e2015f588ed015a0f2909331b4d73c7b0c6df2659797b11104",
+      "lines": 58
+    },
+    {
+      "path": "docs/PHASE14_BOUNDED_RECOVERY.md",
+      "bytes": 3740,
+      "sha256": "b71a301aead7a3e1cba326c10313585b8602337664f9614a431bd0f85bde0c51",
+      "lines": 55
+    },
+    {
+      "path": "docs/PHASE15_RECOVERY_EVIDENCE.md",
+      "bytes": 3030,
+      "sha256": "b655d5ae46f9218beb3a91b8378249737583449e26d0271e4169738452de8923",
+      "lines": 44
+    },
+    {
+      "path": "docs/PHASE16_CAPABILITY_CONTRACTS.md",
+      "bytes": 1744,
+      "sha256": "7d61277f3c9eaa43a482d9673c1be46d6e2f045c2aaa1ca77016fb4ae197c59f",
+      "lines": 28
+    },
+    {
+      "path": "docs/PHASE17_TASK_GRAPH_BRIDGE.md",
+      "bytes": 3940,
+      "sha256": "0d0c578c851376839a656fe25d09d1c9abcea9e308cbfe539cc108cd2b18199e",
+      "lines": 95
+    },
+    {
+      "path": "docs/PHASE18_VERIFIED_RESULT_WORKFLOWS.md",
+      "bytes": 3795,
+      "sha256": "0a1a53178d35cfea1b308e477a05adaf7542e3677c158507eeef21e3edc0f042",
+      "lines": 76
+    },
+    {
+      "path": "docs/PHASE19_WORKFLOW_CHECKPOINTS.md",
+      "bytes": 4349,
+      "sha256": "78ee0ba6b08e2617e258ccd966a3a1f9dc0033702657b1dea389c041920434e7",
+      "lines": 53
+    },
+    {
+      "path": "docs/PHASE20_WORKFLOW_FAILURE_RECOVERY.md",
+      "bytes": 4034,
+      "sha256": "342eae0d7454c6ea0e31554608076e89d237180c2cb05a665b682f58bbf45de9",
+      "lines": 58
+    },
+    {
+      "path": "docs/PHASE21_WORKER_CAPABILITY_ROUTING.md",
+      "bytes": 4345,
+      "sha256": "06218a1bbe8f0d2ad134feba1425419d51ef82ad93eb0d9255afbe1353a74be6",
+      "lines": 65
+    },
+    {
+      "path": "docs/PHASE22_WORKER_CAPACITY_TELEMETRY.md",
+      "bytes": 4689,
+      "sha256": "54d3b8bba1a8f8fbda03d52880df22a5b2999b18ca3e5b18793a56410d5cfefa",
+      "lines": 58
+    },
+    {
+      "path": "docs/PHASE23_BOUNDED_WORKER_BALANCING.md",
+      "bytes": 4903,
+      "sha256": "23bdca71fad02bfbf86970c9e6b67b506af142f863a7bf0ec0d8f9288707242b",
+      "lines": 62
+    },
+    {
+      "path": "docs/PHASE24_SCARCITY_SCHEDULER_BENCHMARK.md",
+      "bytes": 4271,
+      "sha256": "09477b439911d1a4eafdbceb730fef5cbd714a20f6b7ccd8f408d984d7dc86dc",
+      "lines": 63
+    },
+    {
+      "path": "docs/PHASE25_GPU_WAVE_MESH_PERFORMANCE.md",
+      "bytes": 4162,
+      "sha256": "090c983a8eeff7d1c287cbac05d9762a93b8c21ddcd9756b50af050bdfc14f85",
+      "lines": 45
+    },
+    {
+      "path": "docs/PHASE25_NEURAL_COMMAND_CENTER.md",
+      "bytes": 3772,
+      "sha256": "720b993991b93b75994384383b9141691c2df5f8e52e3f39678ee27fc57d847f",
+      "lines": 53
+    },
+    {
+      "path": "docs/PHASE25_NO_LOGIN_LOCAL_CONSOLE.md",
+      "bytes": 3484,
+      "sha256": "7a0f4ed700f2e032dd6a76068b4ed0ff8bf35e78a0dad453fb2ac1671cd66d59",
+      "lines": 45
+    },
+    {
+      "path": "docs/PHASE25_SPHERICAL_REAL_DATA_UI.md",
+      "bytes": 4736,
+      "sha256": "42d4f53f27689ef76a2655b5d24f4d0b3d2a36e28596bb41a18bfff7ff67a184",
+      "lines": 51
+    },
+    {
+      "path": "docs/PHASE25_UI_PERFORMANCE_HOTFIX.md",
+      "bytes": 3931,
+      "sha256": "8e9a8f04053a233ebb31ab9e3965c5710cafb4a0032e8c5a86f041b59ea6bd06",
+      "lines": 46
+    },
+    {
+      "path": "docs/PHASE26_NEURAL_INTELLIGENCE.md",
+      "bytes": 2258,
+      "sha256": "377c2a265b5682865ce4fdaeb4e928c9489a1e0900312e38a0ed982441688cab",
+      "lines": 49
+    },
+    {
+      "path": "docs/PHASE2_PERCEPTION_HOSTINGER.md",
+      "bytes": 8514,
+      "sha256": "fdc0a3a4dae4b899b28db975e21edd3a07ece8dcdac596c384e7bc6bea8baa8c",
+      "lines": 201
+    },
+    {
+      "path": "docs/PHASE3_BEHAVIOR.md",
+      "bytes": 2404,
+      "sha256": "f781aa7efac635ecb4c7689e64710390d1ce679bda7d15b04ce496a2b1ad9d01",
+      "lines": 38
+    },
+    {
+      "path": "docs/PHASE4_EVOLUTION.md",
+      "bytes": 6982,
+      "sha256": "1e537a06aad2c23e8f1da678c75c7ad522747c169d2545df5fed4c22e43ddb54",
+      "lines": 173
+    },
+    {
+      "path": "docs/PHASE5_DISTRIBUTION.md",
+      "bytes": 14927,
+      "sha256": "338cefb9fb50105f091d6dcbca23f4039f2542ff29e56e45b0be35df5c568d97",
+      "lines": 344
+    },
+    {
+      "path": "docs/PHASE6_INTELLIGENCE.md",
+      "bytes": 8884,
+      "sha256": "5ff682f2d64c9c5050663a468a5bfb3a9a9c59d9f80ef98f364831d3876d49df",
+      "lines": 206
+    },
+    {
+      "path": "docs/PHASE7_RESILIENCE.md",
+      "bytes": 11070,
+      "sha256": "833d80cc11520d03f9db121ffff8425e7a966c429450340ad7307acc1793049f",
+      "lines": 265
+    },
+    {
+      "path": "docs/PHASE8_DEPLOYMENT.md",
+      "bytes": 11902,
+      "sha256": "744ba3e0c8dab75a0e7d21adb882670ee4e5f88fed2d8876fd1c1a604e9b5a47",
+      "lines": 284
+    },
+    {
+      "path": "docs/PHASE9_CANARY.md",
+      "bytes": 7811,
+      "sha256": "c4b09472e9d662490f8183aa9e3afe64631e955cfb2c06e57100b6bcb8151ab1",
+      "lines": 170
+    },
+    {
+      "path": "docs/SECURITY.md",
+      "bytes": 3212,
+      "sha256": "5073930e286c980db1f001c669fe4df41016389f7fca914d249fda50e18be5f8",
+      "lines": 66
+    },
+    {
+      "path": "docs/SELF_REWRITING_ENGINE.md",
+      "bytes": 929,
+      "sha256": "1f19fe386b16ba280c0e240820afec092c00bcfd4fdc05889ba96e1274ba5edb",
+      "lines": 22
+    },
+    {
+      "path": "docs/SPRINT_PROGRESS.md",
+      "bytes": 46140,
+      "sha256": "98c25e5fe1e9fe1da6251d999e69ca94cfc8a563adf9c407d3b840b50ad677c5",
+      "lines": 831
+    },
+    {
+      "path": "docs/VERIFIED_SELF_EVOLUTION.md",
+      "bytes": 907,
+      "sha256": "75c2bddec6ecc57e93355eb9818cb26eb17c2584b3762555ad2200c2a40d028b",
+      "lines": 22
+    },
+    {
+      "path": "pyproject.toml",
+      "bytes": 376,
+      "sha256": "0c21d61cecb562ef10f401c4a2610ee3faf2a58756977412dbd53b479b441918",
+      "lines": 17
+    },
+    {
+      "path": "src/eldritch/__init__.py",
+      "bytes": 96,
+      "sha256": "b69661adeb624d769517df178ae2dd2ec48a502bcc4cd4201f67f3f0e1b346c3",
+      "lines": 2
+    },
+    {
+      "path": "src/eldritch/__main__.py",
+      "bytes": 140,
+      "sha256": "19ff9b0547eedcfb9af0c98fa75ac15d3f01a4a1b533412c48ec5e67c0bee36b",
+      "lines": 4
+    },
+    {
+      "path": "src/eldritch/api.py",
+      "bytes": 4897,
+      "sha256": "28024509f46c6dd329edc57cc960beb25f47ee08772336b9854d45ac93de9752",
+      "lines": 112
+    },
+    {
+      "path": "src/eldritch/cli.py",
+      "bytes": 6992,
+      "sha256": "8170ae82edaa2e3a9e35e08c31cc278e18ee4004fc977488125001d0ab48e522",
+      "lines": 166
+    },
+    {
+      "path": "src/eldritch/config.py",
+      "bytes": 1710,
+      "sha256": "3346e3ce4d753e882da247ce0d49baf19cf9b7f8966c1d55c77ef549491b12f8",
+      "lines": 45
+    },
+    {
+      "path": "src/eldritch/database.py",
+      "bytes": 4964,
+      "sha256": "b02ad088d100fea247ef42763e8d376d5d1f65c7d6dd8236d535f43597c761cc",
+      "lines": 114
+    },
+    {
+      "path": "src/eldritch/events.py",
+      "bytes": 1856,
+      "sha256": "6e1bedec1851833b3e030d1d2b494d72e54528953678a52383bea4e15f6e6104",
+      "lines": 52
+    },
+    {
+      "path": "src/eldritch/experiments.py",
+      "bytes": 3349,
+      "sha256": "5ccbb7f53804880385fe238b2f6e08776667e0aec77a75349687b20dfbf83dff",
+      "lines": 78
+    },
+    {
+      "path": "src/eldritch/graph.py",
+      "bytes": 3568,
+      "sha256": "c851797f6746c10f8548173ec7dec7cb72d2ed453ece718882f23edd65a7e82f",
+      "lines": 86
+    },
+    {
+      "path": "src/eldritch/identity.py",
+      "bytes": 936,
+      "sha256": "d8efdcf2b03204cbc6331a34f674aec849343c12385848645cbebe3020953473",
+      "lines": 23
+    },
+    {
+      "path": "src/eldritch/jobs.py",
+      "bytes": 7104,
+      "sha256": "3ad37bd9b49e9436116c9d3df212633990235abaf5b0f1d867a7c8ad97675040",
+      "lines": 155
+    },
+    {
+      "path": "src/eldritch/observations.py",
+      "bytes": 5731,
+      "sha256": "36fed31830d78defac024dda1d248af1fa0e4f5d9aff0481e60626efb6b5f846",
+      "lines": 130
+    },
+    {
+      "path": "src/eldritch/policies.py",
+      "bytes": 3483,
+      "sha256": "4948d1d1c51ece85f0009a794d7cc9ff2800e15904a0a4a83b2726e1c0448101",
+      "lines": 78
+    },
+    {
+      "path": "src/eldritch/scheduler.py",
+      "bytes": 3580,
+      "sha256": "8f88045718575803573dbb2d3ea2c4989c96e3058efa999bdbb472819a0b6db2",
+      "lines": 81
+    },
+    {
+      "path": "src/eldritch/sources.py",
+      "bytes": 6611,
+      "sha256": "564b86c68200a401e8c63e9c25b64a03087cf22d2e7ab12d4a99e1266e2e8db4",
+      "lines": 153
+    },
+    {
+      "path": "src/eldritch/worker.py",
+      "bytes": 5548,
+      "sha256": "88148db9efa10e749bd17dba041231782b0bddd32eb1e1aa50ff74d86034be9b",
+      "lines": 132
+    },
+    {
+      "path": "tests/test_api.py",
+      "bytes": 2804,
+      "sha256": "09a26384711f447f2a14b5def9af5bd1d20df5f2d35bfeb26f64260709766342",
+      "lines": 70
+    },
+    {
+      "path": "tests/test_database.py",
+      "bytes": 1927,
+      "sha256": "a3a94116255dec7e518a2a35004fc14fa72c6a72225493df6943e9ce5ff1c949",
+      "lines": 47
+    },
+    {
+      "path": "tests/test_experiments.py",
+      "bytes": 2072,
+      "sha256": "df0da41bc4b8b62f10c7eb36758c47a7ad5d67e665efc079e304556c34ad2dfd",
+      "lines": 52
+    },
+    {
+      "path": "tests/test_jobs.py",
+      "bytes": 2653,
+      "sha256": "92cc47a72f7c6048ace69d54ace169321a691f6c7f401919760886755f6aa2ef",
+      "lines": 61
+    },
+    {
+      "path": "tests/test_observations.py",
+      "bytes": 3258,
+      "sha256": "3161e7ea56edbed8b42963251f72c1f17134103157704aaeb0d72a59cff2dacc",
+      "lines": 69
+    },
+    {
+      "path": "tests/test_runtime.py",
+      "bytes": 1690,
+      "sha256": "3229b87b762b20346244fa78a33f7e88c96a94ad721e2c2ab8dae92b7aa0c44c",
+      "lines": 42
+    },
+    {
+      "path": "tests/test_scheduler.py",
+      "bytes": 1772,
+      "sha256": "ab9e3c35a1ccdbebd0fc78aceae1ff77c63e16a17dcc3d27ba58bdc3ca8e661f",
+      "lines": 41
+    }
+  ],
+  "unresolvedRelativeImports": []
+}

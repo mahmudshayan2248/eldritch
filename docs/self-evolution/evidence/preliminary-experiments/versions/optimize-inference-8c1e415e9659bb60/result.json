@@ -1,0 +1,80 @@
+{
+  "type": "accepted",
+  "objective": {
+    "id": "optimize-inference",
+    "kind": "inference",
+    "problem": "Reasoner scans unrelated predicates during every join",
+    "benefit": 11,
+    "strategies": [
+      "predicate-index"
+    ],
+    "baseline": "intelligence-reasoner.mjs",
+    "modules": [
+      "intelligence-reasoner.mjs"
+    ],
+    "successCriterion": "Independent correctness passes and median latency improves by at least 5%",
+    "requiredTests": [
+      "syntax",
+      "independent-behavior",
+      "planner-core-regression"
+    ],
+    "resources": {
+      "cpu": 1,
+      "memoryMb": 128,
+      "timeoutMs": 20000
+    },
+    "dependencies": [],
+    "risks": [
+      "bounded template search",
+      "benchmark noise",
+      "container availability"
+    ]
+  },
+  "artifact": "versions/optimize-inference-8c1e415e9659bb60",
+  "beforeHash": "66ce3e88345f979aedb0d1a3b8b9b654bcefa14960b64f0c242af1e3ad31739c",
+  "afterHash": "8c1e415e9659bb60a162259a9f607c3d636390828a92c3241361eeaf42fa8dd9",
+  "transformation": {
+    "kind": "inference",
+    "strategy": "predicate-index",
+    "representation": "ESTree",
+    "nodes": 659
+  },
+  "check": {
+    "passed": true,
+    "cases": 92,
+    "medianMs": 0.3466880900000001,
+    "samples": [
+      0.3346254099999999,
+      0.3448137200000001,
+      0.34655419000000004,
+      0.3466880900000001,
+      0.35754497999999985,
+      0.39402914999999994,
+      0.6538720600000002
+    ],
+    "rss": 65507328,
+    "syntax": true,
+    "isolation": "docker-no-network-readonly"
+  },
+  "baseline": {
+    "passed": true,
+    "cases": 92,
+    "medianMs": 0.5927444600000001,
+    "samples": [
+      0.5740044999999998,
+      0.5800182799999999,
+      0.58502476,
+      0.5927444600000001,
+      0.62199536,
+      0.88773561,
+      0.9474389500000001
+    ],
+    "rss": 65609728,
+    "syntax": true,
+    "isolation": "docker-no-network-readonly"
+  },
+  "speedup": 1.7097341301802433,
+  "regressionPassed": true,
+  "reason": "all acceptance gates passed",
+  "seed": 2248
+}

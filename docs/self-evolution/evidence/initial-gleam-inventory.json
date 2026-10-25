@@ -1,0 +1,2341 @@
+[
+  {
+    "path": ".gitignore",
+    "bytes": 127,
+    "sha256": "729b575e809805a74bf37cf38fb9beb262ba1e6b5cc059160f3dde928857e8ab",
+    "lines": 12,
+    "imports": []
+  },
+  {
+    "path": "README.md",
+    "bytes": 12502,
+    "sha256": "a1e1775053eac509c3d1151003633bcf294a398f96588d1a6a7185fa2a287040",
+    "lines": 385,
+    "imports": []
+  },
+  {
+    "path": "beam/eldritch_heart.erl",
+    "bytes": 1129,
+    "sha256": "7f1fe719490abe281f076944ba8fb07a94e2fc66ad12453060f0d1a1178bce11",
+    "lines": 43,
+    "imports": []
+  },
+  {
+    "path": "beam/eldritch_smoke.erl",
+    "bytes": 711,
+    "sha256": "1736829d4e5fc527bf307465ee82f10c5d13b01955b27cda5dc9469cabb7f5fd",
+    "lines": 19,
+    "imports": []
+  },
+  {
+    "path": "beam/eldritch_supervisor.erl",
+    "bytes": 550,
+    "sha256": "88915429efae9ba12755444be4104414baebb8b88261e0c584ba8ed566875d49",
+    "lines": 19,
+    "imports": []
+  },
+  {
+    "path": "examples/behavior-rules.json",
+    "bytes": 345,
+    "sha256": "3e420262ec139eb5c8acf52a14099988b8775ef701f1b30ffd4af07e2cbbb3e7",
+    "lines": 5,
+    "imports": []
+  },
+  {
+    "path": "examples/intelligence-request.json",
+    "bytes": 663,
+    "sha256": "69d1d5b1a79ac5580b90c58964b5aa12d6dc612a837241ff1a480eb2da06caf6",
+    "lines": 23,
+    "imports": []
+  },
+  {
+    "path": "gleam.toml",
+    "bytes": 298,
+    "sha256": "97f9466ddd51665a34edd0e5e88c2ae8fabc73346a5319abfaad03a8ffcd6a11",
+    "lines": 14,
+    "imports": []
+  },
+  {
+    "path": "host/archive-scan-scaling.test.mjs",
+    "bytes": 5365,
+    "sha256": "b8a5abb267e0135deb275d37c2d250f37332e3266938637dcb0f576ad004bb03",
+    "lines": 121,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:path",
+      "node:os",
+      "node:crypto",
+      "./runtime.mjs",
+      "./store.mjs",
+      "./resilience-state.mjs",
+      "./journal-checkpoints.mjs",
+      "./backup-integrity.mjs",
+      "./restore-drill.mjs"
+    ]
+  },
+  {
+    "path": "host/backup-integrity.mjs",
+    "bytes": 5458,
+    "sha256": "15efae96df31316fb0bae0a0f83c4bb926664187705c5da85b57ccbc419a9c60",
+    "lines": 139,
+    "imports": [
+      "node:fs",
+      "node:path",
+      "node:crypto",
+      "./store.mjs",
+      "./journal-checkpoints.mjs",
+      "./organism-checkpoint.mjs",
+      "./mesh-health-history.mjs"
+    ]
+  },
+  {
+    "path": "host/backup-integrity.test.mjs",
+    "bytes": 2325,
+    "sha256": "705f2c8b5bed7bbad92d6f02aaed590cfc7367d4f040dae903ea7d5cbaa835ce",
+    "lines": 58,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:os",
+      "node:path",
+      "./runtime.mjs",
+      "./mesh-state.mjs",
+      "./backup-integrity.mjs"
+    ]
+  },
+  {
+    "path": "host/behavior-runtime.mjs",
+    "bytes": 3059,
+    "sha256": "e60e825108a156e7cd836d00abc94d90dddb5274a307216f0266729a04e4376c",
+    "lines": 43,
+    "imports": [
+      "node:fs",
+      "node:path",
+      "./store.mjs",
+      "./behavior.mjs",
+      "./resilience-state.mjs",
+      "./memory-index.mjs"
+    ]
+  },
+  {
+    "path": "host/behavior.mjs",
+    "bytes": 3070,
+    "sha256": "b09903ba5ab30449311f4379220f276c1ef81b5a611a0decd20bd947cdea0255",
+    "lines": 55,
+    "imports": [
+      "node:crypto"
+    ]
+  },
+  {
+    "path": "host/behavior.test.mjs",
+    "bytes": 1785,
+    "sha256": "71f44c1c0ba83d3088390d3cd662300da11d6b34a04781762543ca7226b31c3e",
+    "lines": 36,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:os",
+      "node:path",
+      "./runtime.mjs",
+      "./behavior.mjs",
+      "./behavior-runtime.mjs"
+    ]
+  },
+  {
+    "path": "host/canary-evidence.mjs",
+    "bytes": 5835,
+    "sha256": "a265af6fbd41ad7eb53302401a6736f2e7cc69a3de8acb251bb20f07b98a2b99",
+    "lines": 156,
+    "imports": [
+      "node:fs",
+      "node:path",
+      "node:crypto",
+      "./store.mjs"
+    ]
+  },
+  {
+    "path": "host/cli.mjs",
+    "bytes": 48059,
+    "sha256": "adfcff56df3dda37d1d045dd323874963fe050d90a187a5192092277012d8233",
+    "lines": 974,
+    "imports": [
+      "node:http",
+      "node:crypto",
+      "./runtime.mjs",
+      "./cycle.mjs",
+      "./perception.mjs",
+      "./store.mjs",
+      "./memory.mjs",
+      "./replication.mjs",
+      "./behavior-runtime.mjs",
+      "./evolution-control.mjs",
+      "./mesh-state.mjs",
+      "./phase24-local-benchmark.mjs",
+      "./phase25-console.mjs",
+      "./mesh-health.mjs",
+      "./mesh-health-history.mjs",
+      "./intelligence-control.mjs",
+      "./mesh-local.mjs",
+      "./backup-integrity.mjs",
+      "./deployment-persistence.mjs",
+      "./release-manifest.mjs",
+      "./production-canary.mjs",
+      "./canary-evidence.mjs",
+      "./restore-drill.mjs",
+      "./resilience-state.mjs",
+      "./resilience-actions.mjs",
+      "./resilience-doctor.mjs",
+      "./operational-metrics.mjs",
+      "node:fs",
+      "./event-delivery.mjs",
+      "./event-subscriptions.mjs",
+      "./memory-index.mjs",
+      "./journal-checkpoints.mjs",
+      "./journal-range-index.mjs",
+      "./organism-checkpoint.mjs",
+      "./journal-physical-archive.mjs",
+      ") return output(importFile(dir, argv[2]));\n      throw new Error("
+    ]
+  },
+  {
+    "path": "host/cycle.mjs",
+    "bytes": 3266,
+    "sha256": "0eea371b9de8c9c9e0ba73dc9c876a3ba6ec8e8738af278ed71f3b4724aca18c",
+    "lines": 78,
+    "imports": [
+      "./store.mjs",
+      "./runtime.mjs",
+      "./perception.mjs",
+      "./memory.mjs",
+      "./evolution-control.mjs",
+      "./resilience-state.mjs",
+      "../build/dev/javascript/eldritch_native/eldritch_native/observatory.mjs"
+    ]
+  },
+  {
+    "path": "host/dead-letter-recovery.test.mjs",
+    "bytes": 7288,
+    "sha256": "b077c2dc300ea03c4a4101530cb8031404f6bc70430b5130eaf2b1fd06b0d11e",
+    "lines": 160,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:child_process",
+      "node:path",
+      "node:os",
+      "./runtime.mjs",
+      "./behavior-runtime.mjs",
+      "./event-subscriptions.mjs",
+      "./resilience-state.mjs",
+      "./backup-integrity.mjs",
+      "node:fs",
+      "node:module"
+    ]
+  },
+  {
+    "path": "host/deployment-persistence.mjs",
+    "bytes": 5753,
+    "sha256": "e7adb0ac4adce4fab6382d215deeeba7744fa9713e1efd092639858c38ed32b8",
+    "lines": 157,
+    "imports": [
+      "node:fs",
+      "node:crypto",
+      "node:os",
+      "node:path",
+      "./store.mjs"
+    ]
+  },
+  {
+    "path": "host/deployment.test.mjs",
+    "bytes": 8186,
+    "sha256": "c83395d6423401ec3da74db0991d3073fad1e62da6ca94ee67c3888f39c6b77d",
+    "lines": 179,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:path",
+      "node:os",
+      "./runtime.mjs",
+      "./deployment-persistence.mjs",
+      "./release-manifest.mjs",
+      "./restore-drill.mjs",
+      "./mesh-state.mjs",
+      "./resilience-actions.mjs",
+      "./resilience-doctor.mjs",
+      "../scripts/validate-topology.mjs",
+      "../scripts/validate-network-failures.mjs"
+    ]
+  },
+  {
+    "path": "host/event-delivery.mjs",
+    "bytes": 7245,
+    "sha256": "96b633ee30902786839ce733e4fbc259ad83fafaf9e9a2451dc894e1217ecfa6",
+    "lines": 146,
+    "imports": [
+      "node:fs",
+      "node:crypto",
+      "node:path",
+      "./store.mjs",
+      "./resilience-state.mjs",
+      "./mesh-state.mjs"
+    ]
+  },
+  {
+    "path": "host/event-delivery.test.mjs",
+    "bytes": 7472,
+    "sha256": "172ff21937ebdfc96884e15d7a9bd75e039b8148eb4afba064897645df65f0ed",
+    "lines": 145,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:child_process",
+      "node:path",
+      "node:os",
+      "./runtime.mjs",
+      "./event-delivery.mjs",
+      "./store.mjs",
+      "node:fs",
+      "node:module",
+      "./mesh-state.mjs",
+      "./resilience-state.mjs",
+      "./resilience-doctor.mjs",
+      "node:fs",
+      "node:module"
+    ]
+  },
+  {
+    "path": "host/event-subscriptions.mjs",
+    "bytes": 11554,
+    "sha256": "ee5fe39dd958a33c5f0564157f8c15e74d75f3993873eb86a9ddf9a4338ed0c7",
+    "lines": 251,
+    "imports": [
+      "node:fs",
+      "node:path",
+      "node:crypto",
+      "./store.mjs",
+      "./resilience-state.mjs",
+      "./behavior-runtime.mjs"
+    ]
+  },
+  {
+    "path": "host/event-subscriptions.test.mjs",
+    "bytes": 6028,
+    "sha256": "472b50d6d124c5362291b3493951626a8d28c61785f4e53aa5a74ce214761007",
+    "lines": 117,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:child_process",
+      "node:path",
+      "node:os",
+      "./runtime.mjs",
+      "./behavior-runtime.mjs",
+      "./event-subscriptions.mjs",
+      "./resilience-state.mjs",
+      "./backup-integrity.mjs",
+      "./event-subscriptions.mjs",
+      "node:fs",
+      "node:module"
+    ]
+  },
+  {
+    "path": "host/evolution-control.mjs",
+    "bytes": 16025,
+    "sha256": "cfacac97e0b2c8eb98df9e79aa5909bab1025dcf82782325336aa12a85a39b16",
+    "lines": 429,
+    "imports": [
+      "node:fs",
+      "node:crypto",
+      "node:path",
+      "./store.mjs",
+      "./perception.mjs",
+      "./resilience-state.mjs",
+      "./behavior-runtime.mjs",
+      "./evolution-lab.mjs"
+    ]
+  },
+  {
+    "path": "host/evolution-lab.mjs",
+    "bytes": 7798,
+    "sha256": "60d98755b3111a2b681051c85ffdd4a3c391ff03001c9ba7b8e15b7acc4fbe9d",
+    "lines": 208,
+    "imports": [
+      "node:crypto",
+      "../build/dev/javascript/eldritch_native/eldritch_native/evolution.mjs"
+    ]
+  },
+  {
+    "path": "host/evolution.test.mjs",
+    "bytes": 10680,
+    "sha256": "584c92bb4de18bca9b76c7a7c4bfae881ec755210b5973c3ca69089388a5588b",
+    "lines": 240,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:os",
+      "node:path",
+      "./evolution-lab.mjs",
+      "./evolution-control.mjs",
+      "./runtime.mjs",
+      "./perception.mjs",
+      "./cycle.mjs",
+      "./behavior-runtime.mjs"
+    ]
+  },
+  {
+    "path": "host/intelligence-benchmark-cli.mjs",
+    "bytes": 637,
+    "sha256": "267574ac3d1977abe2ec97338cf90c374167f2cb4559f2ca3db4c61a95f7fce3",
+    "lines": 14,
+    "imports": [
+      "./intelligence-benchmark.mjs"
+    ]
+  },
+  {
+    "path": "host/intelligence-benchmark.mjs",
+    "bytes": 1917,
+    "sha256": "e3c9533fbb554b37ad03203b1ecaeb7b3c182473b097d3b3783fc4abd6e71a90",
+    "lines": 41,
+    "imports": [
+      "node:perf_hooks",
+      "./intelligence-cycle.mjs"
+    ]
+  },
+  {
+    "path": "host/intelligence-benchmark.test.mjs",
+    "bytes": 729,
+    "sha256": "c7e96f81a8ac883fb30665f2806a92eb074c522acc0c70ab475676a298eabd2b",
+    "lines": 17,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "./intelligence-benchmark.mjs"
+    ]
+  },
+  {
+    "path": "host/intelligence-candidate-sandbox.mjs",
+    "bytes": 3002,
+    "sha256": "ea58152a5a3c214772aca42d1d84225c0597ecc317df67ea6d56b180b77d60e7",
+    "lines": 58,
+    "imports": [
+      "node:fs",
+      "node:os",
+      "node:path",
+      "node:child_process",
+      "./intelligence-self-revision.mjs"
+    ]
+  },
+  {
+    "path": "host/intelligence-cli.mjs",
+    "bytes": 991,
+    "sha256": "57a269556f35f1c6ff4694f4ddda8cedd740fd91d941f9bca63052b12853654c",
+    "lines": 21,
+    "imports": [
+      "node:fs",
+      "./intelligence-cycle.mjs"
+    ]
+  },
+  {
+    "path": "host/intelligence-control.mjs",
+    "bytes": 15764,
+    "sha256": "214176e44d03e21f2bfae4b9ca2322e944101d04f888cf549f59d5abd67c51e1",
+    "lines": 424,
+    "imports": [
+      "node:fs",
+      "node:path",
+      "node:crypto",
+      "./runtime.mjs",
+      "./resilience-state.mjs",
+      "../build/dev/javascript/eldritch_native/eldritch_native/intelligence.mjs",
+      "./store.mjs",
+      "./intelligence-rules.mjs",
+      "./intelligence-local.mjs"
+    ]
+  },
+  {
+    "path": "host/intelligence-core.test.mjs",
+    "bytes": 2203,
+    "sha256": "d8b1a0f715825d61d8de7f9c1e7d0b4655ba583d2490d60cc4c8e87df4ed80be",
+    "lines": 50,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "./intelligence-reasoner.mjs",
+      "./intelligence-planner.mjs"
+    ]
+  },
+  {
+    "path": "host/intelligence-cycle.mjs",
+    "bytes": 1701,
+    "sha256": "c85028f768c5bb59bf30125da5c5f098aea2e0b1f1a0383b504841fc0775cbac",
+    "lines": 35,
+    "imports": [
+      "./intelligence-knowledge.mjs",
+      "./intelligence-reasoner.mjs",
+      "./intelligence-planner.mjs"
+    ]
+  },
+  {
+    "path": "host/intelligence-cycle.test.mjs",
+    "bytes": 962,
+    "sha256": "471dda1dffda4a65d41f9815da65d78b15eeb51abdb933c9d1edda6af7d7af4b",
+    "lines": 24,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "./intelligence-cycle.mjs"
+    ]
+  },
+  {
+    "path": "host/intelligence-evolution-selector.mjs",
+    "bytes": 1618,
+    "sha256": "54b84771b65d886c4f8e58ea0d1d7efadf54f1f0c7c0717dea84678c3ddd8081",
+    "lines": 34,
+    "imports": [
+      "./intelligence-rewriter.mjs",
+      "./intelligence-self-revision.mjs",
+      "./intelligence-source-verifier.mjs"
+    ]
+  },
+  {
+    "path": "host/intelligence-evolution-selector.test.mjs",
+    "bytes": 1515,
+    "sha256": "40b58fa6208a7ee0e1bf893fba3ca22eee8252f59282800b9e6809bdf842f4a7",
+    "lines": 30,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "./intelligence-source-verifier.mjs",
+      "./intelligence-evolution-selector.mjs"
+    ]
+  },
+  {
+    "path": "host/intelligence-evolution.mjs",
+    "bytes": 1065,
+    "sha256": "de97789dd80d79dd2030b2e1342a2b00888c244bee17576eeac63eb4877839a8",
+    "lines": 21,
+    "imports": [
+      "./intelligence-rewriter.mjs",
+      "./intelligence-self-revision.mjs"
+    ]
+  },
+  {
+    "path": "host/intelligence-evolution.test.mjs",
+    "bytes": 1517,
+    "sha256": "8e519a11546db5f0233e082a55dc87582e74a333f6a9a11c481b83c3d23ba48a",
+    "lines": 30,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "./intelligence-rewriter.mjs",
+      "./intelligence-evolution.mjs"
+    ]
+  },
+  {
+    "path": "host/intelligence-experiment-cli.mjs",
+    "bytes": 1178,
+    "sha256": "8502c39750c41afc4083df32f330b41c2bba3129e7d36ee3a4bde8406c52605c",
+    "lines": 17,
+    "imports": [
+      "node:fs",
+      "./intelligence-improvement-lab.mjs",
+      "./intelligence-experiment-evidence.mjs",
+      "./intelligence-self-revision.mjs"
+    ]
+  },
+  {
+    "path": "host/intelligence-experiment-evidence.mjs",
+    "bytes": 1560,
+    "sha256": "b6e2f59fa26002c3184199aa4d0881ec3cd414d24e7df45f012fabac4e41d0b2",
+    "lines": 28,
+    "imports": [
+      "node:crypto",
+      "node:fs",
+      "node:path"
+    ]
+  },
+  {
+    "path": "host/intelligence-heldout-verifier.mjs",
+    "bytes": 1634,
+    "sha256": "7f03526f851d25ddf68fb261c6f558f7e43d35a86c0cde31774188344245a4f6",
+    "lines": 32,
+    "imports": []
+  },
+  {
+    "path": "host/intelligence-heldout-verifier.test.mjs",
+    "bytes": 836,
+    "sha256": "884a087c1ae88692c8922269c1aed589af03ae34a1bfff3d37ce29ec9c6f52fa",
+    "lines": 19,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "./intelligence-heldout-verifier.mjs"
+    ]
+  },
+  {
+    "path": "host/intelligence-improvement-lab-cli.mjs",
+    "bytes": 1011,
+    "sha256": "2067d997ef48459c9584ea18fe382c527e3a8282fd9c4026cde626ca39a4c416",
+    "lines": 22,
+    "imports": [
+      "node:fs",
+      "./intelligence-improvement-lab.mjs"
+    ]
+  },
+  {
+    "path": "host/intelligence-improvement-lab.mjs",
+    "bytes": 3129,
+    "sha256": "59bcc7e801474ffec79e3daf68dbecf9bb307bb2d65179115a74ec39f8b9ba25",
+    "lines": 61,
+    "imports": [
+      "node:perf_hooks",
+      "./intelligence-self-revision.mjs",
+      "./intelligence-heldout-verifier.mjs"
+    ]
+  },
+  {
+    "path": "host/intelligence-improvement-lab.test.mjs",
+    "bytes": 1012,
+    "sha256": "06f9037fcea376444202dd8e2ca79387fa1fcd1c01c5419b5dff3d8db79095e4",
+    "lines": 20,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "./intelligence-improvement-lab.mjs"
+    ]
+  },
+  {
+    "path": "host/intelligence-knowledge.mjs",
+    "bytes": 1946,
+    "sha256": "c24a15d3a8808233d2c837f337c20a71e3ce5fc3da4d564cb2517333a80a0efb",
+    "lines": 36,
+    "imports": [
+      "node:path",
+      "node:fs",
+      "./store.mjs"
+    ]
+  },
+  {
+    "path": "host/intelligence-local.mjs",
+    "bytes": 4651,
+    "sha256": "c047055ce06e2fc710164d00a90722ef057d38d2959dc823e9abf9cf3560e3ba",
+    "lines": 122,
+    "imports": [
+      "node:perf_hooks",
+      "./intelligence-rules.mjs"
+    ]
+  },
+  {
+    "path": "host/intelligence-planner.mjs",
+    "bytes": 2083,
+    "sha256": "f4569deb2b676fced064206b3d36febed60833e6a2baf8ab17453b7ab6f2ed91",
+    "lines": 40,
+    "imports": []
+  },
+  {
+    "path": "host/intelligence-reasoner.mjs",
+    "bytes": 3033,
+    "sha256": "66ce3e88345f979aedb0d1a3b8b9b654bcefa14960b64f0c242af1e3ad31739c",
+    "lines": 61,
+    "imports": []
+  },
+  {
+    "path": "host/intelligence-revision-evaluator.mjs",
+    "bytes": 1558,
+    "sha256": "ea10f2a7cf5e4835a8f001bfccd679917a8902aa40f939a2e27cb18a8d5a18b7",
+    "lines": 32,
+    "imports": []
+  },
+  {
+    "path": "host/intelligence-rewriter.mjs",
+    "bytes": 1693,
+    "sha256": "a6f11b9930cc0e30b5fe703f93ad565b76789a1cf98a5dcac3535f99b5db3f9a",
+    "lines": 33,
+    "imports": [
+      "./intelligence-self-revision.mjs"
+    ]
+  },
+  {
+    "path": "host/intelligence-rules.mjs",
+    "bytes": 4883,
+    "sha256": "cdf6232ca6c068bab5cdd74e4f8e0b039ad5daf390a074d6fe7c03d8fb29ccc1",
+    "lines": 105,
+    "imports": []
+  },
+  {
+    "path": "host/intelligence-self-revision.mjs",
+    "bytes": 1789,
+    "sha256": "8b47c65cff34faa1e2ae110e600ae5978358e3f498d4b8135b3cdea4b10581d4",
+    "lines": 34,
+    "imports": [
+      "node:crypto"
+    ]
+  },
+  {
+    "path": "host/intelligence-self-revision.test.mjs",
+    "bytes": 1766,
+    "sha256": "5c0cb853cee30a7dd6e35f92589994bc88985de5aca0a0eb028f47ca48d2d9fb",
+    "lines": 39,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "./intelligence-self-revision.mjs",
+      "./intelligence-revision-evaluator.mjs"
+    ]
+  },
+  {
+    "path": "host/intelligence-source-verifier.mjs",
+    "bytes": 1511,
+    "sha256": "e101c93d2542c29549f8ca2dae4e0c741e03351c8a4fdf72fed2e65645e3b695",
+    "lines": 28,
+    "imports": []
+  },
+  {
+    "path": "host/intelligence.test.mjs",
+    "bytes": 13565,
+    "sha256": "55d44e9cc6e2671580498ee417a19bdbc02a7a400cf3589622222d1df535967c",
+    "lines": 331,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:os",
+      "node:path",
+      "./runtime.mjs",
+      "./backup-integrity.mjs",
+      "./intelligence-rules.mjs",
+      "./intelligence-local.mjs",
+      "./intelligence-control.mjs"
+    ]
+  },
+  {
+    "path": "host/journal-archived-range.test.mjs",
+    "bytes": 11817,
+    "sha256": "345e207e01974f4fb56f28f16cbad902eadfddb0f64a8ca7b29e4861c4c68f8d",
+    "lines": 251,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:child_process",
+      "node:path",
+      "node:os",
+      "node:crypto",
+      "./runtime.mjs",
+      "./store.mjs",
+      "./resilience-state.mjs",
+      "./journal-checkpoints.mjs",
+      "./backup-integrity.mjs",
+      "./journal-range-index.mjs",
+      "node:fs",
+      "node:module"
+    ]
+  },
+  {
+    "path": "host/journal-checkpoints.mjs",
+    "bytes": 7744,
+    "sha256": "6f2b562f9097456abbbf71e91f0a650f57c8621d31e492c2599bbaa03974f22c",
+    "lines": 174,
+    "imports": [
+      "node:fs",
+      "node:crypto",
+      "node:path",
+      "./store.mjs",
+      "./resilience-state.mjs",
+      "../build/dev/javascript/eldritch_native/eldritch_native.mjs"
+    ]
+  },
+  {
+    "path": "host/journal-checkpoints.test.mjs",
+    "bytes": 12369,
+    "sha256": "70fd1c6f9c940629d70608bfb8479fb4faac3bc69e1d14baeb76c292e02ba6e4",
+    "lines": 280,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:path",
+      "node:os",
+      "node:child_process",
+      "node:crypto",
+      "./runtime.mjs",
+      "./store.mjs",
+      "./resilience-state.mjs",
+      "./journal-checkpoints.mjs",
+      "./backup-integrity.mjs",
+      "./restore-drill.mjs",
+      "./event-delivery.mjs",
+      "./event-subscriptions.mjs",
+      "./behavior-runtime.mjs",
+      "node:fs",
+      "node:module"
+    ]
+  },
+  {
+    "path": "host/journal-index-benchmark.mjs",
+    "bytes": 3880,
+    "sha256": "0bf92bd98a27f4c0cd7ca1c4c40336f56c693b7aac5a3727f07f12a12ae32452",
+    "lines": 94,
+    "imports": [
+      "node:fs",
+      "node:perf_hooks",
+      "node:path",
+      "node:url",
+      "node:os",
+      "./runtime.mjs",
+      "./store.mjs",
+      "./resilience-state.mjs",
+      "./journal-range-index.mjs"
+    ]
+  },
+  {
+    "path": "host/journal-physical-archive-adversarial.test.mjs",
+    "bytes": 3911,
+    "sha256": "701b859b5f222112e7ea7c3941509cc8f970297319234ecf8a8bce32e7dd71ea",
+    "lines": 85,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:path",
+      "node:os",
+      "./runtime.mjs",
+      "./store.mjs",
+      "./journal-checkpoints.mjs",
+      "./resilience-state.mjs",
+      "./journal-physical-archive.mjs"
+    ]
+  },
+  {
+    "path": "host/journal-physical-archive.mjs",
+    "bytes": 16300,
+    "sha256": "8f0f79a80eaace0c89ad7830b56e6b6667b6e53f80ad77e7aeaae18c24bf4b20",
+    "lines": 407,
+    "imports": [
+      "node:fs",
+      "node:path",
+      "node:crypto",
+      "./store.mjs",
+      "./resilience-state.mjs",
+      "./journal-checkpoints.mjs"
+    ]
+  },
+  {
+    "path": "host/journal-physical-archive.test.mjs",
+    "bytes": 14615,
+    "sha256": "d7df4dce11bee1401859c57df4e9abea242b4e763d3f6424fe0b9fc4bd28aed6",
+    "lines": 298,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:path",
+      "node:os",
+      "node:child_process",
+      "node:crypto",
+      "./runtime.mjs",
+      "./store.mjs",
+      "./journal-checkpoints.mjs",
+      "./resilience-state.mjs",
+      "./backup-integrity.mjs",
+      "./restore-drill.mjs",
+      "./physical-archive-benchmark.mjs",
+      "./journal-physical-archive.mjs",
+      "node:fs",
+      "node:module",
+      "node:fs",
+      "node:module"
+    ]
+  },
+  {
+    "path": "host/journal-range-index.mjs",
+    "bytes": 21467,
+    "sha256": "d512d0e240ea88d25de7b7c84df57f0ab4d6ffbd2d88f2035b2c23b2e1c95c07",
+    "lines": 517,
+    "imports": [
+      "node:fs",
+      "node:path",
+      "node:crypto",
+      "./store.mjs",
+      "./resilience-state.mjs"
+    ]
+  },
+  {
+    "path": "host/journal-range-index.test.mjs",
+    "bytes": 11958,
+    "sha256": "2de78e3e69b3d26f41bf9cdca472ae5093a5664338beef4bc812059d91aeba54",
+    "lines": 268,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:crypto",
+      "node:path",
+      "node:os",
+      "node:child_process",
+      "./runtime.mjs",
+      "./store.mjs",
+      "./resilience-state.mjs",
+      "./journal-checkpoints.mjs",
+      "./backup-integrity.mjs",
+      "./journal-index-benchmark.mjs",
+      "./journal-range-index.mjs",
+      "node:fs",
+      "node:module"
+    ]
+  },
+  {
+    "path": "host/memory-index.mjs",
+    "bytes": 5088,
+    "sha256": "8f0cb0172c07fadf23b8f40e4b01930781148d8322d643356e34742bd6e13ee2",
+    "lines": 100,
+    "imports": [
+      "node:fs",
+      "node:path",
+      "node:crypto",
+      "./memory.mjs",
+      "./store.mjs",
+      "./resilience-state.mjs"
+    ]
+  },
+  {
+    "path": "host/memory-index.test.mjs",
+    "bytes": 5962,
+    "sha256": "04e2efdbefaef1026fcdb13c3cd3a441cac0ca239f9962840534f5b56b951ee1",
+    "lines": 108,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:child_process",
+      "node:path",
+      "node:os",
+      "./runtime.mjs",
+      "./memory.mjs",
+      "./memory-index.mjs",
+      "./behavior-runtime.mjs",
+      "./backup-integrity.mjs",
+      "./resilience-state.mjs",
+      "node:fs",
+      "node:module"
+    ]
+  },
+  {
+    "path": "host/memory.mjs",
+    "bytes": 6221,
+    "sha256": "dc6d6e6a601f78591a4ec1296c453fa93547a7649e813a708fbb1c7369383de9",
+    "lines": 163,
+    "imports": [
+      "node:fs",
+      "node:path",
+      "node:crypto"
+    ]
+  },
+  {
+    "path": "host/mesh-archive.test.mjs",
+    "bytes": 5680,
+    "sha256": "e6412b3875a54a4e19da9cc0b302abd231ca29cf9ba5b08c08f168e2bda26ec0",
+    "lines": 111,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:os",
+      "node:path",
+      "./runtime.mjs",
+      "./mesh-state.mjs",
+      "./resilience-actions.mjs",
+      "./backup-integrity.mjs",
+      "node:child_process",
+      "node:crypto",
+      "node:fs",
+      "node:module"
+    ]
+  },
+  {
+    "path": "host/mesh-health-history.mjs",
+    "bytes": 4155,
+    "sha256": "1b5175c5baca2f5c43bb32b7368f2f16d78cd1aa75d6a0b0f3d2e1cb846b6871",
+    "lines": 98,
+    "imports": [
+      "node:fs",
+      "node:path",
+      "node:crypto",
+      "./store.mjs",
+      "./mesh-health.mjs"
+    ]
+  },
+  {
+    "path": "host/mesh-health.mjs",
+    "bytes": 4184,
+    "sha256": "41789913b6347c735dfd25f302984caa8c2f5fe81aa3108bff47cbd7c6df3ea1",
+    "lines": 105,
+    "imports": [
+      "node:fs",
+      "node:path",
+      "./store.mjs",
+      "./mesh-state.mjs",
+      "./resilience-state.mjs"
+    ]
+  },
+  {
+    "path": "host/mesh-http.test.mjs",
+    "bytes": 4044,
+    "sha256": "141f04c7d6204c64173def705638c8d5c01a888251533e6b714251e2d8d0ccc2",
+    "lines": 109,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:os",
+      "node:path",
+      "node:events",
+      "./cli.mjs",
+      "./worker.mjs",
+      "./mesh-state.mjs",
+      "./runtime.mjs"
+    ]
+  },
+  {
+    "path": "host/mesh-integrity.mjs",
+    "bytes": 1761,
+    "sha256": "11ae149cea00299b7f4a8a101999054a80b211bf7a7d554b398d4e180dbae7cc",
+    "lines": 39,
+    "imports": [
+      "./mesh-work.mjs"
+    ]
+  },
+  {
+    "path": "host/mesh-integrity.test.mjs",
+    "bytes": 2832,
+    "sha256": "0e389bf1260485c9fc77385ccf1afa9bde08b16e056287373bc45b05c10b9c09",
+    "lines": 61,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:os",
+      "node:path",
+      "./runtime.mjs",
+      "./mesh-state.mjs",
+      "./mesh-work.mjs"
+    ]
+  },
+  {
+    "path": "host/mesh-local.mjs",
+    "bytes": 1098,
+    "sha256": "a0550afcd69fe90ab3953ee33ee878ddfc0c890eae28f16c41d5ad19a8cd330c",
+    "lines": 30,
+    "imports": [
+      "./store.mjs",
+      "./mesh-state.mjs",
+      "./mesh-work.mjs"
+    ]
+  },
+  {
+    "path": "host/mesh-retention.test.mjs",
+    "bytes": 8198,
+    "sha256": "46f56650fcda5c015cfa4a703202b2157438966b5fa1e10fb1d2c1a938fce91d",
+    "lines": 183,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:child_process",
+      "node:path",
+      "node:os",
+      "./runtime.mjs",
+      "./resilience-state.mjs",
+      "./mesh-work.mjs",
+      "./mesh-state.mjs",
+      "./backup-integrity.mjs",
+      "node:fs",
+      "node:module"
+    ]
+  },
+  {
+    "path": "host/mesh-state.mjs",
+    "bytes": 63694,
+    "sha256": "c55c784c9b11e605835d4d0bda817a723a9b18f633eee28d33826882427cac4e",
+    "lines": 1555,
+    "imports": [
+      "node:fs",
+      "node:path",
+      "node:crypto",
+      "./store.mjs",
+      "./mesh-work.mjs",
+      "./resilience-state.mjs",
+      "./mesh-integrity.mjs",
+      "./phase17-task-plans.mjs",
+      "./phase18-result-workflow.mjs",
+      "./phase19-workflow-checkpoints.mjs",
+      "./phase20-workflow-recovery.mjs",
+      "./phase21-worker-routing.mjs",
+      "./phase22-worker-telemetry.mjs",
+      "./phase23-worker-distribution.mjs",
+      "./phase24-scarcity-scheduler.mjs"
+    ]
+  },
+  {
+    "path": "host/mesh-work.mjs",
+    "bytes": 3333,
+    "sha256": "aef1dd3b95d6cf67e9c5fcc2edcedee1a3640d8fb214915cbfecafa2e3964ff9",
+    "lines": 81,
+    "imports": [
+      "node:crypto"
+    ]
+  },
+  {
+    "path": "host/mesh.test.mjs",
+    "bytes": 11871,
+    "sha256": "40a90afe0bc50f307ede4d1ed05e9016836150db6c14246654cc4e760d4022ab",
+    "lines": 246,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:os",
+      "node:path",
+      "./runtime.mjs",
+      "./mesh-work.mjs",
+      "./mesh-state.mjs",
+      "./store.mjs",
+      "./mesh-local.mjs"
+    ]
+  },
+  {
+    "path": "host/operational-metrics.mjs",
+    "bytes": 2631,
+    "sha256": "d2d597cb7997bc5558d1970ba6502b16e867f3ce58950558ebffbc38afd12c76",
+    "lines": 74,
+    "imports": [
+      "node:fs",
+      "node:path",
+      "./store.mjs"
+    ]
+  },
+  {
+    "path": "host/organism-checkpoint.mjs",
+    "bytes": 8194,
+    "sha256": "489ca1f9e478cc7a89b1044f1c524405982ee8264cdca5dd886cd44fc91770af",
+    "lines": 193,
+    "imports": [
+      "node:fs",
+      "node:path",
+      "node:crypto",
+      "./store.mjs",
+      "./resilience-state.mjs",
+      "../build/dev/javascript/eldritch_native/eldritch_native.mjs"
+    ]
+  },
+  {
+    "path": "host/organism-checkpoint.test.mjs",
+    "bytes": 10142,
+    "sha256": "36c23890d0711185b7841bfb1c4330f3a4151cc8f71e07466926824f941910c0",
+    "lines": 216,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:path",
+      "node:os",
+      "node:child_process",
+      "node:crypto",
+      "./runtime.mjs",
+      "./store.mjs",
+      "./resilience-state.mjs",
+      "./journal-checkpoints.mjs",
+      "./organism-checkpoint.mjs",
+      "./backup-integrity.mjs",
+      "./restore-drill.mjs",
+      "node:fs",
+      "node:module"
+    ]
+  },
+  {
+    "path": "host/perception.mjs",
+    "bytes": 9667,
+    "sha256": "72e26685e0405d68cc62c36fc12210979578bc1ae3e95d11e5723656d2c618b5",
+    "lines": 249,
+    "imports": [
+      "node:dns/promises",
+      "node:https",
+      "node:net",
+      "node:crypto",
+      "node:fs",
+      "node:path",
+      "./store.mjs",
+      "./memory.mjs",
+      "./resilience-state.mjs"
+    ]
+  },
+  {
+    "path": "host/perception.test.mjs",
+    "bytes": 7318,
+    "sha256": "362715de643bf790e7f6994fdc534b492bed8174d4c986c9c114c6fa12b4bf1d",
+    "lines": 170,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:os",
+      "node:path",
+      "./runtime.mjs",
+      "./cycle.mjs",
+      "./perception.mjs",
+      "./memory.mjs",
+      "./replication.mjs",
+      "./store.mjs"
+    ]
+  },
+  {
+    "path": "host/phase10-integration.test.mjs",
+    "bytes": 8783,
+    "sha256": "e9cf24915ff42f7b6c82ea9273c0c4991cee7b7b85272cb472c43da3b2bcc681",
+    "lines": 190,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:os",
+      "node:path",
+      "node:child_process",
+      "./runtime.mjs",
+      "./store.mjs",
+      "./resilience-state.mjs",
+      "./behavior-runtime.mjs",
+      "./event-subscriptions.mjs",
+      "./mesh-state.mjs",
+      "./mesh-work.mjs",
+      "./journal-checkpoints.mjs",
+      "./backup-integrity.mjs",
+      "./restore-drill.mjs",
+      "node:fs",
+      "node:module"
+    ]
+  },
+  {
+    "path": "host/phase12-fault-injection.test.mjs",
+    "bytes": 8055,
+    "sha256": "e2f24cba2551be3b9569901af8d1e45763bf45db89d2fe2930c804544dda5eaf",
+    "lines": 179,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:path",
+      "node:os",
+      "node:events",
+      "./runtime.mjs",
+      "./cli.mjs",
+      "./worker.mjs",
+      "./mesh-work.mjs",
+      "./worker-outbox.mjs",
+      "./mesh-state.mjs",
+      "./resilience-state.mjs"
+    ]
+  },
+  {
+    "path": "host/phase13-restart-health.test.mjs",
+    "bytes": 8684,
+    "sha256": "dc47987251273cf04cf7862d5db97be76aacbf32b9ac4e2bf88f1500018e85ca",
+    "lines": 191,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:path",
+      "node:os",
+      "node:child_process",
+      "node:events",
+      "./runtime.mjs",
+      "./mesh-state.mjs",
+      "./mesh-work.mjs",
+      "./resilience-state.mjs",
+      "./mesh-health.mjs",
+      "./cli.mjs",
+      "./mesh-state.mjs",
+      "./mesh-work.mjs",
+      "./mesh-health.mjs"
+    ]
+  },
+  {
+    "path": "host/phase14-recovery-schedule.test.mjs",
+    "bytes": 9070,
+    "sha256": "235ef437bf77c9eaf2a5d7716ee96a5ed82ccb2615b7fda46efa33bed9a052ec",
+    "lines": 185,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:os",
+      "node:path",
+      "node:child_process",
+      "./runtime.mjs",
+      "./backup-integrity.mjs",
+      "./mesh-health-history.mjs",
+      "./resilience-state.mjs",
+      "./mesh-state.mjs",
+      "./mesh-work.mjs",
+      "./mesh-state.mjs"
+    ]
+  },
+  {
+    "path": "host/phase15-recovery-evidence.test.mjs",
+    "bytes": 9299,
+    "sha256": "c9c6fe3c7ae6b671e555c865e825340804d15a8102019147e8dd1497db4168f5",
+    "lines": 198,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:path",
+      "node:os",
+      "node:child_process",
+      "./runtime.mjs",
+      "./backup-integrity.mjs",
+      "./resilience-state.mjs",
+      "./mesh-work.mjs",
+      "./mesh-state.mjs",
+      "node:fs",
+      "node:module"
+    ]
+  },
+  {
+    "path": "host/phase16-capabilities.test.mjs",
+    "bytes": 7829,
+    "sha256": "bc32f361aaf2bc0f0115a44096c1787e45c4f0ee3d36d78e4b059f70896005cd",
+    "lines": 155,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "./phase16-single-file.mjs"
+    ]
+  },
+  {
+    "path": "host/phase16-single-file.mjs",
+    "bytes": 616077,
+    "sha256": "f126adae2fe5e183f9e2c7701feb1a56b2b34436bdd27553d271e75ebc213163",
+    "lines": 10223,
+    "imports": [
+      "node:crypto"
+    ]
+  },
+  {
+    "path": "host/phase16-single-file.test.mjs",
+    "bytes": 1904,
+    "sha256": "3f185c822c381db8cb9452477a2a40a2e2749834b27a30f5ee572a1baf1fd275",
+    "lines": 37,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:url",
+      "./phase16-single-file.mjs"
+    ]
+  },
+  {
+    "path": "host/phase17-task-plans.mjs",
+    "bytes": 7647,
+    "sha256": "4e7604be2a95130bd8ebb8985d122ad5e6dcd705b1776d0d9f2f0b6e155cb543",
+    "lines": 180,
+    "imports": [
+      "./phase16-single-file.mjs",
+      "./mesh-work.mjs"
+    ]
+  },
+  {
+    "path": "host/phase17-task-plans.test.mjs",
+    "bytes": 10286,
+    "sha256": "46953edb0bab2caa76df7975c7744b8777c97cfcd5fa0e6bdb7641a56c280b1d",
+    "lines": 203,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:os",
+      "node:path",
+      "node:child_process",
+      "./runtime.mjs",
+      "./mesh-work.mjs",
+      "./mesh-state.mjs",
+      "./resilience-state.mjs",
+      "./mesh-state.mjs"
+    ]
+  },
+  {
+    "path": "host/phase18-result-workflow.mjs",
+    "bytes": 10382,
+    "sha256": "356e8e1dc78fca49f5163950c53b742ffe43c9a14afef21d36b802b963d82c01",
+    "lines": 223,
+    "imports": [
+      "node:crypto",
+      "./phase16-single-file.mjs",
+      "./mesh-work.mjs"
+    ]
+  },
+  {
+    "path": "host/phase18-result-workflow.test.mjs",
+    "bytes": 12996,
+    "sha256": "2611f7a4307109f34025b2ba4be77cc5133c504162cb749cb54c029cc70997cd",
+    "lines": 248,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:path",
+      "node:os",
+      "node:child_process",
+      "./runtime.mjs",
+      "./mesh-work.mjs",
+      "./resilience-state.mjs",
+      "./mesh-state.mjs",
+      "./mesh-state.mjs"
+    ]
+  },
+  {
+    "path": "host/phase19-workflow-checkpoints.mjs",
+    "bytes": 7616,
+    "sha256": "5fb0e7ea0032b3d6b66cecec11bc6fe90eae623877723a1b5f7bad6a09862e12",
+    "lines": 180,
+    "imports": [
+      "node:crypto",
+      "./phase18-result-workflow.mjs",
+      "./mesh-work.mjs"
+    ]
+  },
+  {
+    "path": "host/phase19-workflow-checkpoints.test.mjs",
+    "bytes": 13185,
+    "sha256": "696ac8cc76327755acea0ff6e7fd636b1cfe0db42764ff0970539e052aa8b350",
+    "lines": 257,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:path",
+      "node:os",
+      "node:child_process",
+      "./runtime.mjs",
+      "./mesh-work.mjs",
+      "./resilience-state.mjs",
+      "./mesh-state.mjs",
+      "./mesh-state.mjs",
+      "node:fs",
+      "node:module"
+    ]
+  },
+  {
+    "path": "host/phase20-workflow-recovery.mjs",
+    "bytes": 8566,
+    "sha256": "abcd56a9a716891501c78823b4a5ff874cbbfc89802d1dc76242d065a783f6b6",
+    "lines": 186,
+    "imports": [
+      "node:crypto",
+      "./phase18-result-workflow.mjs",
+      "./phase19-workflow-checkpoints.mjs"
+    ]
+  },
+  {
+    "path": "host/phase20-workflow-recovery.test.mjs",
+    "bytes": 15296,
+    "sha256": "eb3c88c0d4d489c9670ba519db03899c1a2dca09b4a9e30081333554fc1492ff",
+    "lines": 328,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:path",
+      "node:os",
+      "node:child_process",
+      "./runtime.mjs",
+      "./mesh-work.mjs",
+      "./resilience-state.mjs",
+      "./mesh-state.mjs",
+      "./mesh-state.mjs",
+      "node:fs",
+      "node:module"
+    ]
+  },
+  {
+    "path": "host/phase21-worker-routing.mjs",
+    "bytes": 7275,
+    "sha256": "ddd085913516136cf3cf05e651d4935866ba5abc9fdb48749370910075bab470",
+    "lines": 176,
+    "imports": [
+      "node:crypto",
+      "./mesh-work.mjs"
+    ]
+  },
+  {
+    "path": "host/phase21-worker-routing.test.mjs",
+    "bytes": 11460,
+    "sha256": "695c0196eeb359d384ca17561dfd8517d9d6dfad9de7d063d7822369ad78d53b",
+    "lines": 238,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:os",
+      "node:path",
+      "node:child_process",
+      "./runtime.mjs",
+      "./resilience-state.mjs",
+      "./mesh-work.mjs",
+      "./mesh-state.mjs",
+      "./mesh-state.mjs"
+    ]
+  },
+  {
+    "path": "host/phase22-worker-telemetry.mjs",
+    "bytes": 7795,
+    "sha256": "d151892f4adb2fc50a574002171f22679ad3eba27cbb76d3ed7b6ef1b5058c26",
+    "lines": 172,
+    "imports": [
+      "node:os",
+      "./phase21-worker-routing.mjs"
+    ]
+  },
+  {
+    "path": "host/phase22-worker-telemetry.test.mjs",
+    "bytes": 11828,
+    "sha256": "ffa85d410ab778488125d2a5ac8a269f0a6fb34beb09efc1f4a0b59f666eacc6",
+    "lines": 262,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:events",
+      "node:fs",
+      "node:os",
+      "node:path",
+      "node:crypto",
+      "node:child_process",
+      "./runtime.mjs",
+      "./cli.mjs",
+      "./worker.mjs",
+      "./mesh-work.mjs",
+      "./phase22-worker-telemetry.mjs",
+      "./mesh-state.mjs",
+      "./mesh-state.mjs"
+    ]
+  },
+  {
+    "path": "host/phase23-heartbeat-reliability.mjs",
+    "bytes": 1106,
+    "sha256": "329db9ea27fe83926ee15a3154c51da9bcbaf5660b9d6730612e4d9f04c389ec",
+    "lines": 26,
+    "imports": []
+  },
+  {
+    "path": "host/phase23-worker-distribution.mjs",
+    "bytes": 5550,
+    "sha256": "9722bbf2c80e454c0c8286af45096fabc33101ba320e6461e3103a80e8d0ffa7",
+    "lines": 128,
+    "imports": [
+      "node:crypto",
+      "./phase21-worker-routing.mjs",
+      "./phase22-worker-telemetry.mjs"
+    ]
+  },
+  {
+    "path": "host/phase23-worker-distribution.test.mjs",
+    "bytes": 11549,
+    "sha256": "0e2836a6240d13ec7557809c9dfd8edb688f9989ebee089630d49cc6e986dafb",
+    "lines": 271,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:path",
+      "node:os",
+      "node:child_process",
+      "./runtime.mjs",
+      "./resilience-state.mjs",
+      "./mesh-work.mjs",
+      "./worker.mjs",
+      "./phase23-heartbeat-reliability.mjs",
+      "./mesh-state.mjs",
+      "./mesh-state.mjs"
+    ]
+  },
+  {
+    "path": "host/phase24-local-benchmark.mjs",
+    "bytes": 2711,
+    "sha256": "7c361577c0a0ea783fcb7ea66eec0a5fe4c31cfdcdaf0b1b209609fdaf20e981",
+    "lines": 66,
+    "imports": [
+      "node:crypto",
+      "node:perf_hooks",
+      "./mesh-work.mjs"
+    ]
+  },
+  {
+    "path": "host/phase24-scarcity-scheduler.mjs",
+    "bytes": 5999,
+    "sha256": "2208e66775e7fe0db95c2d7bb9428e974594589ade6e3175f08ff7d7d2a5fac6",
+    "lines": 135,
+    "imports": [
+      "node:crypto",
+      "./phase21-worker-routing.mjs",
+      "./phase22-worker-telemetry.mjs"
+    ]
+  },
+  {
+    "path": "host/phase24-scarcity-scheduler.test.mjs",
+    "bytes": 10973,
+    "sha256": "dd6495d0b1295ae4dc563eea35a67a1b0696fea22352a256af17fba34208a05e",
+    "lines": 247,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:path",
+      "node:os",
+      "node:child_process",
+      "./runtime.mjs",
+      "./mesh-work.mjs",
+      "./resilience-state.mjs",
+      "./phase24-local-benchmark.mjs",
+      "./mesh-state.mjs",
+      "./mesh-state.mjs"
+    ]
+  },
+  {
+    "path": "host/phase25-console-performance.test.mjs",
+    "bytes": 4997,
+    "sha256": "55ead8759a3473fb9523e207e8a01e2075f73306186c55e6e131bdb75263ba77",
+    "lines": 113,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:events",
+      "node:crypto",
+      "node:fs",
+      "node:os",
+      "node:path",
+      "node:vm",
+      "./runtime.mjs",
+      "./cli.mjs",
+      "./phase25-console.mjs"
+    ]
+  },
+  {
+    "path": "host/phase25-console.mjs",
+    "bytes": 4207,
+    "sha256": "46974409fc77f79c108b19dcb3e619411a858604c272bc8f237b4b4468a2389e",
+    "lines": 97,
+    "imports": [
+      "./store.mjs",
+      "./runtime.mjs",
+      "./resilience-state.mjs",
+      "./resilience-doctor.mjs",
+      "./operational-metrics.mjs",
+      "./perception.mjs",
+      "./memory.mjs",
+      "./mesh-state.mjs",
+      "./mesh-health.mjs",
+      "./evolution-control.mjs",
+      "./intelligence-control.mjs",
+      "./event-delivery.mjs",
+      "./event-subscriptions.mjs",
+      "./organism-checkpoint.mjs",
+      "./journal-checkpoints.mjs"
+    ]
+  },
+  {
+    "path": "host/phase25-console.test.mjs",
+    "bytes": 5573,
+    "sha256": "0324a1862c04f823f860ae5210f82afb0fe4d5554d4d13b4382d2d9c0df23934",
+    "lines": 121,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:events",
+      "node:fs",
+      "node:os",
+      "node:path",
+      "node:vm",
+      "node:crypto",
+      "./cli.mjs",
+      "./runtime.mjs",
+      "./mesh-state.mjs",
+      "./phase25-console.mjs"
+    ]
+  },
+  {
+    "path": "host/phase25-gpu-wavemesh.test.mjs",
+    "bytes": 3852,
+    "sha256": "effb07c77199949fa07c01ed62c8c3abed9c7f980888bf9b891f13947319f9b9",
+    "lines": 92,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:vm"
+    ]
+  },
+  {
+    "path": "host/phase25-local-console-session.test.mjs",
+    "bytes": 6061,
+    "sha256": "8a347a82b50b67842a736aa9e67a345ab55f8fd5a4f9153801ab811c1f923798",
+    "lines": 131,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:events",
+      "node:http",
+      "node:fs",
+      "node:os",
+      "node:path",
+      "node:crypto",
+      "node:vm",
+      "./runtime.mjs",
+      "./mesh-state.mjs",
+      "./cli.mjs"
+    ]
+  },
+  {
+    "path": "host/phase25-spherical-real-data.test.mjs",
+    "bytes": 4361,
+    "sha256": "2631a6545d6fe219fec3693d18e4e9b4eb6aac146471fbabc74c06f73eb8890a",
+    "lines": 101,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:vm"
+    ]
+  },
+  {
+    "path": "host/phase26-capacity-view.mjs",
+    "bytes": 1446,
+    "sha256": "5592da1bd5b44afb169233e98b7cc1c0fb318fe21542cfac2220e31859e3d481",
+    "lines": 27,
+    "imports": []
+  },
+  {
+    "path": "host/phase26-capacity-view.test.mjs",
+    "bytes": 2007,
+    "sha256": "1895373641ba63ad4ca67323c96293e8171fe30768cd2feddc600d2601bb50aa",
+    "lines": 40,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "./phase26-capacity-view.mjs"
+    ]
+  },
+  {
+    "path": "host/phase26-placement.mjs",
+    "bytes": 2365,
+    "sha256": "c9bce7e1c47f13d8b0e0443ab77b600f834bc6e85e31a88363874cfa53a326f3",
+    "lines": 39,
+    "imports": []
+  },
+  {
+    "path": "host/phase26-placement.test.mjs",
+    "bytes": 2098,
+    "sha256": "7acc3e4b3376e880b8849311d059faf68baa534d6a7d47d7fed3fc35b08f5377",
+    "lines": 45,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "./phase26-placement.mjs"
+    ]
+  },
+  {
+    "path": "host/physical-archive-benchmark.mjs",
+    "bytes": 4781,
+    "sha256": "414b727030e6dbcfd913af1995a243649c3ab80ffdbb84a436bde4d4bf80a8ce",
+    "lines": 112,
+    "imports": [
+      "node:fs",
+      "node:perf_hooks",
+      "node:path",
+      "node:url",
+      "node:os",
+      "./runtime.mjs",
+      "./resilience-state.mjs",
+      "./store.mjs",
+      "./journal-checkpoints.mjs",
+      "./journal-range-index.mjs",
+      "./journal-physical-archive.mjs"
+    ]
+  },
+  {
+    "path": "host/production-canary.mjs",
+    "bytes": 9075,
+    "sha256": "a433735238d19c082447cf36eb1adaecf1c28c28fb0b2ccba3ffde736f6bdbfa",
+    "lines": 226,
+    "imports": [
+      "node:perf_hooks",
+      "node:net"
+    ]
+  },
+  {
+    "path": "host/production-canary.test.mjs",
+    "bytes": 8823,
+    "sha256": "284f5827dc818b6dc951927f1f472dfd9b221de978e59cc73cde571ab7159f65",
+    "lines": 211,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:os",
+      "node:events",
+      "node:path",
+      "./runtime.mjs",
+      "./cli.mjs",
+      "./mesh-state.mjs",
+      "./resilience-actions.mjs",
+      "./production-canary.mjs",
+      "./canary-evidence.mjs"
+    ]
+  },
+  {
+    "path": "host/receipt-recovery.test.mjs",
+    "bytes": 6138,
+    "sha256": "7d57466a250731b6fec341664d19dfee27a22e7b9f0c0fb112f7072ce5ab44c8",
+    "lines": 107,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:os",
+      "node:path",
+      "node:child_process",
+      "./runtime.mjs",
+      "./mesh-state.mjs",
+      "./mesh-work.mjs",
+      "./worker-outbox.mjs",
+      "./resilience-state.mjs",
+      "./cli.mjs",
+      "node:events",
+      "./worker.mjs",
+      "./mesh-state.mjs",
+      "./worker-outbox.mjs"
+    ]
+  },
+  {
+    "path": "host/release-manifest.mjs",
+    "bytes": 4409,
+    "sha256": "dd9e9f6837de2c54104203df66a5e328cc86c86b56c2e093e2daae278fe7d32d",
+    "lines": 123,
+    "imports": [
+      "node:fs",
+      "node:path",
+      "node:crypto"
+    ]
+  },
+  {
+    "path": "host/replay-benchmark.mjs",
+    "bytes": 5859,
+    "sha256": "046c2d6375d35da763b753436a5e54f42fb0657c3e0b0a7c320a2ab3248d822e",
+    "lines": 138,
+    "imports": [
+      "node:fs",
+      "node:os",
+      "node:path",
+      "node:url",
+      "node:perf_hooks",
+      "node:child_process",
+      "node:util",
+      "./runtime.mjs",
+      "./store.mjs",
+      "./resilience-state.mjs",
+      "./organism-checkpoint.mjs",
+      "../build/dev/javascript/eldritch_native/eldritch_native.mjs",
+      "./store.mjs",
+      "./organism-checkpoint.mjs"
+    ]
+  },
+  {
+    "path": "host/replay-performance.test.mjs",
+    "bytes": 6150,
+    "sha256": "a8ef69fbd7a9f8d6a94421c182562f4177a28624e846e2dfd1fdf38abf340028",
+    "lines": 143,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:child_process",
+      "node:path",
+      "node:os",
+      "./runtime.mjs",
+      "./store.mjs",
+      "./resilience-state.mjs",
+      "./organism-checkpoint.mjs",
+      "./replay-benchmark.mjs",
+      "node:fs",
+      "node:module"
+    ]
+  },
+  {
+    "path": "host/replication.mjs",
+    "bytes": 3547,
+    "sha256": "bd1467aa05efbfe2cc06e3ee31287819a7e3f102a1818b219c872df72b69905f",
+    "lines": 90,
+    "imports": [
+      "node:crypto",
+      "node:fs",
+      "./store.mjs",
+      "./memory.mjs"
+    ]
+  },
+  {
+    "path": "host/resilience-actions.mjs",
+    "bytes": 1785,
+    "sha256": "f3f1adb71c3cfb785392c65c54e5556e4fc6b686fa96f46e7cbc66d1178af17d",
+    "lines": 42,
+    "imports": [
+      "./store.mjs",
+      "./resilience-state.mjs",
+      "./mesh-state.mjs",
+      "./resilience-doctor.mjs"
+    ]
+  },
+  {
+    "path": "host/resilience-archive.test.mjs",
+    "bytes": 5175,
+    "sha256": "5afab7806cd67a0fef3e535cfff9fdde918f92453cb889891bd2893378465abc",
+    "lines": 98,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:path",
+      "node:os",
+      "./runtime.mjs",
+      "./resilience-state.mjs",
+      "./resilience-actions.mjs",
+      "./backup-integrity.mjs",
+      "node:child_process",
+      "node:fs",
+      "node:module"
+    ]
+  },
+  {
+    "path": "host/resilience-doctor.mjs",
+    "bytes": 8377,
+    "sha256": "2bb8e1fffad8eee1b5718b13f2267d5d34d9df80aa72f724bf4e7f69b4171fc7",
+    "lines": 183,
+    "imports": [
+      "node:fs",
+      "node:path",
+      "node:url",
+      "./store.mjs",
+      "./resilience-state.mjs",
+      "./memory.mjs",
+      "./perception.mjs",
+      "./mesh-state.mjs",
+      "./evolution-control.mjs",
+      "./intelligence-control.mjs",
+      "./behavior-runtime.mjs",
+      "./operational-metrics.mjs",
+      "./deployment-persistence.mjs",
+      "./release-manifest.mjs",
+      "./event-delivery.mjs",
+      "./event-subscriptions.mjs",
+      "./memory-index.mjs",
+      "./journal-checkpoints.mjs",
+      "./organism-checkpoint.mjs"
+    ]
+  },
+  {
+    "path": "host/resilience-http.test.mjs",
+    "bytes": 4265,
+    "sha256": "828df6ce0da42d982bf65bfc11e3102d599e5d36b6373f6fa9a777ed72ef8b4d",
+    "lines": 103,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:events",
+      "node:os",
+      "node:path",
+      "./runtime.mjs",
+      "./cli.mjs",
+      "./resilience-state.mjs",
+      "./resilience-actions.mjs",
+      "./mesh-state.mjs"
+    ]
+  },
+  {
+    "path": "host/resilience-state.mjs",
+    "bytes": 7682,
+    "sha256": "88616d1ca56d67e092bd29524f476c35dfb4b13b4265f4245c73778efa7f9f19",
+    "lines": 186,
+    "imports": [
+      "node:fs",
+      "node:path",
+      "node:crypto",
+      "./store.mjs"
+    ]
+  },
+  {
+    "path": "host/resilience.test.mjs",
+    "bytes": 11163,
+    "sha256": "2cd7dbaaed26b9f89c2d54be35b09d9568793b63ee77263cf7fed181b0060d49",
+    "lines": 248,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:os",
+      "node:path",
+      "./runtime.mjs",
+      "./resilience-state.mjs",
+      "./resilience-actions.mjs",
+      "./resilience-doctor.mjs",
+      "./operational-metrics.mjs",
+      "./mesh-state.mjs",
+      "./mesh-work.mjs",
+      "./perception.mjs",
+      "./cycle.mjs",
+      "./memory.mjs",
+      "./behavior-runtime.mjs",
+      "./intelligence-control.mjs",
+      "./backup-integrity.mjs",
+      "./deployment-persistence.mjs",
+      "./release-manifest.mjs"
+    ]
+  },
+  {
+    "path": "host/restore-drill.mjs",
+    "bytes": 2449,
+    "sha256": "e5b700d2fe86baefa908c0ea770c27b4a78bdef98df09ca3f285383cb022b40b",
+    "lines": 58,
+    "imports": [
+      "node:fs",
+      "node:path",
+      "node:os",
+      "./store.mjs",
+      "./backup-integrity.mjs",
+      "./resilience-state.mjs",
+      "./mesh-state.mjs",
+      "./resilience-doctor.mjs"
+    ]
+  },
+  {
+    "path": "host/runtime.mjs",
+    "bytes": 7929,
+    "sha256": "4f443cfb2f4310f726ede1d86e1f5e6c3b01d9e42d02250a33b6012ca22bd520",
+    "lines": 193,
+    "imports": [
+      "node:fs",
+      "node:path",
+      "node:crypto",
+      "./memory.mjs",
+      "./resilience-state.mjs",
+      "./backup-integrity.mjs",
+      "./organism-checkpoint.mjs",
+      "../build/dev/javascript/eldritch_native/eldritch_native.mjs",
+      "../build/dev/javascript/eldritch_native/eldritch_native/clock.mjs",
+      "../build/dev/javascript/eldritch_native/eldritch_native/evolution.mjs",
+      "./store.mjs"
+    ]
+  },
+  {
+    "path": "host/runtime.test.mjs",
+    "bytes": 3476,
+    "sha256": "a9daed7e0231f286e585ceb8e1478c4e0e0b95ca1811399830a9d6eaf7c52ec4",
+    "lines": 101,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:fs",
+      "node:os",
+      "node:path",
+      "./runtime.mjs",
+      "./store.mjs"
+    ]
+  },
+  {
+    "path": "host/store.mjs",
+    "bytes": 13000,
+    "sha256": "6220d478b4150d0b996e933cba0209d0c10a4d4e0dab632f2e3b2e69a5bef2af",
+    "lines": 333,
+    "imports": [
+      "node:fs",
+      "node:crypto",
+      "node:path",
+      "node:os"
+    ]
+  },
+  {
+    "path": "host/ui/command-center.html",
+    "bytes": 73154,
+    "sha256": "8525e4ad5714444b090d5289c74d4daaada8402e5ff462c24ccf597d5ef86c07",
+    "lines": 1127,
+    "imports": []
+  },
+  {
+    "path": "host/worker-outbox.mjs",
+    "bytes": 4054,
+    "sha256": "7f5e1e86f58920c965617b09d955bee794bbd125c23e8693065ab1defbb9a41c",
+    "lines": 85,
+    "imports": [
+      "node:fs",
+      "node:path",
+      "./store.mjs",
+      "./mesh-work.mjs",
+      "node:crypto"
+    ]
+  },
+  {
+    "path": "host/worker-outbox.test.mjs",
+    "bytes": 4543,
+    "sha256": "e7a56dc14cff00f5731427d7e0154e4709c083c794bdf12165a910f94523075c",
+    "lines": 87,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:child_process",
+      "node:events",
+      "node:fs",
+      "node:path",
+      "node:os",
+      "./cli.mjs",
+      "./runtime.mjs",
+      "./mesh-state.mjs",
+      "node:fs",
+      "node:module",
+      "./worker.mjs"
+    ]
+  },
+  {
+    "path": "host/worker-protocol.mjs",
+    "bytes": 1433,
+    "sha256": "39b99cbec6653152adc723de7596c6fe750f423fb4e59410d4e963cdf1707abb",
+    "lines": 34,
+    "imports": []
+  },
+  {
+    "path": "host/worker-protocol.test.mjs",
+    "bytes": 2115,
+    "sha256": "b8aa5cecdae2669bc0f84f85a73a9ed4ef3dd8b42000843d153def2dd3fd4fe1",
+    "lines": 51,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "./worker-protocol.mjs",
+      "./worker.mjs"
+    ]
+  },
+  {
+    "path": "host/worker-transport.mjs",
+    "bytes": 1470,
+    "sha256": "2e00f8069465aa10226093ef537f06aa51c96aa4c7de790c947ce01f6a308f47",
+    "lines": 45,
+    "imports": []
+  },
+  {
+    "path": "host/worker-transport.test.mjs",
+    "bytes": 1849,
+    "sha256": "ba033fb2a8624b93242f8b296de2d8a03814bf83706902c870b313d44fba66aa",
+    "lines": 48,
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:events",
+      "./worker-transport.mjs"
+    ]
+  },
+  {
+    "path": "host/worker.mjs",
+    "bytes": 7907,
+    "sha256": "8efda0b9fb2e1a0785b4762811e4cb0ee8d8c8e7131481ff0ebe7b91bf70ccec",
+    "lines": 176,
+    "imports": [
+      "./mesh-work.mjs",
+      "./phase22-worker-telemetry.mjs",
+      "./phase23-heartbeat-reliability.mjs",
+      "./worker-transport.mjs",
+      "./worker-protocol.mjs",
+      "./worker-outbox.mjs"
+    ]
+  },
+  {
+    "path": "package.json",
+    "bytes": 1573,
+    "sha256": "c86f5f13244117bfde2d32dc6de857799b43d319a531776221bff6e54b76c92f",
+    "lines": 35,
+    "imports": []
+  },
+  {
+    "path": "scripts/hostinger-cron.example.sh",
+    "bytes": 272,
+    "sha256": "815dc64d3fe519eceb7cc46525c35170824cfbf13533f2f7e7bf3ec7639b346e",
+    "lines": 7,
+    "imports": []
+  },
+  {
+    "path": "scripts/prepare-hostinger.mjs",
+    "bytes": 2194,
+    "sha256": "25526205244c41c2cee40ea2aa4f0e171d3ab53f042201cdef1aa687f9bcc175",
+    "lines": 45,
+    "imports": [
+      "node:fs",
+      "node:path",
+      "node:url",
+      "../host/release-manifest.mjs"
+    ]
+  },
+  {
+    "path": "scripts/run-local-console.sh",
+    "bytes": 1839,
+    "sha256": "3c1d7502c19f6217af9edd6501a97b4eae24ab10b1de204598f243d2511a0770",
+    "lines": 59,
+    "imports": []
+  },
+  {
+    "path": "scripts/validate-network-failures.mjs",
+    "bytes": 17626,
+    "sha256": "95d877e16b469b32dd9f07ea76c5d50e6a8ee8d0890375a256994fd88d02163a",
+    "lines": 384,
+    "imports": [
+      "node:child_process",
+      "node:http",
+      "node:fs",
+      "node:os",
+      "node:crypto",
+      "node:path",
+      "node:url",
+      "../host/runtime.mjs",
+      "../host/store.mjs",
+      "../host/mesh-state.mjs",
+      "../host/mesh-work.mjs",
+      "../host/resilience-actions.mjs"
+    ]
+  },
+  {
+    "path": "scripts/validate-topology.mjs",
+    "bytes": 6565,
+    "sha256": "3449d5ba25764337e695e3ea4c3a689c685980e20a4211ec43178a4254ccb2bc",
+    "lines": 179,
+    "imports": [
+      "node:child_process",
+      "node:fs",
+      "node:os",
+      "node:crypto",
+      "node:path",
+      "node:url",
+      "../host/runtime.mjs",
+      "../host/mesh-state.mjs"
+    ]
+  },
+  {
+    "path": "src/eldritch_native/clock.gleam",
+    "bytes": 1084,
+    "sha256": "127d036af66ce3f8ccd6dc7d5a5ceb5b2e80399ee10d223bdd1998a6dfc9efa5",
+    "lines": 49,
+    "imports": []
+  },
+  {
+    "path": "src/eldritch_native/evolution.gleam",
+    "bytes": 1852,
+    "sha256": "9c6716e9df209b9046505a3f40522b3799033f905ec25abe16dd0fa3e35fe0ec",
+    "lines": 73,
+    "imports": []
+  },
+  {
+    "path": "src/eldritch_native/intelligence.gleam",
+    "bytes": 610,
+    "sha256": "daa2c475d0759b6fc545fbffb0a2d91e2825be7662303cf14feabf1cc70f222e",
+    "lines": 27,
+    "imports": []
+  },
+  {
+    "path": "src/eldritch_native/memory.gleam",
+    "bytes": 1563,
+    "sha256": "5ca41d8806ff1ab527878a4e36f620cd07ee21dcd74e211d8a2b8c730709d045",
+    "lines": 58,
+    "imports": []
+  },
+  {
+    "path": "src/eldritch_native/observatory.gleam",
+    "bytes": 803,
+    "sha256": "6bed44b05ccdd2b72a42643dde6b5bec49c3faae1552cfee604b20720e7389a8",
+    "lines": 37,
+    "imports": []
+  },
+  {
+    "path": "src/eldritch_native/organism.gleam",
+    "bytes": 2415,
+    "sha256": "6601b226da70ec9ef6cf47ba0a3f05c1e806f6f8efec1479b44f59b5c57b2730",
+    "lines": 108,
+    "imports": []
+  },
+  {
+    "path": "src/eldritch_native/ward.gleam",
+    "bytes": 1212,
+    "sha256": "42e8d8473da1a57bf390909f80cce4df2b2db000c3e2c4a7760005c458e74c18",
+    "lines": 53,
+    "imports": []
+  },
+  {
+    "path": "src/eldritch_native.gleam",
+    "bytes": 3615,
+    "sha256": "6f954b8928baf021e5f1df01cd00fc96c64cb331d0e820de8c7e32d3cfa5c1bc",
+    "lines": 117,
+    "imports": []
+  },
+  {
+    "path": "test/clock_test.gleam",
+    "bytes": 691,
+    "sha256": "c6363e98b96e96e1ec6c9dec4d895a6cfda58921fa58e16315bbe726d2c04ba9",
+    "lines": 23,
+    "imports": []
+  },
+  {
+    "path": "test/eldritch_native_test.gleam",
+    "bytes": 53,
+    "sha256": "1de3b3fc14f6c79a0829b39954afec969acc60295c645d4932a7a4492474f3af",
+    "lines": 5,
+    "imports": []
+  },
+  {
+    "path": "test/evolution_test.gleam",
+    "bytes": 998,
+    "sha256": "99f10da7b274e03535378cff934ff13f4510c9790d6a7e53c0a03dedb80111bb",
+    "lines": 29,
+    "imports": []
+  },
+  {
+    "path": "test/intelligence_test.gleam",
+    "bytes": 829,
+    "sha256": "bc6e564a30f993fabed1d78f70fb19663b30ee32acdeb3485510bda8850a1526",
+    "lines": 23,
+    "imports": []
+  },
+  {
+    "path": "test/memory_test.gleam",
+    "bytes": 969,
+    "sha256": "6bdc34698e98fdd5cd4880688e84887d51b46d3ca209437bfaaaaa80cc4cf215",
+    "lines": 27,
+    "imports": []
+  },
+  {
+    "path": "test/organism_test.gleam",
+    "bytes": 2884,
+    "sha256": "28d614599d273ac5ba3d0055656137c3b75080c99bfb8931060c55471ee2aeef",
+    "lines": 73,
+    "imports": []
+  },
+  {
+    "path": "test/ward_test.gleam",
+    "bytes": 1199,
+    "sha256": "70d678a6f6218a2557f4b36d03481f4cd4acb76ae2a9033ca2535cc81316e84b",
+    "lines": 31,
+    "imports": []
+  }
+]

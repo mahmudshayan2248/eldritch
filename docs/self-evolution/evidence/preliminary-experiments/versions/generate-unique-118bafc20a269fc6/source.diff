@@ -1,0 +1,10 @@
+diff --git a/original.mjs b/candidate.mjs
+index e69de29..29cd146 100644
+--- a/original.mjs
++++ b/candidate.mjs
+@@ -0,0 +1,5 @@
++export function unique(values) {
++  const result = [];
++  for (const value of values) if (!result.includes(value)) result.push(value);
++  return result;
++}

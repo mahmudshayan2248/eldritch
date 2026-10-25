@@ -1,0 +1,62 @@
+{
+  "type": "accepted",
+  "objective": {
+    "id": "generate-reachability",
+    "kind": "graph",
+    "problem": "Missing executable graph goal-query module",
+    "benefit": 9,
+    "strategies": [
+      "bfs"
+    ],
+    "baseline": null,
+    "modules": [],
+    "successCriterion": "Independent oracle passes every case and source changes",
+    "requiredTests": [
+      "syntax",
+      "independent-behavior",
+      "planner-core-regression"
+    ],
+    "resources": {
+      "cpu": 1,
+      "memoryMb": 128,
+      "timeoutMs": 20000
+    },
+    "dependencies": [],
+    "risks": [
+      "bounded template search",
+      "benchmark noise",
+      "container availability"
+    ]
+  },
+  "artifact": "versions/generate-reachability-8bd220c9ac782e21",
+  "beforeHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "afterHash": "8bd220c9ac782e215a5d4ecc181361a8a2885a9b5214d0457c685d09938526b6",
+  "transformation": {
+    "kind": "graph",
+    "strategy": "bfs",
+    "representation": "ESTree",
+    "nodes": 77
+  },
+  "check": {
+    "passed": true,
+    "cases": 1280,
+    "medianMs": 0.00032408000000000214,
+    "samples": [
+      0.0002857200000000049,
+      0.0002881200000000206,
+      0.00029052999999997555,
+      0.00032408000000000214,
+      0.0004687900000000056,
+      0.001068080000000009,
+      0.0012573499999999883
+    ],
+    "rss": 56573952,
+    "syntax": true,
+    "isolation": "docker-no-network-readonly"
+  },
+  "baseline": null,
+  "speedup": null,
+  "regressionPassed": true,
+  "reason": "all acceptance gates passed",
+  "seed": 2248
+}

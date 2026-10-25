@@ -1,0 +1,193 @@
+{
+  "before": {
+    "facts": 2,
+    "concepts": 3,
+    "relationships": 2,
+    "rejected": 2,
+    "sources": [
+      {
+        "path": "reference.json",
+        "hash": "e1ebf5977ad6de3cf743b954d897cf97b0cf5278281d243aeb55919386e41e59"
+      }
+    ]
+  },
+  "after": {
+    "facts": 2,
+    "concepts": 3,
+    "relationships": 2,
+    "rejected": 2,
+    "sources": [
+      {
+        "path": "reference.json",
+        "hash": "e1ebf5977ad6de3cf743b954d897cf97b0cf5278281d243aeb55919386e41e59"
+      }
+    ]
+  },
+  "unavailableBefore": false,
+  "proofs": [
+    {
+      "ruleId": "select-set",
+      "conclusion": "[\"unique\",\"strategy\",\"set\"]",
+      "premises": [
+        "[\"set\",\"provides\",\"stable-unique\"]",
+        "[\"set\",\"complexity\",\"linear\"]"
+      ]
+    }
+  ],
+  "development": {
+    "outcomes": [],
+    "heads": {
+      "generate-unique": {
+        "hash": "118bafc20a269fc6324bf79df45f60c6d47937d7bd73a7570bff4e5c263fc1eb",
+        "path": "versions/generate-unique-118bafc20a269fc6/candidate.mjs",
+        "previous": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "optimize-inference": {
+        "hash": "8c1e415e9659bb60a162259a9f607c3d636390828a92c3241361eeaf42fa8dd9",
+        "path": "versions/optimize-inference-8c1e415e9659bb60/candidate.mjs",
+        "previous": "66ce3e88345f979aedb0d1a3b8b9b654bcefa14960b64f0c242af1e3ad31739c"
+      },
+      "optimize-ranking": {
+        "hash": "db77f4f47f61399ac79d180b9d1baa18715e2b4c0e016a648824ffa12480c1b2",
+        "path": "versions/optimize-ranking-db77f4f47f61399a/candidate.mjs",
+        "previous": "f4569deb2b676fced064206b3d36febed60833e6a2baf8ab17453b7ab6f2ed91"
+      },
+      "generate-reachability": {
+        "hash": "8bd220c9ac782e215a5d4ecc181361a8a2885a9b5214d0457c685d09938526b6",
+        "path": "versions/generate-reachability-8bd220c9ac782e21/candidate.mjs",
+        "previous": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "learned-unique": {
+        "hash": "02b79b1207ba653c1cbc0c435b3c14fbe6b656ce54fec3e190ca698cb37f9792",
+        "path": "versions/learned-unique-02b79b1207ba653c/candidate.mjs",
+        "previous": "bbec351e26e13e7a40955bc221b8e73531ee84da6c050203343fbb5ff0109243"
+      },
+      "refactor-planner": {
+        "hash": "051c959046b04081a367a49f7e134edf3740d6c76ba3b063f6c6f8c4a1cceb4b",
+        "path": "versions/refactor-planner-051c959046b04081/candidate.mjs",
+        "previous": "f4569deb2b676fced064206b3d36febed60833e6a2baf8ab17453b7ab6f2ed91"
+      }
+    },
+    "records": 14
+  },
+  "cycles": 6,
+  "accepted": 6,
+  "rejected": 2,
+  "reload": [
+    {
+      "id": "generate-unique",
+      "regression": "✔ derives a transitive relationship and records proof (1.142935ms)\n✔ rejects malformed facts and limits inference growth (0.331623ms)\n✔ plans dependency order and total cost (15.181943ms)\n✔ rejects cyclic dependencies (0.152072ms)\n✔ ranks risk-adjusted utility without executing actions (0.270184ms)\nℹ tests 5\nℹ suites 0\nℹ pass 5\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 73.605814\n",
+      "passed": true,
+      "cases": 102,
+      "medianMs": 1.7517119700000012,
+      "samples": [
+        1.6746451399999998,
+        1.6840717100000007,
+        1.689981990000001,
+        1.7517119700000012,
+        1.76415013,
+        1.83031625,
+        1.9967274499999996
+      ],
+      "rss": 59363328,
+      "syntax": true,
+      "isolation": "docker-no-network-readonly"
+    },
+    {
+      "id": "optimize-inference",
+      "regression": "✔ derives a transitive relationship and records proof (1.304431ms)\n✔ rejects malformed facts and limits inference growth (0.372983ms)\n✔ plans dependency order and total cost (1.534356ms)\n✔ rejects cyclic dependencies (0.13752ms)\n✔ ranks risk-adjusted utility without executing actions (0.242834ms)\nℹ tests 5\nℹ suites 0\nℹ pass 5\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 53.13591\n",
+      "passed": true,
+      "cases": 92,
+      "medianMs": 0.34507773,
+      "samples": [
+        0.33572288999999983,
+        0.3425297199999999,
+        0.34352986,
+        0.34507773,
+        0.3499901700000001,
+        0.3625560900000002,
+        0.5118713599999998
+      ],
+      "rss": 66732032,
+      "syntax": true,
+      "isolation": "docker-no-network-readonly"
+    },
+    {
+      "id": "optimize-ranking",
+      "regression": "✔ derives a transitive relationship and records proof (1.152587ms)\n✔ rejects malformed facts and limits inference growth (0.340752ms)\n✔ plans dependency order and total cost (1.422501ms)\n✔ rejects cyclic dependencies (0.139023ms)\n✔ ranks risk-adjusted utility without executing actions (0.269433ms)\nℹ tests 5\nℹ suites 0\nℹ pass 5\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 57.502583\n",
+      "passed": true,
+      "cases": 53,
+      "medianMs": 0.028033849999999985,
+      "samples": [
+        0.02292030000000004,
+        0.023068120000000008,
+        0.023303959999999933,
+        0.028033849999999985,
+        0.028110259999999984,
+        0.02905093000000001,
+        0.03190179000000004
+      ],
+      "rss": 62943232,
+      "syntax": true,
+      "isolation": "docker-no-network-readonly"
+    },
+    {
+      "id": "generate-reachability",
+      "regression": "✔ derives a transitive relationship and records proof (1.524928ms)\n✔ rejects malformed facts and limits inference growth (0.321924ms)\n✔ plans dependency order and total cost (2.085698ms)\n✔ rejects cyclic dependencies (0.151983ms)\n✔ ranks risk-adjusted utility without executing actions (0.2807ms)\nℹ tests 5\nℹ suites 0\nℹ pass 5\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 58.252984\n",
+      "passed": true,
+      "cases": 1280,
+      "medianMs": 0.0003207899999999952,
+      "samples": [
+        0.0002850399999999809,
+        0.0002861400000000103,
+        0.000287639999999989,
+        0.0003207899999999952,
+        0.0004659099999999938,
+        0.0011112999999999928,
+        0.0012959800000000143
+      ],
+      "rss": 56184832,
+      "syntax": true,
+      "isolation": "docker-no-network-readonly"
+    },
+    {
+      "id": "learned-unique",
+      "regression": "✔ derives a transitive relationship and records proof (1.194719ms)\n✔ rejects malformed facts and limits inference growth (0.411084ms)\n✔ plans dependency order and total cost (1.742404ms)\n✔ rejects cyclic dependencies (0.216045ms)\n✔ ranks risk-adjusted utility without executing actions (0.269505ms)\nℹ tests 5\nℹ suites 0\nℹ pass 5\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 54.91071\n",
+      "passed": true,
+      "cases": 102,
+      "medianMs": 0.04238817999999995,
+      "samples": [
+        0.04060817999999997,
+        0.04101137000000001,
+        0.0423358,
+        0.04238817999999995,
+        0.04381726999999998,
+        0.046830360000000015,
+        0.050859039999999994
+      ],
+      "rss": 58130432,
+      "syntax": true,
+      "isolation": "docker-no-network-readonly"
+    },
+    {
+      "id": "refactor-planner",
+      "regression": "✔ derives a transitive relationship and records proof (1.093925ms)\n✔ rejects malformed facts and limits inference growth (0.354814ms)\n✔ plans dependency order and total cost (1.196316ms)\n✔ rejects cyclic dependencies (0.138624ms)\n✔ ranks risk-adjusted utility without executing actions (0.2437ms)\nℹ tests 5\nℹ suites 0\nℹ pass 5\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 57.2155\n",
+      "passed": true,
+      "cases": 53,
+      "medianMs": 0.028620749999999973,
+      "samples": [
+        0.027416720000000012,
+        0.027589910000000016,
+        0.028523289999999975,
+        0.028620749999999973,
+        0.028815279999999957,
+        0.029659500000000064,
+        0.04909043999999998
+      ],
+      "rss": 62722048,
+      "syntax": true,
+      "isolation": "docker-no-network-readonly"
+    }
+  ],
+  "passed": true
+}

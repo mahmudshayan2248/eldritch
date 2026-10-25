@@ -1,0 +1,65 @@
+{
+  "type": "accepted",
+  "objective": {
+    "id": "generate-unique",
+    "kind": "unique",
+    "problem": "Stable unique capability missing in experimental store",
+    "benefit": 12,
+    "strategies": [
+      "broken",
+      "scan",
+      "set"
+    ],
+    "baseline": null,
+    "modules": [],
+    "successCriterion": "Independent oracle passes every case and source changes",
+    "requiredTests": [
+      "syntax",
+      "independent-behavior",
+      "planner-core-regression"
+    ],
+    "resources": {
+      "cpu": 1,
+      "memoryMb": 128,
+      "timeoutMs": 20000
+    },
+    "dependencies": [],
+    "risks": [
+      "bounded template search",
+      "benchmark noise",
+      "container availability"
+    ]
+  },
+  "artifact": "versions/generate-unique-118bafc20a269fc6",
+  "beforeHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "afterHash": "118bafc20a269fc6324bf79df45f60c6d47937d7bd73a7570bff4e5c263fc1eb",
+  "transformation": {
+    "kind": "unique",
+    "strategy": "scan",
+    "representation": "ESTree",
+    "nodes": 30
+  },
+  "check": {
+    "regression": "✔ derives a transitive relationship and records proof (1.190436ms)\n✔ rejects malformed facts and limits inference growth (0.38624ms)\n✔ plans dependency order and total cost (1.36268ms)\n✔ rejects cyclic dependencies (0.142511ms)\n✔ ranks risk-adjusted utility without executing actions (0.274465ms)\nℹ tests 5\nℹ suites 0\nℹ pass 5\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 53.588064\n",
+    "passed": true,
+    "cases": 102,
+    "medianMs": 1.5963565600000005,
+    "samples": [
+      1.5278193499999997,
+      1.5589540800000004,
+      1.5591436599999997,
+      1.5963565600000005,
+      1.6014961499999998,
+      1.6424476700000001,
+      1.7237970899999993
+    ],
+    "rss": 59711488,
+    "syntax": true,
+    "isolation": "docker-no-network-readonly"
+  },
+  "baseline": null,
+  "speedup": null,
+  "regressionPassed": true,
+  "reason": "all acceptance gates passed",
+  "seed": 2248
+}

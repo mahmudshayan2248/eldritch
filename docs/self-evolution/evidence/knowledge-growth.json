@@ -1,0 +1,71 @@
+{
+  "before": {
+    "facts": 0,
+    "concepts": 0,
+    "relationships": 0,
+    "rejected": 0,
+    "sources": []
+  },
+  "beforeProofs": [],
+  "after": {
+    "facts": 2,
+    "concepts": 3,
+    "relationships": 2,
+    "rejected": 2,
+    "sources": [
+      {
+        "path": "reference.json",
+        "hash": "e1ebf5977ad6de3cf743b954d897cf97b0cf5278281d243aeb55919386e41e59"
+      }
+    ]
+  },
+  "reload": {
+    "stats": {
+      "facts": 2,
+      "concepts": 3,
+      "relationships": 2,
+      "rejected": 2,
+      "sources": [
+        {
+          "path": "reference.json",
+          "hash": "e1ebf5977ad6de3cf743b954d897cf97b0cf5278281d243aeb55919386e41e59"
+        }
+      ]
+    },
+    "reasoning": {
+      "facts": [
+        {
+          "subject": "set",
+          "predicate": "provides",
+          "object": "stable-unique",
+          "derived": false
+        },
+        {
+          "subject": "set",
+          "predicate": "complexity",
+          "object": "linear",
+          "derived": false
+        },
+        {
+          "subject": "unique",
+          "predicate": "strategy",
+          "object": "set",
+          "derived": true
+        }
+      ],
+      "proofs": [
+        {
+          "ruleId": "select-set",
+          "conclusion": "[\"unique\",\"strategy\",\"set\"]",
+          "premises": [
+            "[\"set\",\"provides\",\"stable-unique\"]",
+            "[\"set\",\"complexity\",\"linear\"]"
+          ]
+        }
+      ],
+      "rounds": 1,
+      "truncated": false
+    }
+  },
+  "passed": true
+}

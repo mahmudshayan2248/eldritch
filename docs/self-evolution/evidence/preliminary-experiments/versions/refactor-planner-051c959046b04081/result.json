@@ -1,0 +1,80 @@
+{
+  "type": "accepted",
+  "objective": {
+    "id": "refactor-planner",
+    "kind": "refactor",
+    "problem": "Planner traversal names need explicit active-node semantics",
+    "benefit": 6,
+    "strategies": [
+      "rename"
+    ],
+    "baseline": "intelligence-planner.mjs",
+    "modules": [
+      "intelligence-planner.mjs"
+    ],
+    "successCriterion": "Independent oracle passes every case and source changes",
+    "requiredTests": [
+      "syntax",
+      "independent-behavior",
+      "planner-core-regression"
+    ],
+    "resources": {
+      "cpu": 1,
+      "memoryMb": 128,
+      "timeoutMs": 20000
+    },
+    "dependencies": [],
+    "risks": [
+      "bounded template search",
+      "benchmark noise",
+      "container availability"
+    ]
+  },
+  "artifact": "versions/refactor-planner-051c959046b04081",
+  "beforeHash": "f4569deb2b676fced064206b3d36febed60833e6a2baf8ab17453b7ab6f2ed91",
+  "afterHash": "051c959046b04081a367a49f7e134edf3740d6c76ba3b063f6c6f8c4a1cceb4b",
+  "transformation": {
+    "kind": "refactor",
+    "strategy": "rename",
+    "representation": "ESTree",
+    "nodes": 472
+  },
+  "check": {
+    "passed": true,
+    "cases": 53,
+    "medianMs": 0.03153469000000001,
+    "samples": [
+      0.02765518,
+      0.02840147000000002,
+      0.028851340000000007,
+      0.03153469000000001,
+      0.032253959999999963,
+      0.03642651000000001,
+      0.04422470000000004
+    ],
+    "rss": 62664704,
+    "syntax": true,
+    "isolation": "docker-no-network-readonly"
+  },
+  "baseline": {
+    "passed": true,
+    "cases": 53,
+    "medianMs": 0.031306769999999984,
+    "samples": [
+      0.027672099999999988,
+      0.027832739999999988,
+      0.029369009999999987,
+      0.031306769999999984,
+      0.032189070000000014,
+      0.03356822000000001,
+      0.03899914999999996
+    ],
+    "rss": 62517248,
+    "syntax": true,
+    "isolation": "docker-no-network-readonly"
+  },
+  "speedup": 0.9927724039779675,
+  "regressionPassed": true,
+  "reason": "all acceptance gates passed",
+  "seed": 2248
+}

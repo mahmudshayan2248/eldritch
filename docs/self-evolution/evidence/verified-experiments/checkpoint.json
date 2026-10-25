@@ -1,0 +1,30 @@
+{
+  "completed": 6,
+  "seed": 2248,
+  "outcomes": [
+    {
+      "objective": "generate-unique",
+      "accepted": true
+    },
+    {
+      "objective": "optimize-inference",
+      "accepted": true
+    },
+    {
+      "objective": "optimize-ranking",
+      "accepted": true
+    },
+    {
+      "objective": "generate-reachability",
+      "accepted": true
+    },
+    {
+      "objective": "learned-unique",
+      "accepted": true
+    },
+    {
+      "objective": "refactor-planner",
+      "accepted": true
+    }
+  ]
+}

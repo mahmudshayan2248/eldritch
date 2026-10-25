@@ -1,0 +1,59 @@
+✔ benchmark reports actual bounded measurements (3.556805ms)
+✔ benchmark rejects oversized workloads (0.326651ms)
+✔ derives a transitive relationship and records proof (1.14824ms)
+✔ rejects malformed facts and limits inference growth (0.330286ms)
+✔ plans dependency order and total cost (0.835119ms)
+✔ rejects cyclic dependencies (0.185333ms)
+✔ ranks risk-adjusted utility without executing actions (0.280033ms)
+✔ integrated cycle produces advisory decisions and timing (1.851034ms)
+✔ risk gate blocks unsuitable actions (0.240223ms)
+✔ verifier rejects faster-looking but semantically different ordering (19.64947ms)
+✔ verifier rejects unrecognized generated source (0.219743ms)
+✔ selector skips unsafe candidate and chooses equivalent revision (1.472076ms)
+✔ self-rewriter composes edits and records hashes (1.695466ms)
+✔ evolution creates a reproducible multi-generation lineage (1.074561ms)
+✔ rejects unknown rewrite operations (0.233103ms)
+✔ held-out verification is deterministic and bounded (8.394616ms)
+✔ lexical ordering is not silently accepted as locale ordering (0.294924ms)
+✔ invalid verification budgets are rejected (0.233895ms)
+✔ lab evaluates candidates without modifying source (9.703341ms)
+✔ lab rejects unrecognized source and excessive workloads (0.239302ms)
+✔ produces a review-only revision proposal (1.122612ms)
+✔ rejects unauthorized paths and stale source hashes (0.401211ms)
+✔ accepts measured improvements for review only (0.287303ms)
+✔ rejects failing tests or latency regressions (0.197381ms)
+node:internal/modules/esm/resolve:271
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/workspace/eldritch/cores/gleam/build/dev/javascript/eldritch_native/eldritch_native.mjs' imported from /workspace/eldritch/cores/gleam/host/journal-checkpoints.mjs
+    at finalizeResolution (node:internal/modules/esm/resolve:271:11)
+    at moduleResolve (node:internal/modules/esm/resolve:865:10)
+    at defaultResolve (node:internal/modules/esm/resolve:992:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:701:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:721:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:759:56)
+    at #resolve (node:internal/modules/esm/loader:683:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:603:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:163:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:253:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///workspace/eldritch/cores/gleam/build/dev/javascript/eldritch_native/eldritch_native.mjs'
+}
+
+Node.js v24.19.0
+✖ host/intelligence.test.mjs (39.786369ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 24
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 520.083453
+
+✖ failing tests:
+
+test at host/intelligence.test.mjs:1:1
+✖ host/intelligence.test.mjs (39.786369ms)
+  'test failed'

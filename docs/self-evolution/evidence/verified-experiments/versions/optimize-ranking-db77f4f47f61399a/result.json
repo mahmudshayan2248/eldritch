@@ -1,0 +1,83 @@
+{
+  "type": "accepted",
+  "objective": {
+    "id": "optimize-ranking",
+    "kind": "ranking",
+    "problem": "Comparator repeatedly constructs locale ordering",
+    "benefit": 10,
+    "strategies": [
+      "collator",
+      "fused"
+    ],
+    "baseline": "intelligence-planner.mjs",
+    "modules": [
+      "intelligence-planner.mjs"
+    ],
+    "successCriterion": "Independent correctness passes and median latency improves by at least 5%",
+    "requiredTests": [
+      "syntax",
+      "independent-behavior",
+      "planner-core-regression"
+    ],
+    "resources": {
+      "cpu": 1,
+      "memoryMb": 128,
+      "timeoutMs": 20000
+    },
+    "dependencies": [],
+    "risks": [
+      "bounded template search",
+      "benchmark noise",
+      "container availability"
+    ]
+  },
+  "artifact": "versions/optimize-ranking-db77f4f47f61399a",
+  "beforeHash": "f4569deb2b676fced064206b3d36febed60833e6a2baf8ab17453b7ab6f2ed91",
+  "afterHash": "db77f4f47f61399ac79d180b9d1baa18715e2b4c0e016a648824ffa12480c1b2",
+  "transformation": {
+    "kind": "ranking",
+    "strategy": "fused",
+    "representation": "ESTree",
+    "nodes": 476
+  },
+  "check": {
+    "regression": "✔ derives a transitive relationship and records proof (1.222962ms)\n✔ rejects malformed facts and limits inference growth (0.34625ms)\n✔ plans dependency order and total cost (4.679626ms)\n✔ rejects cyclic dependencies (0.16287ms)\n✔ ranks risk-adjusted utility without executing actions (0.261045ms)\nℹ tests 5\nℹ suites 0\nℹ pass 5\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 71.873574\n",
+    "passed": true,
+    "cases": 53,
+    "medianMs": 0.025868719999999998,
+    "samples": [
+      0.022692949999999996,
+      0.02328220999999999,
+      0.025244500000000017,
+      0.025868719999999998,
+      0.031127170000000034,
+      0.03490413000000004,
+      0.047236699999999986
+    ],
+    "rss": 63922176,
+    "syntax": true,
+    "isolation": "docker-no-network-readonly"
+  },
+  "baseline": {
+    "regression": "✔ derives a transitive relationship and records proof (1.101779ms)\n✔ rejects malformed facts and limits inference growth (0.35598ms)\n✔ plans dependency order and total cost (1.495274ms)\n✔ rejects cyclic dependencies (0.189617ms)\n✔ ranks risk-adjusted utility without executing actions (0.247792ms)\nℹ tests 5\nℹ suites 0\nℹ pass 5\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 50.648367\n",
+    "passed": true,
+    "cases": 53,
+    "medianMs": 0.029571499999999987,
+    "samples": [
+      0.027389009999999984,
+      0.027750939999999957,
+      0.027789200000000066,
+      0.029571499999999987,
+      0.06077918000000004,
+      0.08054916000000006,
+      0.08143246000000005
+    ],
+    "rss": 62554112,
+    "syntax": true,
+    "isolation": "docker-no-network-readonly"
+  },
+  "speedup": 1.1431373488908607,
+  "regressionPassed": true,
+  "reason": "all acceptance gates passed",
+  "seed": 2248
+}

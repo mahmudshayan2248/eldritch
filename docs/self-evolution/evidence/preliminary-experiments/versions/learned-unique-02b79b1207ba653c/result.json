@@ -1,0 +1,83 @@
+{
+  "type": "accepted",
+  "objective": {
+    "id": "learned-unique",
+    "kind": "unique",
+    "problem": "Quadratic duplicate detection in experimental fixture",
+    "benefit": 8,
+    "strategies": [
+      "set"
+    ],
+    "baseline": "evolution-fixtures/unique-scan.mjs",
+    "knowledge": true,
+    "modules": [
+      "evolution-fixtures/unique-scan.mjs"
+    ],
+    "successCriterion": "Independent correctness passes and median latency improves by at least 5%",
+    "requiredTests": [
+      "syntax",
+      "independent-behavior",
+      "planner-core-regression"
+    ],
+    "resources": {
+      "cpu": 1,
+      "memoryMb": 128,
+      "timeoutMs": 20000
+    },
+    "dependencies": [
+      "select-set proof"
+    ],
+    "risks": [
+      "bounded template search",
+      "benchmark noise",
+      "container availability"
+    ]
+  },
+  "artifact": "versions/learned-unique-02b79b1207ba653c",
+  "beforeHash": "bbec351e26e13e7a40955bc221b8e73531ee84da6c050203343fbb5ff0109243",
+  "afterHash": "02b79b1207ba653c1cbc0c435b3c14fbe6b656ce54fec3e190ca698cb37f9792",
+  "transformation": {
+    "kind": "unique",
+    "strategy": "set",
+    "representation": "ESTree",
+    "nodes": 14
+  },
+  "check": {
+    "passed": true,
+    "cases": 102,
+    "medianMs": 0.03851444000000001,
+    "samples": [
+      0.03743041999999996,
+      0.03789011000000002,
+      0.03799355999999996,
+      0.03851444000000001,
+      0.03979282999999999,
+      0.04411964999999998,
+      0.045404350000000024
+    ],
+    "rss": 57999360,
+    "syntax": true,
+    "isolation": "docker-no-network-readonly"
+  },
+  "baseline": {
+    "passed": true,
+    "cases": 102,
+    "medianMs": 1.6242900900000001,
+    "samples": [
+      1.52994884,
+      1.5329627300000004,
+      1.6207162900000003,
+      1.6242900900000001,
+      1.7248707800000012,
+      1.7381481399999996,
+      2.4499548300000002
+    ],
+    "rss": 59576320,
+    "syntax": true,
+    "isolation": "docker-no-network-readonly"
+  },
+  "speedup": 42.17353517278194,
+  "regressionPassed": true,
+  "reason": "all acceptance gates passed",
+  "seed": 2248
+}

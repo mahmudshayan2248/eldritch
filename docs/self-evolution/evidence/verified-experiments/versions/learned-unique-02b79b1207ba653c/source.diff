@@ -1,0 +1,12 @@
+diff --git a/original.mjs b/candidate.mjs
+index a0c213a..f9e7008 100644
+--- a/original.mjs
++++ b/candidate.mjs
+@@ -1,6 +1,3 @@
+-// Deliberately simple experimental baseline, not an existing production module.
+ export function unique(values) {
+-  const result = [];
+-  for (const value of values) if (!result.includes(value)) result.push(value);
+-  return result;
++  return Array.from(new Set(values));
+ }

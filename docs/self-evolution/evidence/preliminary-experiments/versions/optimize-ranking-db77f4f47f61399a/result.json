@@ -1,0 +1,81 @@
+{
+  "type": "rejected",
+  "objective": {
+    "id": "optimize-ranking",
+    "kind": "ranking",
+    "problem": "Comparator repeatedly constructs locale ordering",
+    "benefit": 10,
+    "strategies": [
+      "collator",
+      "fused"
+    ],
+    "baseline": "intelligence-planner.mjs",
+    "modules": [
+      "intelligence-planner.mjs"
+    ],
+    "successCriterion": "Independent correctness passes and median latency improves by at least 5%",
+    "requiredTests": [
+      "syntax",
+      "independent-behavior",
+      "planner-core-regression"
+    ],
+    "resources": {
+      "cpu": 1,
+      "memoryMb": 128,
+      "timeoutMs": 20000
+    },
+    "dependencies": [],
+    "risks": [
+      "bounded template search",
+      "benchmark noise",
+      "container availability"
+    ]
+  },
+  "artifact": "versions/optimize-ranking-db77f4f47f61399a",
+  "beforeHash": "f4569deb2b676fced064206b3d36febed60833e6a2baf8ab17453b7ab6f2ed91",
+  "afterHash": "db77f4f47f61399ac79d180b9d1baa18715e2b4c0e016a648824ffa12480c1b2",
+  "transformation": {
+    "kind": "ranking",
+    "strategy": "fused",
+    "representation": "ESTree",
+    "nodes": 476
+  },
+  "check": {
+    "passed": true,
+    "cases": 53,
+    "medianMs": 0.031112910000000014,
+    "samples": [
+      0.025383169999999993,
+      0.029580550000000018,
+      0.03108407,
+      0.031112910000000014,
+      0.03438451999999998,
+      0.034875539999999955,
+      0.03598607999999999
+    ],
+    "rss": 63295488,
+    "syntax": true,
+    "isolation": "docker-no-network-readonly"
+  },
+  "baseline": {
+    "passed": true,
+    "cases": 53,
+    "medianMs": 0.02920372999999998,
+    "samples": [
+      0.02757162000000001,
+      0.027943169999999996,
+      0.02837620000000001,
+      0.02920372999999998,
+      0.029465609999999955,
+      0.03005397000000002,
+      0.037100829999999974
+    ],
+    "rss": 62795776,
+    "syntax": true,
+    "isolation": "docker-no-network-readonly"
+  },
+  "speedup": 0.9386370480935395,
+  "regressionPassed": true,
+  "reason": "insufficient measured improvement",
+  "seed": 2248
+}

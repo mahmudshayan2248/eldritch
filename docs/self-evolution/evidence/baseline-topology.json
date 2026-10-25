@@ -1,0 +1,13 @@
+{
+  "mode": "local-loopback-simulation",
+  "passed": true,
+  "separateCoordinatorProcesses": true,
+  "independentWorkerProcess": true,
+  "coordinatorRestarted": true,
+  "identityPreserved": true,
+  "jobCompletedExactlyOnce": true,
+  "verifiedResult": true,
+  "endpoint": "127.0.0.1 (private temporary port)",
+  "realHostingerValidated": false,
+  "physicalMacMiniValidated": false
+}

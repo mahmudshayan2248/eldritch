@@ -1,0 +1,63 @@
+{
+  "type": "accepted",
+  "objective": {
+    "id": "generate-reachability",
+    "kind": "graph",
+    "problem": "Missing executable graph goal-query module",
+    "benefit": 9,
+    "strategies": [
+      "bfs"
+    ],
+    "baseline": null,
+    "modules": [],
+    "successCriterion": "Independent oracle passes every case and source changes",
+    "requiredTests": [
+      "syntax",
+      "independent-behavior",
+      "planner-core-regression"
+    ],
+    "resources": {
+      "cpu": 1,
+      "memoryMb": 128,
+      "timeoutMs": 20000
+    },
+    "dependencies": [],
+    "risks": [
+      "bounded template search",
+      "benchmark noise",
+      "container availability"
+    ]
+  },
+  "artifact": "versions/generate-reachability-8bd220c9ac782e21",
+  "beforeHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "afterHash": "8bd220c9ac782e215a5d4ecc181361a8a2885a9b5214d0457c685d09938526b6",
+  "transformation": {
+    "kind": "graph",
+    "strategy": "bfs",
+    "representation": "ESTree",
+    "nodes": 77
+  },
+  "check": {
+    "regression": "✔ derives a transitive relationship and records proof (1.723703ms)\n✔ rejects malformed facts and limits inference growth (0.392488ms)\n✔ plans dependency order and total cost (1.447261ms)\n✔ rejects cyclic dependencies (0.146015ms)\n✔ ranks risk-adjusted utility without executing actions (0.266843ms)\nℹ tests 5\nℹ suites 0\nℹ pass 5\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 60.073256\n",
+    "passed": true,
+    "cases": 1280,
+    "medianMs": 0.0006016900000000192,
+    "samples": [
+      0.0005018400000000156,
+      0.0005500100000000075,
+      0.0005516100000000179,
+      0.0006016900000000192,
+      0.0019352500000000105,
+      0.002013360000000013,
+      0.0022355899999999805
+    ],
+    "rss": 55963648,
+    "syntax": true,
+    "isolation": "docker-no-network-readonly"
+  },
+  "baseline": null,
+  "speedup": null,
+  "regressionPassed": true,
+  "reason": "all acceptance gates passed",
+  "seed": 2248
+}

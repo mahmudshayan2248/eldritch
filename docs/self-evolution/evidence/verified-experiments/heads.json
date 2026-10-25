@@ -1,0 +1,32 @@
+{
+  "generate-unique": {
+    "hash": "118bafc20a269fc6324bf79df45f60c6d47937d7bd73a7570bff4e5c263fc1eb",
+    "path": "versions/generate-unique-118bafc20a269fc6/candidate.mjs",
+    "previous": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "optimize-inference": {
+    "hash": "8c1e415e9659bb60a162259a9f607c3d636390828a92c3241361eeaf42fa8dd9",
+    "path": "versions/optimize-inference-8c1e415e9659bb60/candidate.mjs",
+    "previous": "66ce3e88345f979aedb0d1a3b8b9b654bcefa14960b64f0c242af1e3ad31739c"
+  },
+  "optimize-ranking": {
+    "hash": "db77f4f47f61399ac79d180b9d1baa18715e2b4c0e016a648824ffa12480c1b2",
+    "path": "versions/optimize-ranking-db77f4f47f61399a/candidate.mjs",
+    "previous": "f4569deb2b676fced064206b3d36febed60833e6a2baf8ab17453b7ab6f2ed91"
+  },
+  "generate-reachability": {
+    "hash": "8bd220c9ac782e215a5d4ecc181361a8a2885a9b5214d0457c685d09938526b6",
+    "path": "versions/generate-reachability-8bd220c9ac782e21/candidate.mjs",
+    "previous": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "learned-unique": {
+    "hash": "02b79b1207ba653c1cbc0c435b3c14fbe6b656ce54fec3e190ca698cb37f9792",
+    "path": "versions/learned-unique-02b79b1207ba653c/candidate.mjs",
+    "previous": "bbec351e26e13e7a40955bc221b8e73531ee84da6c050203343fbb5ff0109243"
+  },
+  "refactor-planner": {
+    "hash": "051c959046b04081a367a49f7e134edf3740d6c76ba3b063f6c6f8c4a1cceb4b",
+    "path": "versions/refactor-planner-051c959046b04081/candidate.mjs",
+    "previous": "f4569deb2b676fced064206b3d36febed60833e6a2baf8ab17453b7ab6f2ed91"
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "facts": [
+    {
+      "subject": "set",
+      "predicate": "provides",
+      "object": "stable-unique",
+      "confidence": 1,
+      "category": "algorithms",
+      "source": "reference.json",
+      "sourceHash": "e1ebf5977ad6de3cf743b954d897cf97b0cf5278281d243aeb55919386e41e59"
+    },
+    {
+      "subject": "set",
+      "predicate": "complexity",
+      "object": "linear",
+      "confidence": 0.95,
+      "functional": true,
+      "category": "algorithms",
+      "source": "reference.json",
+      "sourceHash": "e1ebf5977ad6de3cf743b954d897cf97b0cf5278281d243aeb55919386e41e59"
+    }
+  ],
+  "rejected": [
+    {
+      "subject": "set",
+      "predicate": "complexity",
+      "object": "quadratic",
+      "confidence": 0.95,
+      "functional": true,
+      "category": "algorithms",
+      "source": "reference.json",
+      "sourceHash": "e1ebf5977ad6de3cf743b954d897cf97b0cf5278281d243aeb55919386e41e59",
+      "reason": "contradiction"
+    },
+    {
+      "subject": "unknown",
+      "predicate": "complexity",
+      "object": "constant",
+      "confidence": 0.2,
+      "category": "algorithms",
+      "source": "reference.json",
+      "sourceHash": "e1ebf5977ad6de3cf743b954d897cf97b0cf5278281d243aeb55919386e41e59",
+      "reason": "low-confidence"
+    }
+  ],
+  "sources": [
+    {
+      "path": "reference.json",
+      "hash": "e1ebf5977ad6de3cf743b954d897cf97b0cf5278281d243aeb55919386e41e59"
+    }
+  ]
+}

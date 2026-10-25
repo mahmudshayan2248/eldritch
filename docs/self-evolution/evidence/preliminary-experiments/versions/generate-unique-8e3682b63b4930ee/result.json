@@ -1,0 +1,54 @@
+{
+  "type": "rejected",
+  "objective": {
+    "id": "generate-unique",
+    "kind": "unique",
+    "problem": "Stable unique capability missing in experimental store",
+    "benefit": 12,
+    "strategies": [
+      "broken",
+      "scan",
+      "set"
+    ],
+    "baseline": null,
+    "modules": [],
+    "successCriterion": "Independent oracle passes every case and source changes",
+    "requiredTests": [
+      "syntax",
+      "independent-behavior",
+      "planner-core-regression"
+    ],
+    "resources": {
+      "cpu": 1,
+      "memoryMb": 128,
+      "timeoutMs": 20000
+    },
+    "dependencies": [],
+    "risks": [
+      "bounded template search",
+      "benchmark noise",
+      "container availability"
+    ]
+  },
+  "artifact": "versions/generate-unique-8e3682b63b4930ee",
+  "beforeHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "afterHash": "8e3682b63b4930ee5faa301f6b721026257076e90570e0968c2a9972e3f11ab0",
+  "transformation": {
+    "kind": "unique",
+    "strategy": "broken",
+    "representation": "ESTree",
+    "nodes": 14
+  },
+  "check": {
+    "passed": false,
+    "phase": "behavior",
+    "exitCode": 1,
+    "stdout": "",
+    "stderr": "node:internal/modules/run_main:107\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    0,\n+   10,\n    2,\n    4,\n    6,\n    8,\n-   10\n  ]\n\n    at check (file:///experiment/oracle.mjs:8:46)\n    at file:///experiment/oracle.mjs:28:5 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: [ 0, 10, 2, 4, 6, 8 ],\n  expected: [ 0, 2, 4, 6, 8, 10 ],\n  operator: 'deepStrictEqual',\n  diff: 'simple'\n}\n\nNode.js v24.22.1\n"
+  },
+  "baseline": null,
+  "speedup": null,
+  "regressionPassed": true,
+  "reason": "independent verification failed",
+  "seed": 2248
+}

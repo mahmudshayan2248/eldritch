@@ -1,0 +1,13 @@
+✔ derives a transitive relationship and records proof (1.254992ms)
+✔ rejects malformed facts and limits inference growth (0.388423ms)
+✔ plans dependency order and total cost (0.741494ms)
+✔ rejects cyclic dependencies (0.227166ms)
+✔ ranks risk-adjusted utility without executing actions (0.281145ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 60.456188
