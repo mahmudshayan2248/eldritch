@@ -24,7 +24,7 @@ export function interpretTextCapability(contract,values) {
       case 'lowercase':return value.toLowerCase();
       case 'uppercase':return value.toUpperCase();
       case 'trim':return value.trim();
-      case 'reverse':return value.split('').reverse().join('');
+      case 'reverse':return Array.from(value).reverse().join('');
       default:return value;
     }
   };
