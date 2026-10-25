@@ -10,7 +10,8 @@ export function verifyDecisionSource(baseline, candidate) {
       baseline.split(LOCALE).length !== 2)
     throw Error("Unrecognized decision baseline");
   const expectedLexical = baseline.replace(LOCALE, LEXICAL);
-  if (candidate !== baseline && candidate !== expectedLexical)
+  const commentOnly = candidate.replace(/^(?:\/\/[^\n]*\n)+/, "") === baseline;
+  if (candidate !== baseline && !commentOnly && candidate !== expectedLexical)
     return {verified:false,equivalent:false,reason:"unrecognized_transformation",
       cases:0,failures:[]};
   const isLexical = candidate === expectedLexical && candidate !== baseline;
