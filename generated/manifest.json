@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "generatedBy": "ELDRITCH isolated self-evolution",
-  "accepted": 488,
+  "accepted": 501,
   "entries": [
     {
       "id": "cap-0042bef9effdbd521479",
@@ -2930,6 +2930,138 @@
       "diff": "cap-f9e6c3962a9687066627.diff"
     },
     {
+      "id": "cap-fabca7fc7fd9dd0ddf60",
+      "kind": "composed",
+      "domain": "number-array",
+      "purpose": "Synthesize a missing numeric sequence capability",
+      "sha256": "070e98a8b308b59701f93f3fb431d8a10eabdc28f38eac52532a3a8fd9474b60",
+      "cases": 142,
+      "regressionPassed": true,
+      "source": "cap-fabca7fc7fd9dd0ddf60.mjs",
+      "diff": "cap-fabca7fc7fd9dd0ddf60.diff"
+    },
+    {
+      "id": "cap-fb0e667d02c081aa1e7f",
+      "kind": "composed",
+      "domain": "number-array",
+      "purpose": "Synthesize a missing numeric sequence capability",
+      "sha256": "da08cd02e225a65b8705b311682162975704f55e96705a4bfdccb42bf0f8de71",
+      "cases": 142,
+      "regressionPassed": true,
+      "source": "cap-fb0e667d02c081aa1e7f.mjs",
+      "diff": "cap-fb0e667d02c081aa1e7f.diff"
+    },
+    {
+      "id": "cap-fb878c4729a2ffdbc420",
+      "kind": "composed",
+      "domain": "number-array",
+      "purpose": "Synthesize a missing numeric sequence capability",
+      "sha256": "9485db163c1303cba1873f6873a33515d4d25611dbfb968db78d17cfb6d97bad",
+      "cases": 142,
+      "regressionPassed": true,
+      "source": "cap-fb878c4729a2ffdbc420.mjs",
+      "diff": "cap-fb878c4729a2ffdbc420.diff"
+    },
+    {
+      "id": "cap-fb9c37012cb87c34a982",
+      "kind": "composed",
+      "domain": "number-array",
+      "purpose": "Synthesize a missing numeric sequence capability",
+      "sha256": "02d5eea96dcc3862342cb54035b140925eea37ff4ca80acd40df959262b2fd18",
+      "cases": 142,
+      "regressionPassed": true,
+      "source": "cap-fb9c37012cb87c34a982.mjs",
+      "diff": "cap-fb9c37012cb87c34a982.diff"
+    },
+    {
+      "id": "cap-fc2b63c7ca4779227168",
+      "kind": "composed",
+      "domain": "number-array",
+      "purpose": "Synthesize a missing numeric sequence capability",
+      "sha256": "de011d3ac885a5e85b3e6237da6e1e1266c31fae14c21bf8a4d411360eb13603",
+      "cases": 142,
+      "regressionPassed": true,
+      "source": "cap-fc2b63c7ca4779227168.mjs",
+      "diff": "cap-fc2b63c7ca4779227168.diff"
+    },
+    {
+      "id": "cap-fd6e2c6bb0107de0f165",
+      "kind": "composed",
+      "domain": "number-array",
+      "purpose": "Synthesize a missing numeric sequence capability",
+      "sha256": "ec4d59326778c42bf98819ae82d4ced25840ced01691f12e3f729b1e16dcfa22",
+      "cases": 142,
+      "regressionPassed": true,
+      "source": "cap-fd6e2c6bb0107de0f165.mjs",
+      "diff": "cap-fd6e2c6bb0107de0f165.diff"
+    },
+    {
+      "id": "cap-fe3cf7ab458d05426753",
+      "kind": "composed",
+      "domain": "number-array",
+      "purpose": "Synthesize a missing numeric sequence capability",
+      "sha256": "3b4d3ed587663194614bafed438c865a9e38da626f3ccc094e122509bd703898",
+      "cases": 142,
+      "regressionPassed": true,
+      "source": "cap-fe3cf7ab458d05426753.mjs",
+      "diff": "cap-fe3cf7ab458d05426753.diff"
+    },
+    {
+      "id": "cap-fe4fcaffe0f4371c9764",
+      "kind": "composed",
+      "domain": "number-array",
+      "purpose": "Synthesize a missing numeric sequence capability",
+      "sha256": "89a9647bd183e4fadc013cd662096e8383209a48bffee28d94139e93de75569d",
+      "cases": 142,
+      "regressionPassed": true,
+      "source": "cap-fe4fcaffe0f4371c9764.mjs",
+      "diff": "cap-fe4fcaffe0f4371c9764.diff"
+    },
+    {
+      "id": "cap-fe6609280c284529746a",
+      "kind": "composed",
+      "domain": "number-array",
+      "purpose": "Synthesize a missing numeric sequence capability",
+      "sha256": "270fee2d52630289275d35365f2b7e928009ee7b823498da54c0d72969173f44",
+      "cases": 142,
+      "regressionPassed": true,
+      "source": "cap-fe6609280c284529746a.mjs",
+      "diff": "cap-fe6609280c284529746a.diff"
+    },
+    {
+      "id": "cap-ff43d717609f38585cde",
+      "kind": "composed",
+      "domain": "number-array",
+      "purpose": "Synthesize a missing numeric sequence capability",
+      "sha256": "f8b84cd7b46c047ad98ad22ed485d47416fba8a639161514eb091b877baadec7",
+      "cases": 142,
+      "regressionPassed": true,
+      "source": "cap-ff43d717609f38585cde.mjs",
+      "diff": "cap-ff43d717609f38585cde.diff"
+    },
+    {
+      "id": "cap-ff6ab72a320e4ed6fa58",
+      "kind": "composed",
+      "domain": "number-array",
+      "purpose": "Synthesize a missing numeric sequence capability",
+      "sha256": "15c99ced90b3c24a74b9877c2fdc9372957892cd1aea92131aafb81adea1ceae",
+      "cases": 142,
+      "regressionPassed": true,
+      "source": "cap-ff6ab72a320e4ed6fa58.mjs",
+      "diff": "cap-ff6ab72a320e4ed6fa58.diff"
+    },
+    {
+      "id": "cap-ffbb5267e5c535c07a22",
+      "kind": "composed",
+      "domain": "number-array",
+      "purpose": "Synthesize a missing numeric sequence capability",
+      "sha256": "fca59c17d7c5264048e84a8f335d1a37eaeea2e9206c4843dec5fb2e80fae33a",
+      "cases": 142,
+      "regressionPassed": true,
+      "source": "cap-ffbb5267e5c535c07a22.mjs",
+      "diff": "cap-ffbb5267e5c535c07a22.diff"
+    },
+    {
       "id": "generate-development-scheduler",
       "kind": "scheduler",
       "domain": null,
@@ -2939,6 +3071,17 @@
       "regressionPassed": true,
       "source": "generate-development-scheduler.mjs",
       "diff": "generate-development-scheduler.diff"
+    },
+    {
+      "id": "generate-knowledge-index",
+      "kind": "knowledge-index",
+      "domain": null,
+      "purpose": "Verified acquired knowledge needs fast evidence-backed query, statistics and graph path retrieval",
+      "sha256": "ecb223d4659086346c6bb4060799b7cfd6e841609fe74d68a662d9a032e5e3d2",
+      "cases": 731,
+      "regressionPassed": true,
+      "source": "generate-knowledge-index.mjs",
+      "diff": "generate-knowledge-index.diff"
     },
     {
       "id": "generate-reachability",
