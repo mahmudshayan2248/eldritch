@@ -52,7 +52,7 @@ export function executeVerifiedCapability(dir,id,values){
       chmodSync(join(stage,name),0o644);
     };
     put('candidate.mjs',source);
-    put('input.json',JSON.stringify(values));
+    put('input.json',JSON.stringify({id,values}));
     copyFileSync(join(host,'evolution-fixtures/capability-runner.mjs'),
       join(stage,'runner.mjs'));
     chmodSync(join(stage,'runner.mjs'),0o644);
