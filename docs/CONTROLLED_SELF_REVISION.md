@@ -22,3 +22,23 @@ Promotion protocol:
 The existing coordinator identity, interlocks, lease fencing, and durable
 state are outside the permitted proposal paths. No background self-editing
 loop, automatic patch application, or unsupervised deployment exists.
+
+## First automated improvement laboratory
+
+`host/intelligence-improvement-lab.mjs` searches two audited tie-break
+implementations for the decision ranking kernel. It uses a seeded corpus,
+checks ordering against the existing oracle, measures p50/p95 latency,
+and creates a source-hash-checked proposal only if the candidate preserves
+observed behavior and beats the baseline in the measured p95 run.
+
+```sh
+cd cores/gleam
+node --test host/intelligence-improvement-lab.test.mjs
+node host/intelligence-improvement-lab-cli.mjs 256 50
+```
+
+This is **bounded algorithm selection**, not arbitrary program synthesis.
+It does not apply patches, start child processes, contact GitHub, or run
+untrusted generated code. Microbenchmark wins can be noise; the candidate
+must pass isolated and full regression suites, larger held-out corpora,
+and operator review before any code changes are approved.
