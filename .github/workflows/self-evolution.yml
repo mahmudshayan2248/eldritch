@@ -9,6 +9,7 @@ on:
       - "cores/gleam/host/intelligence-*.mjs"
       - "cores/gleam/host/evolution-fixtures/**"
       - "cores/gleam/scripts/self-evolution-demo.mjs"
+      - "cores/gleam/scripts/export-evolution-sources.mjs"
   workflow_dispatch:
 
 concurrency:
