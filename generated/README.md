@@ -4,7 +4,7 @@ These are **accepted experimental programs** written by the bounded ELDRITCH syn
 Each file has a matching verified source hash, an independent behavioral check,
 and a separate regression-test result in the persistent experimental journal.
 
-**Published source modules:** 357
+**Published source modules:** 381
 
 ## Larger / internal development programs
 
