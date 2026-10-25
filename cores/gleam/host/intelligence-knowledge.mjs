@@ -1,12 +1,12 @@
 // Bounded, durable knowledge graph. Uses the existing atomic JSON store.
 // This is a separate operator-owned graph, not the organism identity or journal.
 import { join } from "node:path";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, existsSync } from "node:fs";
 import { readJsonFile, writeAtomicJSON, withExclusive } from "./store.mjs";
 const valid = s => typeof s === "string" && /^[a-z][a-z0-9:_-]{0,79}$/.test(s);
 const file = dir => join(dir, "intelligence-knowledge.json");
 export function readKnowledge(dir) {
-  const data = readJsonFile(file(dir), null);
+  const data = existsSync(file(dir)) ? readJsonFile(file(dir), "Intelligence knowledge") : null;
   if (data === null) return { schema: 1, revision: 0, facts: [] };
   if (data.schema !== 1 || !Number.isSafeInteger(data.revision) ||
       data.revision < 0 || !Array.isArray(data.facts) || data.facts.length > 2048 ||
