@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseModule, synthesize } from './intelligence-synthesis.mjs';
 import { discoverCapabilityObjectives } from './intelligence-capability-discovery.mjs';
+import { syncVerifiedCapabilityKnowledge } from './intelligence-capability-memory.mjs';
 import { digest, readExperiments, recordExperiment } from './intelligence-development-memory.mjs';
 import { learnedStrategies } from './intelligence-acquisition.mjs';
 import { isolatedCheck } from './intelligence-experiment-isolation.mjs';
@@ -48,6 +49,7 @@ export function recoverDevelopment(dir) {
   } else if(event.type==='rollback') {
     if(event.previous) heads[event.id]=event.previous; else delete heads[event.id];
   }
+  syncVerifiedCapabilityKnowledge(dir,records);
   writeAtomicJSON(join(dir,'heads.json'),heads); return heads;
 }
 function diskBytes(dir) {
