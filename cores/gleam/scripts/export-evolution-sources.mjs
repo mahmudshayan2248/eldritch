@@ -46,7 +46,7 @@ writeFileSync(join(destination,'manifest.json'),JSON.stringify({
   schema:1,generatedBy:'ELDRITCH isolated self-evolution',
   accepted:entries.length,entries,
 },null,2)+'\n');
-const notable=entries.filter(x=>x.kind==='knowledge-index'||x.kind==='scheduler'||x.kind==='graph'||
+const notable=entries.filter(x=>x.kind==='backward-chain'||x.kind==='knowledge-index'||x.kind==='scheduler'||x.kind==='graph'||
   x.kind==='inference'||x.kind==='ranking'||x.kind==='refactor');
 const table=notable.map(x=>`| [${x.id}](./${x.source}) | ${x.purpose} | ${x.cases} | [Diff](./${x.diff}) |`).join('\n');
 const description=[
