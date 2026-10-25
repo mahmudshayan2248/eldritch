@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseModule, synthesize } from './intelligence-synthesis.mjs';
 import { discoverCapabilityObjectives, prioritizeCapabilityObjectives } from './intelligence-capability-discovery.mjs';
+import { discoverTextCapabilityObjectives } from './intelligence-text-capability.mjs';
 import { syncVerifiedCapabilityKnowledge } from './intelligence-capability-memory.mjs';
 import { digest, readExperiments, recordExperiment } from './intelligence-development-memory.mjs';
 import { learnedStrategies } from './intelligence-acquisition.mjs';
@@ -14,6 +15,7 @@ import { writeAtomicText, writeAtomicJSON, withExclusive } from './store.mjs';
 const host=fileURLToPath(new URL('.',import.meta.url));
 const oracle=readFileSync(join(host,'evolution-fixtures/oracle.mjs'),'utf8');
 const capabilityOracle=readFileSync(join(host,'evolution-fixtures/capability-oracle.mjs'),'utf8');
+const textCapabilityOracle=readFileSync(join(host,'evolution-fixtures/text-capability-oracle.mjs'),'utf8');
 const definitions=[
   {id:'generate-unique',kind:'unique',problem:'Stable unique capability missing in experimental store',benefit:12,strategies:['broken','scan','set'],baseline:null},
   {id:'optimize-inference',kind:'inference',problem:'Reasoner scans unrelated predicates during every join',benefit:11,strategies:['predicate-index'],baseline:'intelligence-reasoner.mjs'},
@@ -34,7 +36,8 @@ export function inspectDevelopment(dir) {
   const previouslyVerified=history.filter(x=>x.event.type==='accepted' && x.event.objective?.kind==='composed')
     .map(x=>x.event.objective.contract);
   const objectives=[...definitions, ...prioritizeCapabilityObjectives(
-    discoverCapabilityObjectives({accepted,exhausted,limit:144}),previouslyVerified)]
+    [...discoverCapabilityObjectives({accepted,exhausted,limit:112}),
+      ...discoverTextCapabilityObjectives({accepted,exhausted,limit:96})],previouslyVerified)]
     .filter(x=>!exhausted.has(x.id) && !accepted.has(x.id) && (!x.knowledge || learned.facts.some(f=>f.subject==='unique' && f.predicate==='strategy' && f.object==='set'))).map(spec=>({...spec,
     modules:spec.baseline?[spec.baseline]:[],successCriterion:['ranking','inference'].includes(spec.kind)||spec.knowledge?'Independent correctness passes and median latency improves by at least 5%':'Independent oracle passes every case and source changes',
     requiredTests:['syntax','independent-behavior','planner-core-regression'],resources:{cpu:1,memoryMb:128,timeoutMs:20000},dependencies:spec.knowledge?['select-set proof']:[],risks:['bounded template search','benchmark noise','container availability']}));
@@ -86,7 +89,10 @@ export function runDevelopment(dir, { iterations=5, seed=2248, maxDiskMb=32, max
         mkdirSync(stage,{recursive:true,mode:0o755}); chmodSync(stage,0o755);
         writeAtomicText(join(stage,'original.mjs'),original); chmodSync(join(stage,'original.mjs'),0o644);
         writeAtomicText(join(stage,'candidate.mjs'),candidate.source); chmodSync(join(stage,'candidate.mjs'),0o644);
-        writeAtomicText(join(stage,'oracle.mjs'),objective.kind==='composed'?capabilityOracle:oracle);
+        const selectedOracle=objective.kind==='composed'
+          ?(objective.contract.domain==='string-array'?textCapabilityOracle:capabilityOracle)
+          :oracle;
+        writeAtomicText(join(stage,'oracle.mjs'),selectedOracle);
         chmodSync(join(stage,'oracle.mjs'),0o644);
         if(objective.kind==='composed') {
           writeAtomicJSON(join(stage,'contract.json'),objective.contract);
