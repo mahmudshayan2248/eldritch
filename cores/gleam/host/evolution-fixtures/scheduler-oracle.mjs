@@ -43,9 +43,9 @@ const truth=(objectives,events,options)=>{
     const domain=item.contract?.domain??'system';
     const retry=failed[item.id]??0;
     found.push({id:item.id,
-      score:item.benefit*(1-(item.risk??0.1))-(item.cost??1)+
+      score:Math.round((item.benefit*(1-(item.risk??0.1))-(item.cost??1)+
         weights.novelty/(1+(domains[domain]??0))-
-        weights.failures*retry+weights.dependency*depends.length,
+        weights.failures*retry+weights.dependency*depends.length)*1e9)/1e9,
       domain,attempts:retry,risk:item.risk??0.1,cost:item.cost??1,
       cpu:item.resources?.cpu??1,memoryMb:item.resources?.memoryMb??128});
   }
