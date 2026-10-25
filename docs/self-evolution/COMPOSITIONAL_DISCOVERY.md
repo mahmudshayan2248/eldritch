@@ -9,7 +9,9 @@ versioned store.
 
 `intelligence-capability-discovery.mjs` composes independent dimensions:
 six numeric input filters, six numeric transformations, optional deduplication,
-and six result operators (sum, count, min, max, sorted, average). Discovery
+and six result operators (sum, count, min, max, sorted, average). A second
+string-array grammar adds six filters, five transformations and five terminal
+operators (count, sorting, joining, first and last). Discovery
 calculates outputs on a seeded fixture corpus and rejects behaviorally
 duplicate signatures before assigning stable content-derived objective IDs.
 The set has well over 100 distinct observed behaviors. Similar results on
@@ -22,7 +24,7 @@ favor operators not yet covered, providing a small evidence-based development
 priority bonus. Synthesis constructs an ESTree program via a compositional
 operator grammar and generates executable JavaScript.
 
-These are real generated modules that operate on numeric arrays. They are
+These are real generated modules that operate on numeric and text arrays. They are
 **not** demonstrations of unconstrained arbitrary algorithm discovery,
 natural-language programming, or model-based code generation.
 
@@ -31,8 +33,8 @@ natural-language programming, or model-based code generation.
 Every generated candidate is installed only in the versioned experimental
 store, checked for syntax, evaluated in the established Docker environment
 with no network, and tested against a separately implemented held-out
-contract interpreter. The checker runs 142 deterministic edge and
-pseudo-random cases, with additional timing samples. The existing core
+contract interpreter. The numeric checker runs 142 deterministic edge and pseudo-random cases and
+the textual checker runs 141 cases, with additional timing samples. The existing core
 regression suite runs independently. Failed code does not become an
 accepted head. A candidate may still fail for a discovered edge case.
 
@@ -53,6 +55,7 @@ cd cores/gleam
 npm ci --ignore-scripts
 node --test host/intelligence-capability-discovery.test.mjs
 node --test host/intelligence-capability-memory.test.mjs
+node --test host/intelligence-text-capability.test.mjs
 node --test host/*.test.mjs
 ```
 
