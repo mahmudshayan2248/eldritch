@@ -67,7 +67,8 @@ test('inspector generates new objectives after the original fixed registry is ex
   try {
     for(const id of ['generate-unique','optimize-inference','optimize-ranking',
       'refactor-planner','generate-reachability','learned-unique',
-      'generate-development-scheduler','generate-knowledge-index'])
+      'generate-development-scheduler','generate-knowledge-index',
+      'generate-backward-chainer'])
       recordExperiment(dir,{type:'exhausted',id});
     const inspected=inspectDevelopment(dir);
     assert.equal(inspected.selected.kind,'composed');
