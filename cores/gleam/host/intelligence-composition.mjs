@@ -28,7 +28,7 @@ const textFilters={
 const textMaps={
   identity:'value',lowercase:'value.toLowerCase()',
   uppercase:'value.toUpperCase()',trim:'value.trim()',
-  reverse:"value.split('').reverse().join('')",
+  reverse:"Array.from(value).reverse().join('')",
 };
 const textTerminals={
   count:'result.length',
