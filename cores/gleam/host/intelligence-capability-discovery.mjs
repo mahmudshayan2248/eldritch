@@ -78,3 +78,21 @@ export function discoverCapabilityObjectives({accepted=new Set(),exhausted=new S
   }
   return found;
 }
+
+export function prioritizeCapabilityObjectives(objectives,completedContracts=[]) {
+  if(!Array.isArray(objectives)||!Array.isArray(completedContracts))throw Error('Invalid discovery evidence');
+  const dimensions=['filter','map','terminal'];
+  const known=Object.fromEntries(dimensions.map(key=>[key,new Set(completedContracts.map(c=>c?.[key]).filter(Boolean))]));
+  const pairs=new Set(completedContracts.filter(Boolean).map(c=>c.filter+':'+c.map));
+  return objectives.map(objective=>{
+    const contract=objective.contract;
+    const missing=dimensions.filter(key=>!known[key].has(contract[key]));
+    const freshPair=!pairs.has(contract.filter+':'+contract.map);
+    // Keep registry objectives ahead of newly composed capability searches,
+    // but favor broad operator coverage over repetitive near-duplicates.
+    const priority=4+missing.length*0.18+(freshPair?0.08:0);
+    return {...objective,benefit:priority,
+      discovery:{...objective.discovery,novelDimensions:missing,
+        novelOperatorPair:freshPair,priorCapabilities:completedContracts.length}};
+  });
+}
