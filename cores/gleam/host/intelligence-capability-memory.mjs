@@ -45,7 +45,7 @@ export function syncVerifiedCapabilityKnowledge(dir,records) {
   for(const row of records)for(const fact of capabilityFacts(row.event)){
     const key=JSON.stringify([fact.subject,fact.predicate,fact.object]);
     if(existing.has(key))continue;
-    if(graph.facts.length>=2048)throw Error('Verified knowledge capacity exhausted');
+    if(graph.facts.length>=16384)throw Error('Verified knowledge capacity exhausted');
     graph.facts.push(fact);existing.add(key);added++;
   }
   if(added)writeAtomicJSON(join(dir,'development-knowledge.json'),graph);
