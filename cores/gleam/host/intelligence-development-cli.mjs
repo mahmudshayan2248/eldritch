@@ -6,9 +6,10 @@ import { listVerifiedCapabilities, executeVerifiedCapability,
   analyzeDevelopmentWithGeneratedCode } from './intelligence-capability-runtime.mjs';
 import { readExperiments } from './intelligence-development-memory.mjs';
 import { queryVerifiedKnowledge, auditVerifiedKnowledge } from './intelligence-knowledge-runtime.mjs';
+import { proveVerifiedGoal, auditDevelopmentReasoning } from './intelligence-proof-runtime.mjs';
 import { ingestReference, knowledgeStats, learnedStrategies } from './intelligence-acquisition.mjs';
 const [command, directory, ...args]=process.argv.slice(2);
-if(!directory) throw Error('Usage: node host/intelligence-development-cli.mjs run|inspect|plan|capabilities|apply|telemetry|query-knowledge|audit-knowledge|resume|ingest|knowledge STORE [ARGS]');
+if(!directory) throw Error('Usage: node host/intelligence-development-cli.mjs run|inspect|plan|capabilities|apply|telemetry|query-knowledge|audit-knowledge|prove-goal|audit-reasoning|resume|ingest|knowledge STORE [ARGS]');
 const dir=resolve(directory); mkdirSync(dir,{recursive:true});
 const abort=new AbortController();
 process.on('SIGINT',()=>abort.abort()); process.on('SIGTERM',()=>abort.abort());
@@ -33,6 +34,11 @@ else if(command==='apply') {
 }
 else if(command==='telemetry') result=analyzeDevelopmentWithGeneratedCode(dir);
 else if(command==='audit-knowledge') result=auditVerifiedKnowledge(dir);
+else if(command==='audit-reasoning') result=auditDevelopmentReasoning(dir);
+else if(command==='prove-goal') {
+  if(!args[0])throw Error('Usage: prove-goal STORE JSON_REQUEST_FILE');
+  result=proveVerifiedGoal(dir,JSON.parse(readFileSync(resolve(args[0]),'utf8')));
+}
 else if(command==='query-knowledge') {
   if(!args[0])throw Error('Usage: query-knowledge STORE JSON_REQUEST_FILE');
   result=queryVerifiedKnowledge(dir,JSON.parse(readFileSync(resolve(args[0]),'utf8')));
