@@ -152,8 +152,14 @@ jobs:
             (cd "$RUNNER_TEMP/state-branch" && git switch --orphan state-update)
           fi
           cp "$RUNNER_TEMP/experiment-persistence/eldritch-state.tar.gz" "$RUNNER_TEMP/state-branch/state.tar.gz"
+          mkdir -p "$RUNNER_TEMP/source-export-store"
+          tar -xzf "$RUNNER_TEMP/state-branch/state.tar.gz" \
+            -C "$RUNNER_TEMP/source-export-store" --no-same-owner --no-same-permissions
+          rm -rf "$RUNNER_TEMP/state-branch/generated"
+          node cores/gleam/scripts/export-evolution-sources.mjs \
+            "$RUNNER_TEMP/source-export-store" "$RUNNER_TEMP/state-branch/generated"
           cd "$RUNNER_TEMP/state-branch"
-          git add state.tar.gz
+          git add state.tar.gz generated
           if git diff --cached --quiet; then
             echo "Experiment store unchanged"
             exit 0
