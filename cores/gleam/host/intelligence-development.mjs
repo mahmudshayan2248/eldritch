@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseModule, synthesize } from './intelligence-synthesis.mjs';
-import { discoverCapabilityObjectives } from './intelligence-capability-discovery.mjs';
+import { discoverCapabilityObjectives, prioritizeCapabilityObjectives } from './intelligence-capability-discovery.mjs';
 import { syncVerifiedCapabilityKnowledge } from './intelligence-capability-memory.mjs';
 import { digest, readExperiments, recordExperiment } from './intelligence-development-memory.mjs';
 import { learnedStrategies } from './intelligence-acquisition.mjs';
@@ -31,7 +31,10 @@ export function inspectDevelopment(dir) {
   const history=readExperiments(dir), accepted=new Set(history.filter(x=>x.event.type==='accepted').map(x=>x.event.objective.id));
   const learned=learnedStrategies(dir);
   const exhausted=new Set(history.filter(x=>x.event.type==='exhausted').map(x=>x.event.id));
-  const objectives=[...definitions, ...discoverCapabilityObjectives({accepted,exhausted,limit:144})]
+  const previouslyVerified=history.filter(x=>x.event.type==='accepted' && x.event.objective?.kind==='composed')
+    .map(x=>x.event.objective.contract);
+  const objectives=[...definitions, ...prioritizeCapabilityObjectives(
+    discoverCapabilityObjectives({accepted,exhausted,limit:144}),previouslyVerified)]
     .filter(x=>!exhausted.has(x.id) && !accepted.has(x.id) && (!x.knowledge || learned.facts.some(f=>f.subject==='unique' && f.predicate==='strategy' && f.object==='set'))).map(spec=>({...spec,
     modules:spec.baseline?[spec.baseline]:[],successCriterion:['ranking','inference'].includes(spec.kind)||spec.knowledge?'Independent correctness passes and median latency improves by at least 5%':'Independent oracle passes every case and source changes',
     requiredTests:['syntax','independent-behavior','planner-core-regression'],resources:{cpu:1,memoryMb:128,timeoutMs:20000},dependencies:spec.knowledge?['select-set proof']:[],risks:['bounded template search','benchmark noise','container availability']}));
