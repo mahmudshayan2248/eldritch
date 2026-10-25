@@ -18,6 +18,7 @@ const oracle=readFileSync(join(host,'evolution-fixtures/oracle.mjs'),'utf8');
 const capabilityOracle=readFileSync(join(host,'evolution-fixtures/capability-oracle.mjs'),'utf8');
 const textCapabilityOracle=readFileSync(join(host,'evolution-fixtures/text-capability-oracle.mjs'),'utf8');
 const schedulerOracle=readFileSync(join(host,'evolution-fixtures/scheduler-oracle.mjs'),'utf8');
+const knowledgeIndexOracle=readFileSync(join(host,'evolution-fixtures/knowledge-index-oracle.mjs'),'utf8');
 const definitions=[
   {id:'generate-unique',kind:'unique',problem:'Stable unique capability missing in experimental store',benefit:12,strategies:['broken','scan','set'],baseline:null},
   {id:'optimize-inference',kind:'inference',problem:'Reasoner scans unrelated predicates during every join',benefit:11,strategies:['predicate-index'],baseline:'intelligence-reasoner.mjs'},
@@ -25,6 +26,7 @@ const definitions=[
   {id:'refactor-planner',kind:'refactor',problem:'Planner traversal names need explicit active-node semantics',benefit:6,strategies:['rename'],baseline:'intelligence-planner.mjs'},
   {id:'generate-reachability',kind:'graph',problem:'Missing executable graph goal-query module',benefit:9,strategies:['bfs'],baseline:null},
   {id:'generate-development-scheduler',kind:'scheduler',problem:'Development objective selection lacks experiment-history, dependency, resource and domain-coverage scheduling',benefit:7,strategies:['balanced','coverage','throughput'],baseline:null},
+  {id:'generate-knowledge-index',kind:'knowledge-index',problem:'Verified acquired knowledge needs fast evidence-backed query, statistics and graph path retrieval',benefit:9,strategies:['indexed','scanning'],baseline:null},
   {id:'learned-unique',kind:'unique',problem:'Quadratic duplicate detection in experimental fixture',benefit:8,strategies:['set'],baseline:'evolution-fixtures/unique-scan.mjs',knowledge:true},
 ];
 export function inspectDevelopment(dir) {
@@ -99,7 +101,8 @@ export function runDevelopment(dir, { iterations=5, seed=2248, maxDiskMb=32, max
         mkdirSync(stage,{recursive:true,mode:0o755}); chmodSync(stage,0o755);
         writeAtomicText(join(stage,'original.mjs'),original); chmodSync(join(stage,'original.mjs'),0o644);
         writeAtomicText(join(stage,'candidate.mjs'),candidate.source); chmodSync(join(stage,'candidate.mjs'),0o644);
-        const selectedOracle=objective.kind==='scheduler'?schedulerOracle:
+        const selectedOracle=objective.kind==='knowledge-index'?knowledgeIndexOracle:
+          objective.kind==='scheduler'?schedulerOracle:
           objective.kind==='composed'
           ?(objective.contract.domain==='string-array'?textCapabilityOracle:capabilityOracle)
           :oracle;
