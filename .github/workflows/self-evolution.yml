@@ -55,6 +55,12 @@ jobs:
         run: |
           npm ci --ignore-scripts
           gleam build --target javascript
+      - name: Verify recovered journal and record starting count
+        working-directory: cores/gleam
+        run: |
+          node host/intelligence-development-cli.mjs resume "$RUNNER_TEMP/eldritch-state"
+          BEFORE_CYCLES=$(node --input-type=module -e 'import {readExperiments} from "./host/intelligence-development-memory.mjs"; console.log(readExperiments(process.argv[1]).filter(x=>x.event.type==="objective").length)' "$RUNNER_TEMP/eldritch-state")
+          echo "PREVIOUS_CYCLES=$BEFORE_CYCLES" >> "$GITHUB_ENV"
       - name: Prepare Docker isolation
         run: |
           docker info >/dev/null
@@ -80,7 +86,8 @@ jobs:
           const knowledge=knowledgeStats(dir);
           const summary=[
             '## ELDRITCH self-evolution — actual persisted totals',
-            '- Objective cycles: '+cycles,
+            '- Total objective cycles in store: '+cycles,
+            '- New objective cycles this run: '+(cycles-Number(process.env.PREVIOUS_CYCLES||0)),
             '- Accepted rewrites: '+accepted,
             '- Rejected candidates: '+rejected,
             '- Knowledge facts: '+knowledge.facts,
