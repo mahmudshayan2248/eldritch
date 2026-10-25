@@ -22,8 +22,9 @@ export function evaluateIntelligence({ facts, rules, goal, steps, actions,
       explanation: "Conclusions depend on supplied premises and rules, not verified truth",
     },
   };
-  return { ...result, benchmark: { elapsedMs: performance.now() - start,
-    factsPerMs: reasoning.facts.length / Math.max(0.001, performance.now() - start) } };
+  const elapsedMs = performance.now() - start;
+  return { ...result, benchmark: { elapsedMs,
+    factsPerMs: reasoning.facts.length / Math.max(0.001, elapsedMs) } };
 }
 
 export function evaluateStoredKnowledge(dir, input) {
