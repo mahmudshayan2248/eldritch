@@ -91,6 +91,24 @@ jobs:
             '- Selected objective: '+(plan.selected??'none remaining')+'\\n'+
             '- Available objectives: '+plan.outstandingObjectives+'\\n');
           NODE
+      - name: Use self-generated code for actual experiment telemetry
+        working-directory: cores/gleam
+        run: |
+          node host/intelligence-development-cli.mjs telemetry "$RUNNER_TEMP/eldritch-state" > "$RUNNER_TEMP/development-telemetry.json"
+          node --input-type=module <<'NODE'
+          import { readFileSync, appendFileSync } from 'node:fs';
+          const telemetry=JSON.parse(readFileSync(process.env.RUNNER_TEMP+'/development-telemetry.json','utf8'));
+          if(telemetry.engine!=='eldritch-generated-numeric-aggregation'||
+            telemetry.verifiedAgainstIndependentSum!==true||
+            !Number.isFinite(telemetry.totalMedianMs))
+            throw Error('Real generated-code telemetry validation failed');
+          console.log('REAL GENERATED TELEMETRY',JSON.stringify(telemetry));
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+            '\\n### Real generated-code telemetry\\n'+
+            '- Verified generated capability: '+telemetry.objective+'\\n'+
+            '- Accepted benchmark readings processed: '+telemetry.samples+'\\n'+
+            '- Sum of heterogeneous per-operation medians: '+telemetry.totalMedianMs+' ms\\n');
+          NODE
       - name: Summarize independently recorded results
         if: always()
         working-directory: cores/gleam
