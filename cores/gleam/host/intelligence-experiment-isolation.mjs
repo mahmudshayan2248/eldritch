@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 export function isolatedCheck(stage, kind, { image = 'node@sha256:55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205', timeoutMs = 20000, memoryMb = 128, cpus = 1 } = {}) {
-  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 60000 || !Number.isSafeInteger(memoryMb) || memoryMb < 64 || memoryMb > 512 || !Number.isFinite(cpus) || cpus <= 0 || cpus > 2 || !['ranking','refactor','unique','graph','inference'].includes(kind)) throw Error('Invalid isolation budget');
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 60000 || !Number.isSafeInteger(memoryMb) || memoryMb < 64 || memoryMb > 512 || !Number.isFinite(cpus) || cpus <= 0 || cpus > 2 || !['ranking','refactor','unique','graph','inference','composed'].includes(kind)) throw Error('Invalid isolation budget');
   const name='eldritch-experiment-'+randomUUID();
   const dockerEnv = { ...process.env };
   for (const key of ['DOCKER_HOST','DOCKER_CONTEXT','DOCKER_TLS','DOCKER_TLS_VERIFY','DOCKER_CERT_PATH']) delete dockerEnv[key];
