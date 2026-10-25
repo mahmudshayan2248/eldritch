@@ -133,7 +133,7 @@ jobs:
             (cd "$RUNNER_TEMP/state-branch" && git switch -c state-update)
           else
             git worktree add --detach "$RUNNER_TEMP/state-branch"
-            (cd "$RUNNER_TEMP/state-branch" && git switch --orphan state-update && git rm -rf --quiet .)
+            (cd "$RUNNER_TEMP/state-branch" && git switch --orphan state-update)
           fi
           cp "$RUNNER_TEMP/experiment-persistence/eldritch-state.tar.gz" "$RUNNER_TEMP/state-branch/state.tar.gz"
           cd "$RUNNER_TEMP/state-branch"
