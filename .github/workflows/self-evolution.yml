@@ -89,6 +89,10 @@ jobs:
             events.filter(x=>x.type==='accepted' && x.objective?.contract?.domain===domain).length]));
           const rejected=events.filter(x=>x.type==='rejected').length;
           const cycles=events.filter(x=>x.type==='objective').length;
+          const schedulerDecisions=events.filter(x=>x.type==='objective' &&
+            x.selectionEngine==='docker-verified-generated-scheduler').length;
+          const lastSchedulerChoice=events.filter(x=>x.type==='objective' &&
+            x.selectionEngine==='docker-verified-generated-scheduler').at(-1)?.objective?.id??'none';
           const knowledge=knowledgeStats(dir);
           const summary=[
             '## ELDRITCH self-evolution — actual persisted totals',
@@ -98,6 +102,8 @@ jobs:
             '- Verified synthesized capabilities: '+acceptedCapabilities,
             '- Numeric capabilities: '+byDomain['number-array'],
             '- Text capabilities: '+byDomain['string-array'],
+            '- Actual decisions made by self-generated scheduler: '+schedulerDecisions,
+            '- Latest self-generated scheduler choice: '+lastSchedulerChoice,
             '- Rejected candidates: '+rejected,
             '- Knowledge facts: '+knowledge.facts,
             '- Current run reported separately in experiment logs.',
