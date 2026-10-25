@@ -3,6 +3,7 @@ import { parse } from 'acorn';
 import { generate } from 'astring';
 import { synthesizeComposition } from './intelligence-composition.mjs';
 import { compileDevelopmentScheduler } from './intelligence-scheduler-synthesis.mjs';
+import { synthesizeKnowledgeIndex } from './intelligence-knowledge-synthesis.mjs';
 export const parseModule = source => parse(source, { ecmaVersion: 2022, sourceType: 'module' });
 export function walk(node, visit) {
   if (!node || typeof node !== 'object') return;
@@ -14,6 +15,10 @@ export function walk(node, visit) {
 }
 const expression = source => parseModule(`const result = ${source};`).body[0].declarations[0].init;
 export function synthesize(spec, source, strategy) {
+  if(spec.kind==='knowledge-index') {
+    if(source!=='')throw Error('Knowledge index must be a new generated experimental module');
+    return synthesizeKnowledgeIndex({strategy});
+  }
   if (spec.kind === 'scheduler') {
     if(source!=='')throw Error('Scheduler is generated as a new experimental module');
     return compileDevelopmentScheduler({policy:strategy});
