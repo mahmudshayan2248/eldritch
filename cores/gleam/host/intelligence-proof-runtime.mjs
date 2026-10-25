@@ -152,10 +152,11 @@ export function proveVerifiedGoal(dir,request) {
         (result.error?.message??result.stderr??'unknown').slice(0,500));
     const report=JSON.parse(result.stdout.trim());
     const factIndexes=independentlyVerify(facts,rules,request.goal,report,options);
-    return {engine:'docker-verified-generated-backward-chainer',
+    return {...report,
+      engine:'docker-verified-generated-backward-chainer',
       verifiedAgainstPersistentFacts:true,
       sourceSha256:head.hash,sourceFactIndexes:factIndexes,
-      isolation:'docker-no-network-readonly',...report};
+      isolation:'docker-no-network-readonly'};
   } finally {rmSync(stage,{recursive:true,force:true});}
 }
 
