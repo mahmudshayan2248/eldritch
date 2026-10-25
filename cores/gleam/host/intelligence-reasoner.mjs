@@ -1,7 +1,7 @@
 // ELDRITCH native intelligence: deterministic symbolic forward chaining.
 // This module has no I/O, no eval, and no autonomous external side effects.
 const name = x => typeof x === "string" && /^[a-z][a-z0-9:_-]{0,79}$/.test(x);
-const term = x => name(x) || (typeof x === "string" && /^\\$[a-z][a-z0-9_]{0,39}$/.test(x));
+const term = x => name(x) || (typeof x === "string" && /^\$[a-z][a-z0-9_]{0,39}$/.test(x));
 const atom = x => x && term(x.subject) && term(x.predicate) && term(x.object);
 const key = x => JSON.stringify([x.subject, x.predicate, x.object]);
 export function inferFacts(facts, rules, { maxRounds = 12, maxFacts = 2048 } = {}) {
