@@ -1,6 +1,7 @@
 // Bounded AST synthesis. Strategies return syntax trees, never string substitutions.
 import { parse } from 'acorn';
 import { generate } from 'astring';
+import { synthesizeComposition } from './intelligence-composition.mjs';
 export const parseModule = source => parse(source, { ecmaVersion: 2022, sourceType: 'module' });
 export function walk(node, visit) {
   if (!node || typeof node !== 'object') return;
@@ -12,6 +13,10 @@ export function walk(node, visit) {
 }
 const expression = source => parseModule(`const result = ${source};`).body[0].declarations[0].init;
 export function synthesize(spec, source, strategy) {
+  if (spec.kind === 'composed') {
+    if (strategy !== 'compose-ast' || source !== '') throw Error('Invalid composition synthesis strategy');
+    return synthesizeComposition(spec.contract);
+  }
   let tree = parseModule(source);
   if (spec.kind === 'ranking' && strategy === 'fused') {
     const fn=tree.body.find(n=>n.type==='ExportNamedDeclaration' && n.declaration?.id?.name==='chooseAction')?.declaration;
