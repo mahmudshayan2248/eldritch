@@ -7,6 +7,7 @@ import { parseModule, synthesize } from './intelligence-synthesis.mjs';
 import { discoverCapabilityObjectives, prioritizeCapabilityObjectives } from './intelligence-capability-discovery.mjs';
 import { discoverTextCapabilityObjectives } from './intelligence-text-capability.mjs';
 import { syncVerifiedCapabilityKnowledge } from './intelligence-capability-memory.mjs';
+import { chooseVerifiedDevelopmentObjective } from './intelligence-scheduler-runtime.mjs';
 import { digest, readExperiments, recordExperiment } from './intelligence-development-memory.mjs';
 import { learnedStrategies } from './intelligence-acquisition.mjs';
 import { isolatedCheck } from './intelligence-experiment-isolation.mjs';
@@ -16,12 +17,14 @@ const host=fileURLToPath(new URL('.',import.meta.url));
 const oracle=readFileSync(join(host,'evolution-fixtures/oracle.mjs'),'utf8');
 const capabilityOracle=readFileSync(join(host,'evolution-fixtures/capability-oracle.mjs'),'utf8');
 const textCapabilityOracle=readFileSync(join(host,'evolution-fixtures/text-capability-oracle.mjs'),'utf8');
+const schedulerOracle=readFileSync(join(host,'evolution-fixtures/scheduler-oracle.mjs'),'utf8');
 const definitions=[
   {id:'generate-unique',kind:'unique',problem:'Stable unique capability missing in experimental store',benefit:12,strategies:['broken','scan','set'],baseline:null},
   {id:'optimize-inference',kind:'inference',problem:'Reasoner scans unrelated predicates during every join',benefit:11,strategies:['predicate-index'],baseline:'intelligence-reasoner.mjs'},
   {id:'optimize-ranking',kind:'ranking',problem:'Comparator repeatedly constructs locale ordering',benefit:10,strategies:['collator','fused'],baseline:'intelligence-planner.mjs'},
   {id:'refactor-planner',kind:'refactor',problem:'Planner traversal names need explicit active-node semantics',benefit:6,strategies:['rename'],baseline:'intelligence-planner.mjs'},
   {id:'generate-reachability',kind:'graph',problem:'Missing executable graph goal-query module',benefit:9,strategies:['bfs'],baseline:null},
+  {id:'generate-development-scheduler',kind:'scheduler',problem:'Development objective selection lacks experiment-history, dependency, resource and domain-coverage scheduling',benefit:7,strategies:['balanced','coverage','throughput'],baseline:null},
   {id:'learned-unique',kind:'unique',problem:'Quadratic duplicate detection in experimental fixture',benefit:8,strategies:['set'],baseline:'evolution-fixtures/unique-scan.mjs',knowledge:true},
 ];
 export function inspectDevelopment(dir) {
@@ -72,9 +75,16 @@ export function runDevelopment(dir, { iterations=5, seed=2248, maxDiskMb=32, max
     const start=Date.now(), outcomes=[];
     for(let iteration=0;iteration<iterations;iteration++) {
       if(signal?.aborted || Date.now()-start>maxWallMs || diskBytes(dir)>maxDiskMb*1024*1024) break;
-      const inspection=inspectDevelopment(dir), objective=inspection.selected;
-      if(!objective) break;
-      recordExperiment(dir,{type:'objective',objective,seed,plan:inspection.plan,proofs:inspection.proofs});
+      const inspection=inspectDevelopment(dir);
+      if(!inspection.selected) break;
+      const selection=chooseVerifiedDevelopmentObjective(
+        dir,recoverDevelopment(dir),inspection,
+        readExperiments(dir).map(record=>record.event));
+      const objective=selection.selected;
+      if(!objective)break;
+      recordExperiment(dir,{type:'objective',objective,seed,plan:inspection.plan,
+        proofs:inspection.proofs,selectionEngine:selection.engine,
+        selectionEvidence:selection.evidence});
       const original=objective.baseline?readFileSync(join(host,objective.baseline),'utf8'):'';
       let winner=null;
       const rejected=new Set(readExperiments(dir).filter(x=>x.event.type==='rejected').map(x=>x.event.afterHash));
@@ -89,13 +99,15 @@ export function runDevelopment(dir, { iterations=5, seed=2248, maxDiskMb=32, max
         mkdirSync(stage,{recursive:true,mode:0o755}); chmodSync(stage,0o755);
         writeAtomicText(join(stage,'original.mjs'),original); chmodSync(join(stage,'original.mjs'),0o644);
         writeAtomicText(join(stage,'candidate.mjs'),candidate.source); chmodSync(join(stage,'candidate.mjs'),0o644);
-        const selectedOracle=objective.kind==='composed'
+        const selectedOracle=objective.kind==='scheduler'?schedulerOracle:
+          objective.kind==='composed'
           ?(objective.contract.domain==='string-array'?textCapabilityOracle:capabilityOracle)
           :oracle;
         writeAtomicText(join(stage,'oracle.mjs'),selectedOracle);
         chmodSync(join(stage,'oracle.mjs'),0o644);
-        if(objective.kind==='composed') {
-          writeAtomicJSON(join(stage,'contract.json'),objective.contract);
+        if(objective.kind==='composed'||objective.kind==='scheduler') {
+          writeAtomicJSON(join(stage,'contract.json'),
+            objective.kind==='scheduler'?{policy:strategy}:objective.contract);
           chmodSync(join(stage,'contract.json'),0o644);
         }
         const diff=spawnSync('git',['diff','--no-index','--','original.mjs','candidate.mjs'],{cwd:stage,encoding:'utf8',maxBuffer:256000});
