@@ -101,14 +101,18 @@ jobs:
           const telemetry=JSON.parse(readFileSync(process.env.RUNNER_TEMP+'/development-telemetry.json','utf8'));
           if(telemetry.engine!=='eldritch-generated-numeric-aggregation'||
             telemetry.verifiedAgainstIndependentSum!==true||
-            !Number.isFinite(telemetry.totalMedianMs))
+            !Number.isFinite(telemetry.totalMedianMs)||
+            telemetry.reasoningGate?.proved!==true||
+            telemetry.reasoningGate?.sourceFactIndexes?.length!==5)
             throw Error('Real generated-code telemetry validation failed');
           console.log('REAL GENERATED TELEMETRY',JSON.stringify(telemetry));
           appendFileSync(process.env.GITHUB_STEP_SUMMARY,
             '\\n### Real generated-code telemetry\\n'+
             '- Verified generated capability: '+telemetry.objective+'\\n'+
             '- Accepted benchmark readings processed: '+telemetry.samples+'\\n'+
-            '- Sum of heterogeneous per-operation medians: '+telemetry.totalMedianMs+' ms\\n');
+            '- Sum of heterogeneous per-operation medians: '+telemetry.totalMedianMs+' ms\\n'+
+            '- Generated proof engine authorized this telemetry operation: '+telemetry.reasoningGate.proved+'\\n'+
+            '- Evidence fact indexes: '+telemetry.reasoningGate.sourceFactIndexes.join(', ')+'\\n');
           NODE
       - name: Verify ELDRITCH answers from its real knowledge graph
         working-directory: cores/gleam
