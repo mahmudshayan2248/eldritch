@@ -85,6 +85,8 @@ jobs:
           const events=readExperiments(dir,{recoverTail:true}).map(row=>row.event);
           const accepted=events.filter(x=>x.type==='accepted').length;
           const acceptedCapabilities=events.filter(x=>x.type==='accepted' && x.objective?.kind==='composed').length;
+          const byDomain=Object.fromEntries(['number-array','string-array'].map(domain=>[domain,
+            events.filter(x=>x.type==='accepted' && x.objective?.contract?.domain===domain).length]));
           const rejected=events.filter(x=>x.type==='rejected').length;
           const cycles=events.filter(x=>x.type==='objective').length;
           const knowledge=knowledgeStats(dir);
@@ -94,6 +96,8 @@ jobs:
             '- New objective cycles this run: '+(cycles-Number(process.env.PREVIOUS_CYCLES||0)),
             '- Accepted rewrites: '+accepted,
             '- Verified synthesized capabilities: '+acceptedCapabilities,
+            '- Numeric capabilities: '+byDomain['number-array'],
+            '- Text capabilities: '+byDomain['string-array'],
             '- Rejected candidates: '+rejected,
             '- Knowledge facts: '+knowledge.facts,
             '- Current run reported separately in experiment logs.',
