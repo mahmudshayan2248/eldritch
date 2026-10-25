@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { readExperiments, digest } from './intelligence-development-memory.mjs';
 import { recoverDevelopment } from './intelligence-development.mjs';
+import { proveVerifiedGoal } from './intelligence-proof-runtime.mjs';
 const host=fileURLToPath(new URL('.',import.meta.url));
 const image='node@sha256:55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205';
 const validId=s=>typeof s==='string'&&/^[a-z][a-z0-9:_-]{0,79}$/.test(s);
@@ -82,6 +83,15 @@ export function analyzeDevelopmentWithGeneratedCode(dir){
     x.contract.map==='identity'&&x.contract.terminal==='sum'&&
     x.contract.distinct===false);
   if(!selected)throw Error('Required verified numeric reducer has not been developed');
+  // Phase 28: if the learned proof engine exists, it must establish the
+  // reducer's eligibility from REAL separately verified capability facts.
+  const proofAvailable=Boolean(recoverDevelopment(dir)['generate-backward-chainer']);
+  const reasoning=proofAvailable?proveVerifiedGoal(dir,{
+    goal:{subject:selected.id,predicate:'can-process',object:'performance-metrics'},
+    options:{minConfidence:1,maxDepth:6,maxSteps:256}
+  }):null;
+  if(reasoning&&!reasoning.proved)
+    throw Error('Generated telemetry reducer lacks sourced proof of eligibility');
   const readings=readExperiments(dir).map(x=>x.event)
     .filter(x=>x.type==='accepted'&&
       Number.isFinite(x.check?.medianMs))
@@ -94,5 +104,10 @@ export function analyzeDevelopmentWithGeneratedCode(dir){
     throw Error('Generated telemetry aggregation failed independent host cross-check');
   return {engine:'eldritch-generated-numeric-aggregation',
     objective:executed.id,samples:readings.length,totalMedianMs:executed.result,
-    verifiedAgainstIndependentSum:true,sourceSha256:executed.sourceSha256};
+    verifiedAgainstIndependentSum:true,sourceSha256:executed.sourceSha256,
+    reasoningGate:reasoning?{
+      engine:reasoning.engine,goal:reasoning.goal,
+      sourceFactIndexes:reasoning.sourceFactIndexes,
+      proved:reasoning.proved,sourceSha256:reasoning.sourceSha256
+    }:null};
 }
