@@ -109,6 +109,32 @@ jobs:
             '- Accepted benchmark readings processed: '+telemetry.samples+'\\n'+
             '- Sum of heterogeneous per-operation medians: '+telemetry.totalMedianMs+' ms\\n');
           NODE
+      - name: Verify ELDRITCH answers from its real knowledge graph
+        working-directory: cores/gleam
+        run: |
+          node host/intelligence-development-cli.mjs audit-knowledge "$RUNNER_TEMP/eldritch-state" > "$RUNNER_TEMP/knowledge-audit.json"
+          node --input-type=module <<'NODE'
+          import { readFileSync, appendFileSync } from 'node:fs';
+          const report=JSON.parse(readFileSync(process.env.RUNNER_TEMP+'/knowledge-audit.json','utf8'));
+          if(report.engine!=='docker-verified-generated-knowledge-index'||
+             report.verifiedAgainstPersistentFacts!==true||
+             report.proofHops!==1||!report.matchedFacts||
+             !Number.isInteger(report.persistentFacts)||report.persistentFacts<2)
+            throw Error('Generated knowledge index did not prove real durable capability provenance');
+          console.log('VERIFIED GENERATED KNOWLEDGE QUERY',JSON.stringify(report));
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY,[
+            '',
+            '### Phase 27 — Real evidence-backed generated knowledge query',
+            '- Self-generated knowledge index: '+report.engine,
+            '- Recovered persistent facts: '+report.persistentFacts,
+            '- Queried actual generated capability: '+report.capability,
+            '- Facts found for capability: '+report.matchedFacts,
+            '- Verified evidence hops: '+report.proofHops,
+            '- Cited fact indexes: '+report.citedFactIndexes.join(', '),
+            '- Independent durable-fact cross-check: PASS',
+            '',
+          ].join('\\n'));
+          NODE
       - name: Summarize independently recorded results
         if: always()
         working-directory: cores/gleam
@@ -131,6 +157,8 @@ jobs:
           const lastSchedulerChoice=events.filter(x=>x.type==='objective' &&
             x.selectionEngine==='docker-verified-generated-scheduler').at(-1)?.objective?.id??'none';
           const knowledge=knowledgeStats(dir);
+          const indexedKnowledge=events.filter(x=>x.type==='accepted'&&
+            x.objective?.kind==='knowledge-index').length;
           const summary=[
             '## ELDRITCH self-evolution — actual persisted totals',
             '- Total objective cycles in store: '+cycles,
@@ -143,6 +171,7 @@ jobs:
             '- Latest self-generated scheduler choice: '+lastSchedulerChoice,
             '- Rejected candidates: '+rejected,
             '- Knowledge facts: '+knowledge.facts,
+            '- Accepted knowledge-index modules: '+indexedKnowledge,
             '- Current run reported separately in experiment logs.',
             '- Registry exhaustion produces no invented cycles.',
           ].join('\n')+'\n';
