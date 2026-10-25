@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { synthesizeComposition } from './intelligence-composition.mjs';
+import { synthesizeBackwardChainer } from './intelligence-proof-synthesis.mjs';
 import { digest, recordExperiment } from './intelligence-development-memory.mjs';
 import { listVerifiedCapabilities, executeVerifiedCapability,
   analyzeDevelopmentWithGeneratedCode } from './intelligence-capability-runtime.mjs';
@@ -38,6 +39,27 @@ test('ELDRITCH actually executes its accepted generated function on user input a
     assert.equal(telemetry.samples,1);
     assert.equal(telemetry.totalMedianMs,1.25);
     assert.equal(telemetry.verifiedAgainstIndependentSum,true);
+    assert.equal(telemetry.reasoningGate,null);
+    // Accept ELDRITCH's verified generated proof engine and verify that it
+    // authorizes the REAL numeric telemetry operation using the capability
+    // facts reconstructed from the persistent accepted experiment record.
+    const prover=synthesizeBackwardChainer({strategy:'indexed'});
+    const proverHash=digest(prover.source);
+    const proverArtifact='versions/generate-backward-chainer-'+proverHash.slice(0,16);
+    const proverLocation=join(dir,proverArtifact);
+    mkdirSync(proverLocation,{recursive:true,mode:0o755});
+    chmodSync(proverLocation,0o755);
+    writeFileSync(join(proverLocation,'candidate.mjs'),prover.source,{mode:0o644});
+    recordExperiment(dir,{type:'accepted',objective:{
+      id:'generate-backward-chainer',kind:'backward-chain'},
+      artifact:proverArtifact,afterHash:proverHash,beforeHash:digest(''),
+      check:{passed:true,cases:250},regressionPassed:true});
+    const proofGatedTelemetry=analyzeDevelopmentWithGeneratedCode(dir);
+    assert.equal(proofGatedTelemetry.reasoningGate.proved,true);
+    assert.equal(proofGatedTelemetry.reasoningGate.engine,
+      'docker-verified-generated-backward-chainer');
+    assert.equal(proofGatedTelemetry.reasoningGate.sourceFactIndexes.length,5);
+    assert.equal(proofGatedTelemetry.totalMedianMs,telemetry.totalMedianMs);
     const input=join(dir,'real-values.json');
     writeFileSync(input,JSON.stringify([1,2,3,4]));
     const cli=spawnSync(process.execPath,[join(host,'intelligence-development-cli.mjs'),
