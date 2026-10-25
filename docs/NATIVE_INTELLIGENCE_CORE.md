@@ -34,3 +34,21 @@ are claimed. Before autonomous execution, integrate with existing job approval,
 lease fencing, and interlock logic and run reproducible benchmarks on target
 hardware. Future work: proof provenance, graph indexing, persisted decisions,
 confidence calibration, operator UI, and measured learning loops.
+
+## Operator-run intelligence evaluation
+
+The integrated evaluation cycle is available through a local CLI. It reads
+the separately persisted sourced knowledge graph and runs the rule engine,
+dependency planner, decision ranking and gap report without any task dispatch.
+
+```sh
+cd cores/gleam
+node host/intelligence-cli.mjs /path/to/approved-data-dir examples/intelligence-request.json
+node --test host/intelligence-core.test.mjs host/intelligence-cycle.test.mjs host/intelligence-benchmark.test.mjs
+node host/intelligence-benchmark-cli.mjs 100 32
+```
+
+The example has no stored facts unless they have been explicitly recorded in
+the chosen data directory. The CLI never creates knowledge records or authorizes
+workflow execution. The benchmark results must be collected on the actual target
+machine; GitHub commits do not constitute execution evidence.
