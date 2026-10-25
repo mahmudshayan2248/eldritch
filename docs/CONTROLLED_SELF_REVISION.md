@@ -42,3 +42,25 @@ It does not apply patches, start child processes, contact GitHub, or run
 untrusted generated code. Microbenchmark wins can be noise; the candidate
 must pass isolated and full regression suites, larger held-out corpora,
 and operator review before any code changes are approved.
+
+## Held-out correctness and immutable experiment evidence
+
+The original tie-break optimization is now subject to a separate seeded
+verification corpus and exhaustive pairwise comparisons, including Unicode
+and mixed-case identifiers. Lexicographic comparison is not generally
+equivalent to locale-aware comparison, so a faster but behavior-changing
+candidate must be rejected even when the original microbenchmark passes.
+
+To run the bounded experiment and write a new evidence record:
+
+```sh
+cd cores/gleam
+node --test host/intelligence-heldout-verifier.test.mjs host/intelligence-improvement-lab.test.mjs
+node host/intelligence-experiment-cli.mjs ./experiment-evidence-001.json 256 50
+```
+
+The evidence output uses exclusive file creation to avoid overwriting a prior
+record. It is a local experiment artifact, not authorization to patch, merge,
+deploy, or restart the coordinator. Do not store evidence in the runtime
+identity/journal directory. Source mutation and isolated candidate execution
+remain separate future engineering tasks.
