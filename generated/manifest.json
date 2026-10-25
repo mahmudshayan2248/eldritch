@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "generatedBy": "ELDRITCH isolated self-evolution",
-  "accepted": 333,
+  "accepted": 357,
   "entries": [
     {
       "id": "cap-0042bef9effdbd521479",
@@ -2875,6 +2875,17 @@
       "diff": "text-000b59292acfa1c8db13.diff"
     },
     {
+      "id": "text-0116dc18761d99505d7c",
+      "kind": "composed",
+      "domain": "string-array",
+      "purpose": "Synthesize a missing string sequence capability",
+      "sha256": "ff94b4ede4a760bdd9d62523f5da4a7b0991ff6d66b22284e9113594f7ebfdd1",
+      "cases": 141,
+      "regressionPassed": true,
+      "source": "text-0116dc18761d99505d7c.mjs",
+      "diff": "text-0116dc18761d99505d7c.diff"
+    },
+    {
       "id": "text-0196676618106ddfc241",
       "kind": "composed",
       "domain": "string-array",
@@ -2939,6 +2950,28 @@
       "regressionPassed": true,
       "source": "text-08f294e0ba6f90a83c38.mjs",
       "diff": "text-08f294e0ba6f90a83c38.diff"
+    },
+    {
+      "id": "text-0902252b5ccd223534a4",
+      "kind": "composed",
+      "domain": "string-array",
+      "purpose": "Synthesize a missing string sequence capability",
+      "sha256": "5474903acc44c1d47feb0b749913c63ffbfc01eddebde4bccd3c80a3d347d7d5",
+      "cases": 141,
+      "regressionPassed": true,
+      "source": "text-0902252b5ccd223534a4.mjs",
+      "diff": "text-0902252b5ccd223534a4.diff"
+    },
+    {
+      "id": "text-0bf40ab9813da7cd31fe",
+      "kind": "composed",
+      "domain": "string-array",
+      "purpose": "Synthesize a missing string sequence capability",
+      "sha256": "463b1fbb70d5d42d39e3063a4b230aaea040bcd1558ab9073798c8038f10f4d4",
+      "cases": 141,
+      "regressionPassed": true,
+      "source": "text-0bf40ab9813da7cd31fe.mjs",
+      "diff": "text-0bf40ab9813da7cd31fe.diff"
     },
     {
       "id": "text-0c48383b68032b7d90c5",
@@ -3062,6 +3095,17 @@
       "diff": "text-1722513634904de78777.diff"
     },
     {
+      "id": "text-186a158094548598793b",
+      "kind": "composed",
+      "domain": "string-array",
+      "purpose": "Synthesize a missing string sequence capability",
+      "sha256": "0a03b79001141e3e1cc651a598a21a725f839cb745ce4ef39f8124ff3211e281",
+      "cases": 141,
+      "regressionPassed": true,
+      "source": "text-186a158094548598793b.mjs",
+      "diff": "text-186a158094548598793b.diff"
+    },
+    {
       "id": "text-1a6d38161a21e3774d93",
       "kind": "composed",
       "domain": "string-array",
@@ -3082,6 +3126,17 @@
       "regressionPassed": true,
       "source": "text-1c612c61e6c80205ffa0.mjs",
       "diff": "text-1c612c61e6c80205ffa0.diff"
+    },
+    {
+      "id": "text-1eea914e004d09a66f41",
+      "kind": "composed",
+      "domain": "string-array",
+      "purpose": "Synthesize a missing string sequence capability",
+      "sha256": "b7882a1e2348a53c4f75977f40fafb3501ee0b9cd45789b0828ffe9273bd568a",
+      "cases": 141,
+      "regressionPassed": true,
+      "source": "text-1eea914e004d09a66f41.mjs",
+      "diff": "text-1eea914e004d09a66f41.diff"
     },
     {
       "id": "text-2015555c7760cba000a2",
@@ -3194,6 +3249,17 @@
       "diff": "text-2b975d332e5020f5c44c.diff"
     },
     {
+      "id": "text-2e42071cb0835571d6e3",
+      "kind": "composed",
+      "domain": "string-array",
+      "purpose": "Synthesize a missing string sequence capability",
+      "sha256": "7b629bab9bf24adc6df9de434ba6725b09ceb059cffe330fd2e41c1c48cafe0a",
+      "cases": 141,
+      "regressionPassed": true,
+      "source": "text-2e42071cb0835571d6e3.mjs",
+      "diff": "text-2e42071cb0835571d6e3.diff"
+    },
+    {
       "id": "text-2e6358c8181759d22994",
       "kind": "composed",
       "domain": "string-array",
@@ -3258,6 +3324,17 @@
       "regressionPassed": true,
       "source": "text-369cfdc3807ad4998c69.mjs",
       "diff": "text-369cfdc3807ad4998c69.diff"
+    },
+    {
+      "id": "text-3a646dd7de037a84b78b",
+      "kind": "composed",
+      "domain": "string-array",
+      "purpose": "Synthesize a missing string sequence capability",
+      "sha256": "32cadb636d14c28cc3fb7c00306583608c29e63154195ce21702c9a9713dc944",
+      "cases": 141,
+      "regressionPassed": true,
+      "source": "text-3a646dd7de037a84b78b.mjs",
+      "diff": "text-3a646dd7de037a84b78b.diff"
     },
     {
       "id": "text-3af3a39941117e90c8a1",
@@ -3414,6 +3491,17 @@
       "diff": "text-4a4cd2505dada63b2da5.diff"
     },
     {
+      "id": "text-4bbca9fe14a3cb98cf5e",
+      "kind": "composed",
+      "domain": "string-array",
+      "purpose": "Synthesize a missing string sequence capability",
+      "sha256": "c423ce144a2d4ad1caca5e89cd7732066692df28a1a646ce406d1910fb6ad7b7",
+      "cases": 141,
+      "regressionPassed": true,
+      "source": "text-4bbca9fe14a3cb98cf5e.mjs",
+      "diff": "text-4bbca9fe14a3cb98cf5e.diff"
+    },
+    {
       "id": "text-4bfa41e39260ecfedbc3",
       "kind": "composed",
       "domain": "string-array",
@@ -3480,6 +3568,17 @@
       "diff": "text-53d7d918141730be87cc.diff"
     },
     {
+      "id": "text-55156f121bc8e00b29a3",
+      "kind": "composed",
+      "domain": "string-array",
+      "purpose": "Synthesize a missing string sequence capability",
+      "sha256": "3d3a35e1bfaf987bc1eae3e5ef0dc49d1683043f8af1f7926d12e3861c5db164",
+      "cases": 141,
+      "regressionPassed": true,
+      "source": "text-55156f121bc8e00b29a3.mjs",
+      "diff": "text-55156f121bc8e00b29a3.diff"
+    },
+    {
       "id": "text-56b77b930489e353cf4f",
       "kind": "composed",
       "domain": "string-array",
@@ -3500,6 +3599,17 @@
       "regressionPassed": true,
       "source": "text-57c0090b370e5f821236.mjs",
       "diff": "text-57c0090b370e5f821236.diff"
+    },
+    {
+      "id": "text-583cdcc7356b52b570be",
+      "kind": "composed",
+      "domain": "string-array",
+      "purpose": "Synthesize a missing string sequence capability",
+      "sha256": "e75601ce5f0bec2b29be88747dfa1c4663025d9738697c34d071a0d0838cd24f",
+      "cases": 141,
+      "regressionPassed": true,
+      "source": "text-583cdcc7356b52b570be.mjs",
+      "diff": "text-583cdcc7356b52b570be.diff"
     },
     {
       "id": "text-58fb4cef50a3885cf12b",
@@ -3544,6 +3654,17 @@
       "regressionPassed": true,
       "source": "text-5f45f41ae01c644089c8.mjs",
       "diff": "text-5f45f41ae01c644089c8.diff"
+    },
+    {
+      "id": "text-5fa572a2260c9fbd1ee6",
+      "kind": "composed",
+      "domain": "string-array",
+      "purpose": "Synthesize a missing string sequence capability",
+      "sha256": "fc30dd620c059c4a9c0f34e22cfd7cf040a1387c790be2c53d00d142382d0677",
+      "cases": 141,
+      "regressionPassed": true,
+      "source": "text-5fa572a2260c9fbd1ee6.mjs",
+      "diff": "text-5fa572a2260c9fbd1ee6.diff"
     },
     {
       "id": "text-61287ea650fa2cc91286",
@@ -3623,6 +3744,127 @@
       "diff": "text-6920dfc84ab3bfb815a9.diff"
     },
     {
+      "id": "text-6aa4951b7c9b8af35ca1",
+      "kind": "composed",
+      "domain": "string-array",
+      "purpose": "Synthesize a missing string sequence capability",
+      "sha256": "cece6ccc508aa51339ec5092613e380342feedb48c26d3f513ac5f35ef35b0a4",
+      "cases": 141,
+      "regressionPassed": true,
+      "source": "text-6aa4951b7c9b8af35ca1.mjs",
+      "diff": "text-6aa4951b7c9b8af35ca1.diff"
+    },
+    {
+      "id": "text-6ad39fae16d3321b31f7",
+      "kind": "composed",
+      "domain": "string-array",
+      "purpose": "Synthesize a missing string sequence capability",
+      "sha256": "f0361cdb8afc986dcc3204af5f879261538c83ca7cf88b38971bdabb7e5c1c2a",
+      "cases": 141,
+      "regressionPassed": true,
+      "source": "text-6ad39fae16d3321b31f7.mjs",
+      "diff": "text-6ad39fae16d3321b31f7.diff"
+    },
+    {
+      "id": "text-6d145f203cdb518d8720",
+      "kind": "composed",
+      "domain": "string-array",
+      "purpose": "Synthesize a missing string sequence capability",
+      "sha256": "c8b24f6f6f5c3f0643d35a53d2db0c408ea8b39d49c05722824609357298c974",
+      "cases": 141,
+      "regressionPassed": true,
+      "source": "text-6d145f203cdb518d8720.mjs",
+      "diff": "text-6d145f203cdb518d8720.diff"
+    },
+    {
+      "id": "text-6e4317208d5fa8ad085c",
+      "kind": "composed",
+      "domain": "string-array",
+      "purpose": "Synthesize a missing string sequence capability",
+      "sha256": "4c6279b49846c5e38e149614f3b2b16a4b5197b83c643a913d0d2311615bbd92",
+      "cases": 141,
+      "regressionPassed": true,
+      "source": "text-6e4317208d5fa8ad085c.mjs",
+      "diff": "text-6e4317208d5fa8ad085c.diff"
+    },
+    {
+      "id": "text-6eefddcdd626b935943d",
+      "kind": "composed",
+      "domain": "string-array",
+      "purpose": "Synthesize a missing string sequence capability",
+      "sha256": "5856afcf10d74764ae7c326c454d91d0ebead9ccea75c3e323d20c9bcdc57574",
+      "cases": 141,
+      "regressionPassed": true,
+      "source": "text-6eefddcdd626b935943d.mjs",
+      "diff": "text-6eefddcdd626b935943d.diff"
+    },
+    {
+      "id": "text-6f96ff74c03ee5055212",
+      "kind": "composed",
+      "domain": "string-array",
+      "purpose": "Synthesize a missing string sequence capability",
+      "sha256": "33450f4837b88ff8a21b7da782193b5c776c5dd1870f97169604766384e43e49",
+      "cases": 141,
+      "regressionPassed": true,
+      "source": "text-6f96ff74c03ee5055212.mjs",
+      "diff": "text-6f96ff74c03ee5055212.diff"
+    },
+    {
+      "id": "text-711d018d59ef7d6e2cf2",
+      "kind": "composed",
+      "domain": "string-array",
+      "purpose": "Synthesize a missing string sequence capability",
+      "sha256": "0058fe49b7c55d98f3fb488c1bc7ac9c80399a3dfecdd16f0201caa586ff46a8",
+      "cases": 141,
+      "regressionPassed": true,
+      "source": "text-711d018d59ef7d6e2cf2.mjs",
+      "diff": "text-711d018d59ef7d6e2cf2.diff"
+    },
+    {
+      "id": "text-7429a864f9c8cd356f5c",
+      "kind": "composed",
+      "domain": "string-array",
+      "purpose": "Synthesize a missing string sequence capability",
+      "sha256": "157667561c471ebd0ca3c0bbf228750ca527a99d661e50826b0f3ec18a7808fa",
+      "cases": 141,
+      "regressionPassed": true,
+      "source": "text-7429a864f9c8cd356f5c.mjs",
+      "diff": "text-7429a864f9c8cd356f5c.diff"
+    },
+    {
+      "id": "text-755a3ae50d2122e686f2",
+      "kind": "composed",
+      "domain": "string-array",
+      "purpose": "Synthesize a missing string sequence capability",
+      "sha256": "61cb865cd6003876ad54e0da06e64d2912e08a2d108ceb9e1d9e628a3b58253c",
+      "cases": 141,
+      "regressionPassed": true,
+      "source": "text-755a3ae50d2122e686f2.mjs",
+      "diff": "text-755a3ae50d2122e686f2.diff"
+    },
+    {
+      "id": "text-7989105e0e4184699156",
+      "kind": "composed",
+      "domain": "string-array",
+      "purpose": "Synthesize a missing string sequence capability",
+      "sha256": "b0ae8d1b29110a2129a219665cc582c1b78e02aa9a7a31240bfb712ffce1615a",
+      "cases": 141,
+      "regressionPassed": true,
+      "source": "text-7989105e0e4184699156.mjs",
+      "diff": "text-7989105e0e4184699156.diff"
+    },
+    {
+      "id": "text-79ff02f84fe343bb2d70",
+      "kind": "composed",
+      "domain": "string-array",
+      "purpose": "Synthesize a missing string sequence capability",
+      "sha256": "769b429b0bd07a8c7da6f3ca5047b72b3c79f250ca5080311cfc8e173ef39505",
+      "cases": 141,
+      "regressionPassed": true,
+      "source": "text-79ff02f84fe343bb2d70.mjs",
+      "diff": "text-79ff02f84fe343bb2d70.diff"
+    },
+    {
       "id": "text-7ad4f00122eacb9f5502",
       "kind": "composed",
       "domain": "string-array",
@@ -3632,6 +3874,28 @@
       "regressionPassed": true,
       "source": "text-7ad4f00122eacb9f5502.mjs",
       "diff": "text-7ad4f00122eacb9f5502.diff"
+    },
+    {
+      "id": "text-7ba08c0bfbf883195d11",
+      "kind": "composed",
+      "domain": "string-array",
+      "purpose": "Synthesize a missing string sequence capability",
+      "sha256": "bf28c3c97a18b1d42adbff3aed01b3facd9c94552550ac2b96be18f0d09d0655",
+      "cases": 141,
+      "regressionPassed": true,
+      "source": "text-7ba08c0bfbf883195d11.mjs",
+      "diff": "text-7ba08c0bfbf883195d11.diff"
+    },
+    {
+      "id": "text-7ddb3473786d4434d071",
+      "kind": "composed",
+      "domain": "string-array",
+      "purpose": "Synthesize a missing string sequence capability",
+      "sha256": "21cbb5d72e4118020f05cf3ed195b1c4443f7d2dcd7b72c7c86c6b8bde0198b0",
+      "cases": 141,
+      "regressionPassed": true,
+      "source": "text-7ddb3473786d4434d071.mjs",
+      "diff": "text-7ddb3473786d4434d071.diff"
     },
     {
       "id": "text-7e1f85d7f31ae6d0035e",

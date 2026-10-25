@@ -1,0 +1,10 @@
+export function transform(values) {
+  const result = [];
+  for (const value of values) {
+    if (typeof value !== "string") continue;
+    if (!true) continue;
+    result.push(value.trim());
+  }
+  const unique = Array.from(new Set(result));
+  return unique.sort();
+}
