@@ -2,6 +2,7 @@
 // Candidate functions are fixed audited strategies; no eval or arbitrary scripts.
 import { performance } from "node:perf_hooks";
 import { proposeRevision, sourceDigest } from "./intelligence-self-revision.mjs";
+import { verifyTieBreakCandidate } from "./intelligence-heldout-verifier.mjs";
 const TARGET = "cores/gleam/host/intelligence-planner.mjs";
 const ORIGINAL = 'a.id.localeCompare(b.id,"en")';
 const CANDIDATES = [
@@ -45,15 +46,16 @@ export function searchDecisionOptimization(source, { size = 256, repetitions = 5
       p50Ms:correct?times[Math.floor((times.length-1)*0.5)]:null,
       p95Ms:correct?times[Math.ceil(times.length*0.95)-1]:null });
   }
+  const heldout = verifyTieBreakCandidate();
   const baseline = results.find(x=>x.id==="locale-tie");
   const improved = results.find(x=>x.id==="lexical-tie");
   // Benchmarks are advisory. Never auto-promote on noisy microbenchmark results.
-  const proposal = improved.correct && improved.p95Ms < baseline.p95Ms ?
+  const proposal = improved.correct && heldout.equivalent && improved.p95Ms < baseline.p95Ms ?
     proposeRevision({path:TARGET,original:source,
       replacement:source.replace(ORIGINAL,CANDIDATES[0].replacement),
       rationale:"Candidate deterministic tie-break optimization; requires independent regression tests",
       expectedSha256:sourceDigest(source)}) : null;
   return {schema:1, mode:"offline-proposal-only", corpusSize:size,
-    repetitions, results, proposal, applied:false,
+    repetitions, results, heldout, proposal, applied:false,
     requiresHumanApproval:true };
 }
