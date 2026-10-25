@@ -31,5 +31,9 @@
     "deployment:persistence": "node host/cli.mjs ops persistence status",
     "canary:run": "node host/cli.mjs canary run",
     "canary:history": "node host/cli.mjs canary history"
+  },
+  "dependencies": {
+    "acorn": "8.15.0",
+    "astring": "1.9.0"
   }
 }
