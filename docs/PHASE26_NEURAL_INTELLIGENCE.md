@@ -34,3 +34,16 @@ Mac mini onboarding, production telemetry feed, or UI wiring is claimed.
 3. Wire a command-center panel to that API with offline/stale indicators.
 4. Integrate proposals with coordinator authorization and replay/fencing tests.
 5. Validate locally before considering any deployment.
+
+## Slice 2: existing coordinator telemetry projection
+
+`host/phase26-capacity-view.mjs` projects the Phase 22 `capacityDiagnostics`
+report into a bounded, read-only model suitable for a future UI endpoint.
+The view includes worker liveness, occupancy, load per core, free memory,
+telemetry freshness and pending queue capacity information. It never
+generates an assignment or executes a job. Inputs older than 90 seconds
+or dated in the future fail closed.
+
+Regression tests: `node --test host/phase26-capacity-view.test.mjs`.
+This change does not yet connect the adapter to the HTTP console or
+claim that an operator has approved a task. It must be tested locally.
