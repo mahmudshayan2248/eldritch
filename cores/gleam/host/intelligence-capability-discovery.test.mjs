@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { discoverCapabilityObjectives, interpretCapability } from './intelligence-capability-discovery.mjs';
+import { discoverCapabilityObjectives, prioritizeCapabilityObjectives, interpretCapability } from './intelligence-capability-discovery.mjs';
 import { synthesizeComposition } from './intelligence-composition.mjs';
 import { parseModule, synthesize } from './intelligence-synthesis.mjs';
 import { inspectDevelopment } from './intelligence-development.mjs';
@@ -76,4 +76,14 @@ test('inspector generates new objectives after the original fixed registry is ex
     const second=inspectDevelopment(dir);
     assert.notEqual(second.selected.id,inspected.selected.id);
   } finally {rmSync(dir,{recursive:true,force:true});}
+});
+
+test('planning prioritizes novel operators learned from previous experiments',()=>{
+  const objectives=discoverCapabilityObjectives({limit:30});
+  const completed=[objectives[0].contract];
+  const scored=prioritizeCapabilityObjectives(objectives,completed);
+  assert.equal(scored.length,objectives.length);
+  assert(scored[0].benefit < scored.find(x=>x.contract.filter==='all' && x.contract.map==='absolute').benefit);
+  assert(scored[0].benefit<5);
+  assert.equal(scored[0].discovery.priorCapabilities,1);
 });
