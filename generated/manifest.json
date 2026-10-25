@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "generatedBy": "ELDRITCH isolated self-evolution",
-  "accepted": 501,
+  "accepted": 502,
   "entries": [
     {
       "id": "cap-0042bef9effdbd521479",
@@ -3060,6 +3060,17 @@
       "regressionPassed": true,
       "source": "cap-ffbb5267e5c535c07a22.mjs",
       "diff": "cap-ffbb5267e5c535c07a22.diff"
+    },
+    {
+      "id": "generate-backward-chainer",
+      "kind": "backward-chain",
+      "domain": null,
+      "purpose": "ELDRITCH cannot yet reason backward from a development capability goal to sourced proof premises",
+      "sha256": "8d50094829aa2efff22d4c01a604784672f9ba340d4216ece0ed5b6569e9f357",
+      "cases": 2900,
+      "regressionPassed": true,
+      "source": "generate-backward-chainer.mjs",
+      "diff": "generate-backward-chainer.diff"
     },
     {
       "id": "generate-development-scheduler",
