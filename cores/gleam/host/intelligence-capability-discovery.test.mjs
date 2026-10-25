@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, rmSync, copyFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -40,7 +40,8 @@ test('AST synthesizer creates executable modules for distinct typed contracts',(
 test('held-out verifier runs real generated code and rejects incorrect source',()=>{
   const dir=mkdtempSync(join(tmpdir(),'eldritch-composition-test-'));
   try {
-    const oracleSource=join(host,'evolution-fixtures/capability-oracle.mjs');
+    const oracleSource=join(dir,'oracle.mjs');
+    copyFileSync(join(host,'evolution-fixtures/capability-oracle.mjs'),oracleSource);
     const specs=discoverCapabilityObjectives({limit:25}).filter((x,i)=>i%5===0);
     for(const item of specs){
       const candidate=synthesizeComposition(item.contract);
