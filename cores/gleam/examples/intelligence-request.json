@@ -1,0 +1,23 @@
+{
+  "rules": [
+    {
+      "id": "network-reachability",
+      "when": [
+        {"subject": "$x", "predicate": "connected", "object": "$y"},
+        {"subject": "$y", "predicate": "connected", "object": "$z"}
+      ],
+      "then": {"subject": "$x", "predicate": "reachable", "object": "$z"}
+    }
+  ],
+  "goal": "finish",
+  "steps": [
+    {"id": "prepare", "requires": [], "cost": 1},
+    {"id": "verify", "requires": ["prepare"], "cost": 2},
+    {"id": "finish", "requires": ["verify"], "cost": 1}
+  ],
+  "actions": [
+    {"id": "safe", "benefit": 10, "cost": 2, "risk": 0.1},
+    {"id": "risky", "benefit": 20, "cost": 1, "risk": 0.8}
+  ],
+  "maxRisk": 0.5
+}
