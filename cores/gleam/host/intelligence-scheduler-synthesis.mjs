@@ -72,9 +72,10 @@ export function compileDevelopmentScheduler({policy='balanced'}={}) {
        if(risk>limits.maxRisk)return {status:'risk'};
        const scarcity=1/(1+(history.domains.get(domain)??0));
        const retry=history.failures.get(objective.id)??0;
-       const score=objective.benefit*(1-risk)-cost+
+       const rawScore=objective.benefit*(1-risk)-cost+
          policy.novelty*scarcity-policy.failures*retry+
          policy.dependency*dependenciesOf(objective).length;
+       const score=Math.round(rawScore*1e9)/1e9;
        return {status:'eligible',score,domain,attempts:retry,risk,cost};
      }`,
     `export function scheduleObjectives(objectives,events=[],options={}) {
