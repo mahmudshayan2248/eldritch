@@ -1,0 +1,9 @@
+export function transform(values) {
+  const result = [];
+  for (const value of values) {
+    if (typeof value !== "string") continue;
+    if (!(value.length > 0)) continue;
+    result.push(value.trim());
+  }
+  return result.join('|');
+}

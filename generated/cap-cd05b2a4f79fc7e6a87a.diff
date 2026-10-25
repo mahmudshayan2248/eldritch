@@ -1,0 +1,15 @@
+diff --git a/original.mjs b/candidate.mjs
+index e69de29..0ba4f5c 100644
+--- a/original.mjs
++++ b/candidate.mjs
+@@ -0,0 +1,10 @@
++export function transform(values) {
++  const result = [];
++  for (const value of values) {
++    if (typeof value !== "number" || !Number.isFinite(value)) continue;
++    if (!(Number.isInteger(value) && value % 2 !== 0)) continue;
++    result.push(value ** 2);
++  }
++  const unique = Array.from(new Set(result));
++  return unique.sort((a, b) => a - b);
++}

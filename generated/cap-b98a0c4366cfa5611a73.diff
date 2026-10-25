@@ -1,0 +1,14 @@
+diff --git a/original.mjs b/candidate.mjs
+index e69de29..3f7320f 100644
+--- a/original.mjs
++++ b/candidate.mjs
+@@ -0,0 +1,9 @@
++export function transform(values) {
++  const result = [];
++  for (const value of values) {
++    if (typeof value !== "number" || !Number.isFinite(value)) continue;
++    if (!true) continue;
++    result.push(Math.abs(value));
++  }
++  return result.reduce((sum, value) => sum + value, 0);
++}
