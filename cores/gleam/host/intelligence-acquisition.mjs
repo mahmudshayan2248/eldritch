@@ -34,24 +34,23 @@ export function ingestReference(dir, root, path) {
 }
 export const developmentRules=[{id:'select-set',when:[{subject:'set',predicate:'provides',object:'stable-unique'},{subject:'set',predicate:'complexity',object:'linear'}],then:{subject:'unique',predicate:'strategy',object:'set'}}];
 export function learnedStrategies(dir) {
-  // The knowledge catalog can be much larger than the reasoner's bounded
-  // working memory. Retrieve facts relevant to known rule premises instead
-  // of injecting the entire persistent catalog into every inference cycle.
+  // Retrieve rule-relevant premises from the persistent graph rather than
+  // loading all generated capability metadata into a bounded inference cycle.
   const premisePatterns=developmentRules.flatMap(rule=>rule.when);
   const relevant=knowledgeGraph(dir).facts.filter(fact=>
     premisePatterns.some(pattern=>['subject','predicate','object'].every(key=>
-      pattern[key].startsWith('
-export function knowledgeStats(dir) {
-  const graph=knowledgeGraph(dir);
-  return {facts:graph.facts.length,concepts:new Set(graph.facts.flatMap(f=>[f.subject,f.object])).size,relationships:graph.facts.length,rejected:graph.rejected.length,sources:graph.sources};
-}
-)||pattern[key]===fact[key])));
-  if(relevant.length>1024)throw Error('Relevant development knowledge exceeds reasoning budget');
+      pattern[key].startsWith(String.fromCharCode(36))||
+      pattern[key]===fact[key])));
+  if(relevant.length>1024)
+    throw Error('Relevant development knowledge exceeds reasoning budget');
   return inferFacts(relevant.map(({subject,predicate,object})=>({
     subject,predicate,object
   })),developmentRules);
 }
 export function knowledgeStats(dir) {
   const graph=knowledgeGraph(dir);
-  return {facts:graph.facts.length,concepts:new Set(graph.facts.flatMap(f=>[f.subject,f.object])).size,relationships:graph.facts.length,rejected:graph.rejected.length,sources:graph.sources};
+  return {facts:graph.facts.length,
+    concepts:new Set(graph.facts.flatMap(f=>[f.subject,f.object])).size,
+    relationships:graph.facts.length,rejected:graph.rejected.length,
+    sources:graph.sources};
 }
