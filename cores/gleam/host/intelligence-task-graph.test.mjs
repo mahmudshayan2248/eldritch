@@ -4,7 +4,7 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {recordExperiment} from './intelligence-development-memory.mjs';
-import {validateTaskGraph,scheduleTaskGraph} from './intelligence-task-graph.mjs';
+import {validateTaskGraph,scheduleTaskGraph,auditTaskGraph} from './intelligence-task-graph.mjs';
 import {registerTaskBatch,runTaskBatch,inspectTaskBatch,
   reconcileTaskBatch,auditTaskBatch} from './intelligence-task-orchestrator.mjs';
 const fixture=fn=>{const dir=mkdtempSync(join(tmpdir(),'eldritch-phase34-'));
@@ -86,4 +86,16 @@ test('Phase 34 planner classifies blocked, waiting and ready deterministically',
   const result=scheduleTaskGraph(graph,states);
   assert.deepEqual(result.blocked,[3]);
   assert.deepEqual(result.ready,[2,4]);
+});
+
+test('Phase 34 independent DAG auditor rejects forged chronological authorization',()=>{
+  const states=tasks().map((task,index)=>({
+    index,dependsOn:task.dependsOn,status:'verified',
+    reservationSeq:10+index*2,terminalSeq:11+index*2
+  }));
+  assert.equal(auditTaskGraph({tasks:states}).healthy,true);
+  states[1].reservationSeq=9;
+  const bad=auditTaskGraph({tasks:states});
+  assert.equal(bad.healthy,false);
+  assert(bad.issues.some(x=>x.code==='UNVERIFIED_PREREQUISITE'));
 });
