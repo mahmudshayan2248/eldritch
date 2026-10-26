@@ -265,6 +265,48 @@ jobs:
             ''
           ].join('\\n'));
           NODE
+      - name: Phase 34 — Execute verified dependency DAG and audit every node
+        working-directory: cores/gleam
+        run: |
+          node --input-type=module <<'NODE'
+          import {writeFileSync} from 'node:fs';
+          const tasks=[
+            {goal:'performance-metrics',values:[4,8],dependsOn:[]},
+            {goal:'performance-metrics',values:[10,20],dependsOn:[0]},
+            {goal:'performance-metrics',values:[2,3],dependsOn:[0]},
+            {goal:'performance-metrics',values:[7,11],dependsOn:[1,2]},
+            {goal:'performance-metrics',values:[100],dependsOn:[]}
+          ];
+          writeFileSync(process.env.RUNNER_TEMP+'/phase34-graph.json',
+            JSON.stringify({key:'phase34-remote-dependency-graph-v1',tasks}));
+          NODE
+          node host/intelligence-development-cli.mjs batch-register "$RUNNER_TEMP/eldritch-state" "$RUNNER_TEMP/phase34-graph.json" > "$RUNNER_TEMP/phase34-registered.json"
+          node host/intelligence-development-cli.mjs batch-reconcile "$RUNNER_TEMP/eldritch-state" phase34-remote-dependency-graph-v1 --apply > "$RUNNER_TEMP/phase34-recovery.json"
+          node host/intelligence-development-cli.mjs batch-run "$RUNNER_TEMP/eldritch-state" phase34-remote-dependency-graph-v1 2 > "$RUNNER_TEMP/phase34-partial.json"
+          node host/intelligence-development-cli.mjs batch-run "$RUNNER_TEMP/eldritch-state" phase34-remote-dependency-graph-v1 5 > "$RUNNER_TEMP/phase34-complete.json"
+          node host/intelligence-development-cli.mjs batch-audit "$RUNNER_TEMP/eldritch-state" phase34-remote-dependency-graph-v1 > "$RUNNER_TEMP/phase34-audit.json"
+          node --input-type=module <<'NODE'
+          import {readFileSync,appendFileSync} from 'node:fs';
+          const dir=process.env.RUNNER_TEMP;
+          const first=JSON.parse(readFileSync(dir+'/phase34-partial.json','utf8'));
+          const final=JSON.parse(readFileSync(dir+'/phase34-complete.json','utf8'));
+          const audit=JSON.parse(readFileSync(dir+'/phase34-audit.json','utf8'));
+          if(first.counts.verified!==2||first.counts.pending!==3||
+             !final.complete||final.counts.verified!==5||
+             final.counts.blocked!==0||audit.verifiedReceipts!==5||
+             !audit.healthy||
+             JSON.stringify(final.tasks.map(x=>x.result))!=='[12,30,5,18,100]')
+            throw Error('Phase 34 actual dependency DAG failed proof or receipt checks');
+          console.log('PHASE 34 VERIFIED DAG',JSON.stringify(audit));
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY,[
+            '', '### Phase 34 — Real dependency-aware generated execution',
+            '- Dependency DAG: 5 nodes / 4 edges',
+            '- Verified isolated executions: '+audit.verifiedReceipts,
+            '- Topological outputs: '+final.tasks.map(x=>x.result).join(', '),
+            '- Partial resume and independent receipt audit: PASS',
+            ''
+          ].join('\\n'));
+          NODE
       - name: Phase 31 — Independently audit every proof-execution receipt
         working-directory: cores/gleam
         run: |
