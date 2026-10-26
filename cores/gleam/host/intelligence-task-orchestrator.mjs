@@ -6,18 +6,20 @@ import { withExclusive } from './store.mjs';
 import { readExperiments, recordExperiment, digest } from './intelligence-development-memory.mjs';
 import { executeProofGuidedTask, auditProofGuidedTask } from './intelligence-proof-execution.mjs';
 import { auditExecutionLedger } from './intelligence-execution-ledger.mjs';
+import { validateTaskGraph,scheduleTaskGraph } from './intelligence-task-graph.mjs';
 
 const validKey=x=>typeof x==='string'&&/^[a-z][a-z0-9:_-]{7,79}$/.test(x);
 const validBatch=x=>x&&typeof x==='object'&&!Array.isArray(x)&&
   validKey(x.key)&&Array.isArray(x.tasks)&&x.tasks.length>=1&&x.tasks.length<=32&&
   x.tasks.every(task=>task&&typeof task==='object'&&!Array.isArray(task)&&
     task.goal==='performance-metrics'&&Array.isArray(task.values)&&
-    task.values.length<=4096&&task.values.every(n=>typeof n==='number'&&Number.isFinite(n)));
+    task.values.length<=4096&&task.values.every(n=>typeof n==='number'&&Number.isFinite(n)))&&
+  (()=>{try{validateTaskGraph(x.tasks);return true;}catch{return false;}})();
 const stable=x=>JSON.stringify(x);
 const hash=x=>digest(stable(x));
 const requestPayload=batch=>({
   schema:1,key:batch.key,tasks:batch.tasks.map(task=>({
-    goal:task.goal,values:task.values
+    goal:task.goal,values:task.values,dependsOn:task.dependsOn??[]
   }))
 });
 function snapshot(dir,key){
@@ -33,14 +35,14 @@ function snapshot(dir,key){
     throw Error('Invalid durable batch registration');
   const states=req.tasks.map((task,index)=>({
     index,goal:task.goal,inputSha256:hash(task.values),
-    status:'pending',reservationSeq:null,terminalSeq:null,
+    status:'pending',dependsOn:task.dependsOn??[],reservationSeq:null,terminalSeq:null,
     decisionSeq:null,verificationSeq:null,result:null
   }));
   for(const row of rows){
     const event=row.event;
     if(event.batchKey!==key)continue;
     if(!['batch-item-started','batch-item-verified','batch-item-failed',
-      'batch-item-quarantined'].includes(event.type))
+      'batch-item-quarantined','batch-item-blocked'].includes(event.type))
       continue;
     if(!Number.isInteger(event.index)||event.index<0||
        event.index>=states.length)throw Error('Invalid batch item index');
@@ -52,6 +54,14 @@ function snapshot(dir,key){
       state.status='in-flight';
       state.reservationSeq=row.seq;
     }else{
+      if(event.type==='batch-item-blocked'){
+        if(state.status!=='pending'||event.reservationSeq!==null||
+           !Array.isArray(event.blockedBy)||
+           !event.blockedBy.some(dep=>state.dependsOn.includes(dep)))
+          throw Error('Invalid dependency block record');
+        state.status='blocked';state.terminalSeq=row.seq;
+        continue;
+      }
       if(state.status!=='in-flight'||event.reservationSeq!==state.reservationSeq)
         throw Error('Orphan or duplicate batch completion');
       state.terminalSeq=row.seq;
@@ -79,7 +89,7 @@ function snapshot(dir,key){
   }
   return {schema:1,key,registrationSeq:registration.seq,
     requestSha256:req.requestSha256,tasks:states,
-    counts:Object.fromEntries(['pending','in-flight','verified','failed','quarantined']
+    counts:Object.fromEntries(['pending','in-flight','verified','failed','quarantined','blocked']
       .map(status=>[status,states.filter(x=>x.status===status).length])),
     complete:states.every(x=>!['pending','in-flight'].includes(x.status))};
 }
@@ -128,12 +138,34 @@ export function runTaskBatch(dir,key,{maxItems=32,executor=executeProofGuidedTas
   if(initial.counts['in-flight'])
     throw Error('Uncertain in-flight work must be quarantined before resuming');
   let executed=0;
+  // Phase 34: schedule only tasks with independently verified prerequisites.
+  // A failed or quarantined dependency blocks its descendants permanently.
+  // Re-evaluate after every completed item so newly ready children can run.
   for(const item of initial.tasks){
     if(executed>=maxItems)break;
     if(item.status!=='pending')continue;
+    const graph=validateTaskGraph(initial.tasks);
+    const status=snapshot(dir,key);
+    const plan=scheduleTaskGraph(graph,status.tasks);
+    if(plan.blocked.includes(item.index)){
+      withExclusive(dir,()=>{
+        const current=snapshot(dir,key);
+        const dependencies=current.tasks[item.index].dependsOn;
+        const blockedBy=dependencies.filter(dep=>
+          ['failed','quarantined','blocked'].includes(current.tasks[dep].status));
+        if(current.tasks[item.index].status==='pending'&&blockedBy.length)
+          recordExperiment(dir,{type:'batch-item-blocked',batchKey:key,
+            index:item.index,reservationSeq:null,blockedBy});
+      });
+      continue;
+    }
+    if(!plan.ready.includes(item.index))continue;
     const reservation=withExclusive(dir,()=>{
       const latest=snapshot(dir,key),state=latest.tasks[item.index];
       if(state.status!=='pending')return null;
+      const graph=validateTaskGraph(latest.tasks);
+      if(!scheduleTaskGraph(graph,latest.tasks).ready.includes(item.index))
+        return null;
       const row=recordExperiment(dir,{type:'batch-item-started',batchKey:key,
         index:item.index,registrationSeq:latest.registrationSeq,
         inputSha256:state.inputSha256});
@@ -174,6 +206,24 @@ export function runTaskBatch(dir,key,{maxItems=32,executor=executeProofGuidedTas
       }));
     }
   }
+  // Descendants of a task that failed during this run are blocked even
+  // when maxItems was reached before their iteration.
+  withExclusive(dir,()=>{
+    let changed=true;
+    while(changed){
+      changed=false;
+      const current=snapshot(dir,key);
+      for(const task of current.tasks){
+        if(task.status!=='pending')continue;
+        const blockedBy=task.dependsOn.filter(dep=>
+          ['failed','quarantined','blocked'].includes(current.tasks[dep].status));
+        if(!blockedBy.length)continue;
+        recordExperiment(dir,{type:'batch-item-blocked',batchKey:key,
+          index:task.index,reservationSeq:null,blockedBy});
+        changed=true;
+      }
+    }
+  });
   const state=snapshot(dir,key);
   return {...state,executedThisRun:executed,
     automaticReplay:false};
