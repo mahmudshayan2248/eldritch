@@ -164,6 +164,34 @@ jobs:
             ''
           ].join('\\n'));
           NODE
+      - name: Phase 32 — Reconcile interrupted decisions without replay
+        working-directory: cores/gleam
+        run: |
+          node host/intelligence-development-cli.mjs recover-proof-executions "$RUNNER_TEMP/eldritch-state" > "$RUNNER_TEMP/recovery-preview.json"
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          const report=JSON.parse(readFileSync(process.env.RUNNER_TEMP+'/recovery-preview.json','utf8'));
+          if(report.mode!=='dry-run'||report.reexecuted!==false||
+             !Number.isInteger(report.incomplete))
+            throw Error('Phase 32 safe recovery preview failed');
+          console.log('PHASE 32 RECOVERY PREVIEW',JSON.stringify(report));
+          NODE
+          node host/intelligence-development-cli.mjs recover-proof-executions "$RUNNER_TEMP/eldritch-state" --apply > "$RUNNER_TEMP/recovery-result.json"
+          node --input-type=module <<'NODE'
+          import {readFileSync,appendFileSync} from 'node:fs';
+          const report=JSON.parse(readFileSync(process.env.RUNNER_TEMP+'/recovery-result.json','utf8'));
+          if(report.mode!=='fail-closed'||report.reexecuted!==false||
+             report.ledgerHealthy!==true||report.remainingIncomplete!==0)
+            throw Error('Phase 32 failed to safely reconcile interrupted decisions');
+          console.log('PHASE 32 RECOVERY',JSON.stringify(report));
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY,[
+            '', '### Phase 32 — Fail-closed interrupted execution recovery',
+            '- Reconciled interrupted decisions: '+report.recovered,
+            '- Generated operations re-executed: 0',
+            '- Independent post-recovery audit: PASS',
+            ''
+          ].join('\\n'));
+          NODE
       - name: Phase 30 — Execute and audit a proof-authorized task
         working-directory: cores/gleam
         run: |
