@@ -11,11 +11,11 @@ import { planVerifiedCapability } from './intelligence-proof-planner.mjs';
 import { executeProofGuidedTask, auditProofGuidedTask } from './intelligence-proof-execution.mjs';
 import { auditExecutionLedger } from './intelligence-execution-ledger.mjs';
 import { reconcileInterruptedProofExecutions } from './intelligence-execution-recovery.mjs';
-import { registerTaskBatch,inspectTaskBatch,reconcileTaskBatch,
+import { registerTaskBatch,inspectTaskBatch,planTaskBatch,reconcileTaskBatch,
   runTaskBatch,auditTaskBatch } from './intelligence-task-orchestrator.mjs';
 import { ingestReference, knowledgeStats, learnedStrategies } from './intelligence-acquisition.mjs';
 const [command, directory, ...args]=process.argv.slice(2);
-if(!directory) throw Error('Usage: node host/intelligence-development-cli.mjs run|inspect|plan|capabilities|apply|telemetry|query-knowledge|audit-knowledge|prove-goal|audit-reasoning|plan-capability|execute-proof-task|audit-proof-task|audit-execution-ledger|recover-proof-executions|batch-register|batch-inspect|batch-run|batch-reconcile|batch-audit|resume|ingest|knowledge STORE [ARGS]');
+if(!directory) throw Error('Usage: node host/intelligence-development-cli.mjs run|inspect|plan|capabilities|apply|telemetry|query-knowledge|audit-knowledge|prove-goal|audit-reasoning|plan-capability|execute-proof-task|audit-proof-task|audit-execution-ledger|recover-proof-executions|batch-register|batch-inspect|batch-plan|batch-run|batch-reconcile|batch-audit|resume|ingest|knowledge STORE [ARGS]');
 const dir=resolve(directory); mkdirSync(dir,{recursive:true});
 const abort=new AbortController();
 process.on('SIGINT',()=>abort.abort()); process.on('SIGTERM',()=>abort.abort());
@@ -58,6 +58,7 @@ else if(command==='batch-register') {
   result=registerTaskBatch(dir,JSON.parse(readFileSync(resolve(args[0]),'utf8')));
 }
 else if(command==='batch-inspect') result=inspectTaskBatch(dir,args[0]);
+else if(command==='batch-plan') result=planTaskBatch(dir,args[0]);
 else if(command==='batch-run') result=runTaskBatch(dir,args[0],{
   maxItems:args[1]===undefined?32:Number(args[1])
 });
