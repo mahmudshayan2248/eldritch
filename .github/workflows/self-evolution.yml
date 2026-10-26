@@ -164,6 +164,39 @@ jobs:
             ''
           ].join('\\n'));
           NODE
+      - name: Phase 30 — Execute and audit a proof-authorized task
+        working-directory: cores/gleam
+        run: |
+          printf '[4,8,15,16,23,42]' > "$RUNNER_TEMP/proof-task-input.json"
+          node host/intelligence-development-cli.mjs execute-proof-task "$RUNNER_TEMP/eldritch-state" "$RUNNER_TEMP/proof-task-input.json" > "$RUNNER_TEMP/proof-task-result.json"
+          node --input-type=module <<'NODE'
+          import {readFileSync,appendFileSync} from 'node:fs';
+          import {spawnSync} from 'node:child_process';
+          const dir=process.env.RUNNER_TEMP+'/eldritch-state';
+          const output=JSON.parse(readFileSync(process.env.RUNNER_TEMP+'/proof-task-result.json','utf8'));
+          if(output.result!==108||output.receipt?.verified!==true||
+             output.receipt.evidenceIndexes.length!==5||
+             output.receipt.isolation!=='docker-no-network-readonly')
+            throw Error('Phase 30 did not execute real generated code with verified proof');
+          const check=spawnSync(process.execPath,['host/intelligence-development-cli.mjs',
+            'audit-proof-task',dir,String(output.decisionSeq)],{encoding:'utf8'});
+          if(check.status!==0)throw Error('Phase 30 audit failed: '+check.stderr);
+          const audit=JSON.parse(check.stdout);
+          if(!audit.historicalVerified||!audit.currentAuthorized||
+             audit.receipt.outputSha256!==output.receipt.outputSha256)
+            throw Error('Phase 30 replay did not verify durable decision receipt');
+          console.log('PHASE 30 PROOF GUIDED TASK',JSON.stringify(output));
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY,[
+            '', '### Phase 30 — Real proof-authorized task',
+            '- Selected generated module: '+output.selected,
+            '- Computed result: '+output.result,
+            '- Supporting facts: '+output.receipt.evidenceIndexes.length,
+            '- Persisted decision journal sequence: '+output.decisionSeq,
+            '- Persisted verification sequence: '+output.verificationSeq,
+            '- Historical and current audit: PASS',
+            ''
+          ].join('\\n'));
+          NODE
       - name: Phase 28 — Prove a real development goal with generated code
         working-directory: cores/gleam
         run: |
