@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { synthesizeComposition } from './intelligence-composition.mjs';
 import { synthesizeBackwardChainer } from './intelligence-proof-synthesis.mjs';
+import { planVerifiedCapability } from './intelligence-proof-planner.mjs';
 import { digest, recordExperiment } from './intelligence-development-memory.mjs';
 import { listVerifiedCapabilities, executeVerifiedCapability,
   analyzeDevelopmentWithGeneratedCode } from './intelligence-capability-runtime.mjs';
@@ -54,8 +55,18 @@ test('ELDRITCH actually executes its accepted generated function on user input a
       id:'generate-backward-chainer',kind:'backward-chain'},
       artifact:proverArtifact,afterHash:proverHash,beforeHash:digest(''),
       check:{passed:true,cases:250},regressionPassed:true});
+    const planned=planVerifiedCapability(dir);
+    assert.equal(planned.selected,objective.id);
+    assert.equal(planned.selectedProof.proved,true);
+    assert.equal(planned.selectedProof.evidenceIndexes.length,5);
+    assert.equal(planned.proofRequired,true);
+    assert.equal(planned.manifestSha256,planVerifiedCapability(dir).manifestSha256);
+    assert.throws(()=>planVerifiedCapability(dir,{goal:'unsupported'}),/Unsupported/);
+    assert.throws(()=>planVerifiedCapability(dir,{maxCandidates:1000}),/unbounded/);
     const proofGatedTelemetry=analyzeDevelopmentWithGeneratedCode(dir);
     assert.equal(proofGatedTelemetry.reasoningGate.proved,true);
+    assert.equal(proofGatedTelemetry.proofPlan.selected,objective.id);
+    assert.equal(proofGatedTelemetry.proofPlan.policy,'proof-first-confidence-steps-id');
     assert.equal(proofGatedTelemetry.reasoningGate.engine,
       'docker-verified-generated-backward-chainer');
     assert.equal(proofGatedTelemetry.reasoningGate.sourceFactIndexes.length,5);
