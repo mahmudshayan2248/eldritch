@@ -8,9 +8,10 @@ import { readExperiments } from './intelligence-development-memory.mjs';
 import { queryVerifiedKnowledge, auditVerifiedKnowledge } from './intelligence-knowledge-runtime.mjs';
 import { proveVerifiedGoal, auditDevelopmentReasoning } from './intelligence-proof-runtime.mjs';
 import { planVerifiedCapability } from './intelligence-proof-planner.mjs';
+import { executeProofGuidedTask, auditProofGuidedTask } from './intelligence-proof-execution.mjs';
 import { ingestReference, knowledgeStats, learnedStrategies } from './intelligence-acquisition.mjs';
 const [command, directory, ...args]=process.argv.slice(2);
-if(!directory) throw Error('Usage: node host/intelligence-development-cli.mjs run|inspect|plan|capabilities|apply|telemetry|query-knowledge|audit-knowledge|prove-goal|audit-reasoning|plan-capability|resume|ingest|knowledge STORE [ARGS]');
+if(!directory) throw Error('Usage: node host/intelligence-development-cli.mjs run|inspect|plan|capabilities|apply|telemetry|query-knowledge|audit-knowledge|prove-goal|audit-reasoning|plan-capability|execute-proof-task|audit-proof-task|resume|ingest|knowledge STORE [ARGS]');
 const dir=resolve(directory); mkdirSync(dir,{recursive:true});
 const abort=new AbortController();
 process.on('SIGINT',()=>abort.abort()); process.on('SIGTERM',()=>abort.abort());
@@ -37,6 +38,11 @@ else if(command==='telemetry') result=analyzeDevelopmentWithGeneratedCode(dir);
 else if(command==='audit-knowledge') result=auditVerifiedKnowledge(dir);
 else if(command==='audit-reasoning') result=auditDevelopmentReasoning(dir);
 else if(command==='plan-capability') result=planVerifiedCapability(dir,{goal:args[0]??'performance-metrics'});
+else if(command==='execute-proof-task') {
+  if(!args[0])throw Error('Usage: execute-proof-task STORE INPUT_JSON_FILE');
+  result=executeProofGuidedTask(dir,JSON.parse(readFileSync(resolve(args[0]),'utf8')));
+}
+else if(command==='audit-proof-task') result=auditProofGuidedTask(dir,Number(args[0]));
 else if(command==='prove-goal') {
   if(!args[0])throw Error('Usage: prove-goal STORE JSON_REQUEST_FILE');
   result=proveVerifiedGoal(dir,JSON.parse(readFileSync(resolve(args[0]),'utf8')));
