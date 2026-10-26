@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {recordExperiment} from './intelligence-development-memory.mjs';
 import {validateTaskGraph,scheduleTaskGraph,auditTaskGraph} from './intelligence-task-graph.mjs';
-import {registerTaskBatch,runTaskBatch,inspectTaskBatch,
+import {registerTaskBatch,runTaskBatch,inspectTaskBatch,planTaskBatch,
   reconcileTaskBatch,auditTaskBatch} from './intelligence-task-orchestrator.mjs';
 const fixture=fn=>{const dir=mkdtempSync(join(tmpdir(),'eldritch-phase34-'));
   try{return fn(dir);}finally{rmSync(dir,{recursive:true,force:true});}};
@@ -99,3 +99,14 @@ test('Phase 34 independent DAG auditor rejects forged chronological authorizatio
   assert.equal(bad.healthy,false);
   assert(bad.issues.some(x=>x.code==='UNVERIFIED_PREREQUISITE'));
 });
+
+test('Phase 34 explainable batch plan is read-only and tracks readiness',()=>fixture(dir=>{
+  registerTaskBatch(dir,batch());
+  const before=inspectTaskBatch(dir,batch().key);
+  const plan=planTaskBatch(dir,batch().key);
+  assert.deepEqual(plan.ready,[0,4]);
+  assert.deepEqual(plan.waiting,[1,2,3]);
+  assert.equal(plan.graph.edges,4);
+  assert.equal(plan.readOnly,true);
+  assert.deepEqual(inspectTaskBatch(dir,batch().key),before);
+}));
