@@ -31,7 +31,7 @@ function snapshot(dir,key){
   if(!registration)return null;
   const req=registration.event;
   if(req.schema!==1||!validBatch({key:req.key,tasks:req.tasks})||
-     req.requestSha256!==hash(requestPayload({key:req.key,tasks:req.tasks})))
+     req.requestSha256!==hash({schema:1,key:req.key,tasks:req.tasks}))
     throw Error('Invalid durable batch registration');
   const states=req.tasks.map((task,index)=>({
     index,goal:task.goal,inputSha256:hash(task.values),
@@ -103,7 +103,11 @@ export function registerTaskBatch(dir,batch){
   return withExclusive(dir,()=>{
     const previous=snapshot(dir,batch.key);
     if(previous){
-      if(previous.requestSha256!==requestSha256)
+      const legacySha=hash({schema:1,key:batch.key,
+        tasks:batch.tasks.map(({goal,values})=>({goal,values}))});
+      const noDependencies=batch.tasks.every(t=>!(t.dependsOn?.length));
+      if(previous.requestSha256!==requestSha256&&
+         !(noDependencies&&previous.requestSha256===legacySha))
         throw Error('Idempotency key reused with different task payload');
       return {...previous,reused:true};
     }
