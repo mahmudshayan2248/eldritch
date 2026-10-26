@@ -10,9 +10,10 @@ import { proveVerifiedGoal, auditDevelopmentReasoning } from './intelligence-pro
 import { planVerifiedCapability } from './intelligence-proof-planner.mjs';
 import { executeProofGuidedTask, auditProofGuidedTask } from './intelligence-proof-execution.mjs';
 import { auditExecutionLedger } from './intelligence-execution-ledger.mjs';
+import { reconcileInterruptedProofExecutions } from './intelligence-execution-recovery.mjs';
 import { ingestReference, knowledgeStats, learnedStrategies } from './intelligence-acquisition.mjs';
 const [command, directory, ...args]=process.argv.slice(2);
-if(!directory) throw Error('Usage: node host/intelligence-development-cli.mjs run|inspect|plan|capabilities|apply|telemetry|query-knowledge|audit-knowledge|prove-goal|audit-reasoning|plan-capability|execute-proof-task|audit-proof-task|audit-execution-ledger|resume|ingest|knowledge STORE [ARGS]');
+if(!directory) throw Error('Usage: node host/intelligence-development-cli.mjs run|inspect|plan|capabilities|apply|telemetry|query-knowledge|audit-knowledge|prove-goal|audit-reasoning|plan-capability|execute-proof-task|audit-proof-task|audit-execution-ledger|recover-proof-executions|resume|ingest|knowledge STORE [ARGS]');
 const dir=resolve(directory); mkdirSync(dir,{recursive:true});
 const abort=new AbortController();
 process.on('SIGINT',()=>abort.abort()); process.on('SIGTERM',()=>abort.abort());
@@ -45,6 +46,11 @@ else if(command==='execute-proof-task') {
 }
 else if(command==='audit-proof-task') result=auditProofGuidedTask(dir,Number(args[0]));
 else if(command==='audit-execution-ledger') result=auditExecutionLedger(dir);
+else if(command==='recover-proof-executions') {
+  if(args[0]!==undefined&&args[0]!=='--apply')
+    throw Error('Usage: recover-proof-executions STORE [--apply]');
+  result=reconcileInterruptedProofExecutions(dir,{dryRun:args[0]!=='--apply'});
+}
 else if(command==='prove-goal') {
   if(!args[0])throw Error('Usage: prove-goal STORE JSON_REQUEST_FILE');
   result=proveVerifiedGoal(dir,JSON.parse(readFileSync(resolve(args[0]),'utf8')));
