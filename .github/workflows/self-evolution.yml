@@ -225,6 +225,46 @@ jobs:
             ''
           ].join('\\n'));
           NODE
+      - name: Phase 33 — Execute a durable multi-task proof-backed batch
+        working-directory: cores/gleam
+        run: |
+          node --input-type=module <<'NODE'
+          import {writeFileSync} from 'node:fs';
+          const batch={
+            key:'phase33-remote-proof-batch-v1',
+            tasks:[
+              {goal:'performance-metrics',values:[4,8,15,16,23,42]},
+              {goal:'performance-metrics',values:[1,2,3,4,5]},
+              {goal:'performance-metrics',values:[100,-20,7]}
+            ]
+          };
+          writeFileSync(process.env.RUNNER_TEMP+'/phase33-batch.json',JSON.stringify(batch));
+          NODE
+          node host/intelligence-development-cli.mjs batch-register "$RUNNER_TEMP/eldritch-state" "$RUNNER_TEMP/phase33-batch.json" > "$RUNNER_TEMP/phase33-registered.json"
+          node host/intelligence-development-cli.mjs batch-reconcile "$RUNNER_TEMP/eldritch-state" phase33-remote-proof-batch-v1 --apply > "$RUNNER_TEMP/phase33-reconciled.json"
+          node host/intelligence-development-cli.mjs batch-run "$RUNNER_TEMP/eldritch-state" phase33-remote-proof-batch-v1 3 > "$RUNNER_TEMP/phase33-executed.json"
+          node host/intelligence-development-cli.mjs batch-audit "$RUNNER_TEMP/eldritch-state" phase33-remote-proof-batch-v1 > "$RUNNER_TEMP/phase33-audit.json"
+          node --input-type=module <<'NODE'
+          import {readFileSync,appendFileSync} from 'node:fs';
+          const dir=process.env.RUNNER_TEMP;
+          const run=JSON.parse(readFileSync(dir+'/phase33-executed.json','utf8'));
+          const audit=JSON.parse(readFileSync(dir+'/phase33-audit.json','utf8'));
+          if(!run.complete||run.counts.verified!==3||run.counts.failed!==0||
+             run.automaticReplay!==false||
+             JSON.stringify(run.tasks.map(x=>x.result))!=='[108,15,87]'||
+             !audit.healthy||audit.verifiedReceipts!==3)
+            throw Error('Phase 33 actual proof-backed batch did not pass');
+          console.log('PHASE 33 REAL VERIFIED BATCH',JSON.stringify(audit));
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY,[
+            '', '### Phase 33 — Real proof-backed multi-task execution',
+            '- Batch idempotency key: '+audit.key,
+            '- Verified Docker executions: '+audit.verifiedReceipts,
+            '- Results: '+audit.tasks.map(x=>x.result).join(', '),
+            '- Automatic replay of uncertain tasks: DISABLED',
+            '- Independent execution receipt audit: PASS',
+            ''
+          ].join('\\n'));
+          NODE
       - name: Phase 31 — Independently audit every proof-execution receipt
         working-directory: cores/gleam
         run: |
