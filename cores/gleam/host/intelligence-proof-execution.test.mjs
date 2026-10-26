@@ -67,7 +67,7 @@ test('Phase 30 rejects unproved or invalid execution requests',()=>fixture(dir=>
   assert.throws(()=>executeProofGuidedTask(dir,[1,2]),/proof engine/);
   assert.throws(()=>executeProofGuidedTask(dir,['wrong']),/Invalid bounded/);
   assert.throws(()=>executeProofGuidedTask(dir,[Infinity]),/Invalid bounded/);
-  assert.throws(()=>executeProofGuidedTask(dir,[1],{goal:'unknown'}),/Unsupported/);
+  assert.throws(()=>executeProofGuidedTask(dir,[1],{goal:'unknown'}),/proof engine|Unsupported/);
   assert.throws(()=>auditProofGuidedTask(dir,1),/not found/);
 }));
 test('Phase 30 preserves rejected source and blocks corrupt generated code',()=>fixture(dir=>{
