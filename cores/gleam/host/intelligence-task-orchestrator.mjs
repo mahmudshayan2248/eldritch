@@ -97,6 +97,21 @@ export function inspectTaskBatch(dir,key){
   if(!validKey(key))throw Error('Invalid batch idempotency key');
   return snapshot(dir,key);
 }
+export function planTaskBatch(dir,key,{maxItems=32}={}){
+  const state=inspectTaskBatch(dir,key);
+  if(!state)throw Error('Unknown batch');
+  const graph=validateTaskGraph(state.tasks);
+  const plan=scheduleTaskGraph(graph,state.tasks,{maxItems});
+  const audit=auditTaskGraph(state);
+  if(!audit.healthy)throw Error('Dependency chronology invalid');
+  return {schema:1,key,graph:{nodes:graph.nodes,edges:graph.edges,
+    topologicalOrder:graph.topologicalOrder},
+    ready:plan.ready,blocked:plan.blocked,waiting:plan.waiting,
+    remainingReady:plan.remainingReady,
+    inFlight:state.tasks.filter(x=>x.status==='in-flight').map(x=>x.index),
+    complete:state.complete,policy:plan.policy,
+    dependencyAudit:audit,readOnly:true};
+}
 export function registerTaskBatch(dir,batch){
   if(!validBatch(batch))throw Error('Invalid bounded task batch');
   const request=requestPayload(batch),requestSha256=hash(request);
