@@ -8,6 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { readExperiments, digest } from './intelligence-development-memory.mjs';
 import { recoverDevelopment } from './intelligence-development.mjs';
 import { proveVerifiedGoal } from './intelligence-proof-runtime.mjs';
+import { planVerifiedCapability } from './intelligence-proof-planner.mjs';
 const host=fileURLToPath(new URL('.',import.meta.url));
 const image='node@sha256:55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205';
 const validId=s=>typeof s==='string'&&/^[a-z][a-z0-9:_-]{0,79}$/.test(s);
@@ -78,20 +79,27 @@ export function executeVerifiedCapability(dir,id,values){
   }finally{rmSync(stage,{recursive:true,force:true});}
 }
 export function analyzeDevelopmentWithGeneratedCode(dir){
-  const capabilities=listVerifiedCapabilities(dir,'number-array');
-  const selected=capabilities.find(x=>x.contract.filter==='all'&&
-    x.contract.map==='identity'&&x.contract.terminal==='sum'&&
-    x.contract.distinct===false);
-  if(!selected)throw Error('Required verified numeric reducer has not been developed');
-  // Phase 28: if the learned proof engine exists, it must establish the
-  // reducer's eligibility from REAL separately verified capability facts.
+  // Phase 29: do not select the first matching capability before proving it.
+  // When a proof engine exists, choose only a proven capability through the
+  // evidence-first planner. Legacy experimental stores remain compatible.
   const proofAvailable=Boolean(recoverDevelopment(dir)['generate-backward-chainer']);
+  const selection=proofAvailable?planVerifiedCapability(dir,{
+    goal:'performance-metrics',minConfidence:1,maxCandidates:12}):null;
+  const capabilities=listVerifiedCapabilities(dir,'number-array');
+  const selected=proofAvailable
+    ?capabilities.find(x=>x.id===selection.selected)
+    :capabilities.find(x=>x.contract.filter==='all'&&
+      x.contract.map==='identity'&&x.contract.terminal==='sum'&&
+      x.contract.distinct===false);
+  if(!selected)throw Error(proofAvailable
+    ?'No generated telemetry reducer has independently proved eligibility'
+    :'Required verified numeric reducer has not been developed');
   const reasoning=proofAvailable?proveVerifiedGoal(dir,{
     goal:{subject:selected.id,predicate:'can-process',object:'performance-metrics'},
     options:{minConfidence:1,maxDepth:6,maxSteps:256}
   }):null;
   if(reasoning&&!reasoning.proved)
-    throw Error('Generated telemetry reducer lacks sourced proof of eligibility');
+    throw Error('Selected telemetry reducer lacks sourced proof of eligibility');
   const readings=readExperiments(dir).map(x=>x.event)
     .filter(x=>x.type==='accepted'&&
       Number.isFinite(x.check?.medianMs))
@@ -105,6 +113,11 @@ export function analyzeDevelopmentWithGeneratedCode(dir){
   return {engine:'eldritch-generated-numeric-aggregation',
     objective:executed.id,samples:readings.length,totalMedianMs:executed.result,
     verifiedAgainstIndependentSum:true,sourceSha256:executed.sourceSha256,
+    proofPlan:selection?{
+      selected:selection.selected,manifestSha256:selection.manifestSha256,
+      eligibleCount:selection.eligibleCount,evaluated:selection.evaluated.length,
+      policy:selection.policy
+    }:null,
     reasoningGate:reasoning?{
       engine:reasoning.engine,goal:reasoning.goal,
       sourceFactIndexes:reasoning.sourceFactIndexes,
