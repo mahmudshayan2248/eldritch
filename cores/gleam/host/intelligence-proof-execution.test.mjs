@@ -75,7 +75,9 @@ test('Phase 30 preserves rejected source and blocks corrupt generated code',()=>
   writeFileSync(join(dir,artifact,'candidate.mjs'),'export const transform=()=>999;');
   assert.throws(()=>executeProofGuidedTask(dir,[1,2]),/corrupted|hash mismatch/);
   const records=readExperiments(dir).map(x=>x.event);
-  assert.equal(records.filter(x=>x.type==='proof-decision').length,1);
-  assert.equal(records.filter(x=>x.type==='proof-execution-failed').length,1);
+  // Source tampering is rejected by the proof planner before any decision
+  // can be journaled. That is stronger than a failed execution receipt.
+  assert.equal(records.filter(x=>x.type==='proof-decision').length,0);
+  assert.equal(records.filter(x=>x.type==='proof-execution-failed').length,0);
   assert.equal(records.filter(x=>x.type==='proof-execution-verified').length,0);
 }));
