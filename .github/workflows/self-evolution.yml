@@ -278,10 +278,10 @@ jobs:
             {goal:'performance-metrics',values:[100],dependsOn:[]}
           ];
           writeFileSync(process.env.RUNNER_TEMP+'/phase34-graph.json',
-            JSON.stringify({key:'phase34-remote-dependency-graph-v1',tasks}));
+            JSON.stringify({key:'phase34-remote-dependency-graph-'+process.env.GITHUB_RUN_ID,tasks}));
           NODE
           node host/intelligence-development-cli.mjs batch-register "$RUNNER_TEMP/eldritch-state" "$RUNNER_TEMP/phase34-graph.json" > "$RUNNER_TEMP/phase34-registered.json"
-          node host/intelligence-development-cli.mjs batch-plan "$RUNNER_TEMP/eldritch-state" phase34-remote-dependency-graph-v1 > "$RUNNER_TEMP/phase34-plan.json"
+          node host/intelligence-development-cli.mjs batch-plan "$RUNNER_TEMP/eldritch-state" phase34-remote-dependency-graph-$GITHUB_RUN_ID > "$RUNNER_TEMP/phase34-plan.json"
           node --input-type=module <<'NODE'
           import {readFileSync} from 'node:fs';
           const plan=JSON.parse(readFileSync(process.env.RUNNER_TEMP+'/phase34-plan.json','utf8'));
@@ -292,10 +292,10 @@ jobs:
             throw Error('Phase 34 dependency planner returned invalid readiness');
           console.log('PHASE 34 READINESS PLAN',JSON.stringify(plan));
           NODE
-          node host/intelligence-development-cli.mjs batch-reconcile "$RUNNER_TEMP/eldritch-state" phase34-remote-dependency-graph-v1 --apply > "$RUNNER_TEMP/phase34-recovery.json"
-          node host/intelligence-development-cli.mjs batch-run "$RUNNER_TEMP/eldritch-state" phase34-remote-dependency-graph-v1 2 > "$RUNNER_TEMP/phase34-partial.json"
-          node host/intelligence-development-cli.mjs batch-run "$RUNNER_TEMP/eldritch-state" phase34-remote-dependency-graph-v1 5 > "$RUNNER_TEMP/phase34-complete.json"
-          node host/intelligence-development-cli.mjs batch-audit "$RUNNER_TEMP/eldritch-state" phase34-remote-dependency-graph-v1 > "$RUNNER_TEMP/phase34-audit.json"
+          node host/intelligence-development-cli.mjs batch-reconcile "$RUNNER_TEMP/eldritch-state" phase34-remote-dependency-graph-$GITHUB_RUN_ID --apply > "$RUNNER_TEMP/phase34-recovery.json"
+          node host/intelligence-development-cli.mjs batch-run "$RUNNER_TEMP/eldritch-state" phase34-remote-dependency-graph-$GITHUB_RUN_ID 2 > "$RUNNER_TEMP/phase34-partial.json"
+          node host/intelligence-development-cli.mjs batch-run "$RUNNER_TEMP/eldritch-state" phase34-remote-dependency-graph-$GITHUB_RUN_ID 5 > "$RUNNER_TEMP/phase34-complete.json"
+          node host/intelligence-development-cli.mjs batch-audit "$RUNNER_TEMP/eldritch-state" phase34-remote-dependency-graph-$GITHUB_RUN_ID > "$RUNNER_TEMP/phase34-audit.json"
           node --input-type=module <<'NODE'
           import {readFileSync,appendFileSync} from 'node:fs';
           const dir=process.env.RUNNER_TEMP;
