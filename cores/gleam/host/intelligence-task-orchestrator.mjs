@@ -6,7 +6,7 @@ import { withExclusive } from './store.mjs';
 import { readExperiments, recordExperiment, digest } from './intelligence-development-memory.mjs';
 import { executeProofGuidedTask, auditProofGuidedTask } from './intelligence-proof-execution.mjs';
 import { auditExecutionLedger } from './intelligence-execution-ledger.mjs';
-import { validateTaskGraph,scheduleTaskGraph } from './intelligence-task-graph.mjs';
+import { validateTaskGraph,scheduleTaskGraph,auditTaskGraph } from './intelligence-task-graph.mjs';
 
 const validKey=x=>typeof x==='string'&&/^[a-z][a-z0-9:_-]{7,79}$/.test(x);
 const validBatch=x=>x&&typeof x==='object'&&!Array.isArray(x)&&
@@ -235,6 +235,8 @@ export function runTaskBatch(dir,key,{maxItems=32,executor=executeProofGuidedTas
 export function auditTaskBatch(dir,key,{verifyReceipts=true}={}){
   const state=inspectTaskBatch(dir,key);
   if(!state)throw Error('Unknown batch');
+  const graphAudit=auditTaskGraph(state);
+  if(!graphAudit.healthy)throw Error('Batch dependency chronology failed independent audit');
   const ledger=verifyReceipts?auditExecutionLedger(dir,{maxDecisions:10000}):null;
   if(ledger&&!ledger.healthy)
     throw Error('Underlying proof execution ledger is not healthy');
@@ -247,6 +249,7 @@ export function auditTaskBatch(dir,key,{verifyReceipts=true}={}){
       throw Error('Batch output cannot be traced to a verified proof execution');
   }
   return {...state,verifiedReceipts:verified.length,
-    healthy:state.counts['in-flight']===0&&(!ledger||ledger.healthy),
+    healthy:state.counts['in-flight']===0&&graphAudit.healthy&&(!ledger||ledger.healthy),
+    dependencyAudit:graphAudit,
     integrity:'hash-chained-journal-and-proof-receipts'};
 }
