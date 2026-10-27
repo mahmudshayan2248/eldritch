@@ -7,6 +7,7 @@ import { readExperiments, recordExperiment, digest } from './intelligence-develo
 import { executeProofGuidedTask, auditProofGuidedTask } from './intelligence-proof-execution.mjs';
 import { auditExecutionLedger } from './intelligence-execution-ledger.mjs';
 import { validateTaskGraph,scheduleTaskGraph,auditTaskGraph } from './intelligence-task-graph.mjs';
+import { validateTaskBindings,resolveTaskInputs,auditTaskInputBinding } from './intelligence-task-dataflow.mjs';
 
 const validKey=x=>typeof x==='string'&&/^[a-z][a-z0-9:_-]{7,79}$/.test(x);
 const validBatch=x=>x&&typeof x==='object'&&!Array.isArray(x)&&
@@ -14,12 +15,13 @@ const validBatch=x=>x&&typeof x==='object'&&!Array.isArray(x)&&
   x.tasks.every(task=>task&&typeof task==='object'&&!Array.isArray(task)&&
     task.goal==='performance-metrics'&&Array.isArray(task.values)&&
     task.values.length<=4096&&task.values.every(n=>typeof n==='number'&&Number.isFinite(n)))&&
-  (()=>{try{validateTaskGraph(x.tasks);return true;}catch{return false;}})();
+  (()=>{try{validateTaskGraph(x.tasks);validateTaskBindings(x.tasks);return true;}catch{return false;}})();
 const stable=x=>JSON.stringify(x);
 const hash=x=>digest(stable(x));
 const requestPayload=batch=>({
   schema:1,key:batch.key,tasks:batch.tasks.map(task=>({
-    goal:task.goal,values:task.values,dependsOn:task.dependsOn??[]
+    goal:task.goal,values:task.values,dependsOn:task.dependsOn??[],
+    ...(task.inputFrom?.length?{inputFrom:task.inputFrom}:{})
   }))
 });
 function snapshot(dir,key){
@@ -35,6 +37,7 @@ function snapshot(dir,key){
     throw Error('Invalid durable batch registration');
   const states=req.tasks.map((task,index)=>({
     index,goal:task.goal,inputSha256:hash(task.values),
+    inputFrom:task.inputFrom??[],reservationProvenance:null,
     status:'pending',dependsOn:task.dependsOn??[],reservationSeq:null,terminalSeq:null,
     decisionSeq:null,verificationSeq:null,result:null
   }));
@@ -51,6 +54,14 @@ function snapshot(dir,key){
       if(state.status!=='pending'||event.inputSha256!==state.inputSha256||
          event.registrationSeq!==registration.seq)
         throw Error('Duplicate or invalid batch reservation');
+      if(state.inputFrom.length){
+        const reconstructed=resolveTaskInputs(req.tasks[event.index],event.index,states);
+        if(event.resolvedInputSha256!==reconstructed.inputSha256||
+           event.provenanceSha256!==reconstructed.provenanceSha256||
+           event.bindings!==reconstructed.bindings)
+          throw Error('Unverifiable input dataflow reservation');
+        state.reservationProvenance=reconstructed;
+      }
       state.status='in-flight';
       state.reservationSeq=row.seq;
     }else{
@@ -185,10 +196,17 @@ export function runTaskBatch(dir,key,{maxItems=32,executor=executeProofGuidedTas
       const graph=validateTaskGraph(latest.tasks);
       if(!scheduleTaskGraph(graph,latest.tasks).ready.includes(item.index))
         return null;
+      const registration=readExperiments(dir).find(row=>row.seq===latest.registrationSeq);
+      const declared=registration.event.tasks[item.index];
+      const resolved=resolveTaskInputs(declared,item.index,latest.tasks);
       const row=recordExperiment(dir,{type:'batch-item-started',batchKey:key,
         index:item.index,registrationSeq:latest.registrationSeq,
-        inputSha256:state.inputSha256});
-      return {seq:row.seq};
+        inputSha256:state.inputSha256,
+        ...(declared.inputFrom?.length?{
+          resolvedInputSha256:resolved.inputSha256,
+          provenanceSha256:resolved.provenanceSha256,
+          bindings:resolved.bindings}: {})});
+      return {seq:row.seq,values:resolved.values,resolved};
     });
     if(!reservation)continue;
     executed++;
@@ -197,7 +215,7 @@ export function runTaskBatch(dir,key,{maxItems=32,executor=executeProofGuidedTas
     const task=registration.event.tasks[item.index];
     let result;
     try{
-      result=executor(dir,task.values,{goal:task.goal});
+      result=executor(dir,reservation.values,{goal:task.goal});
       if(!result||result.schema!==1||result.goal!==task.goal||
          typeof result.result!=='number'||!Number.isFinite(result.result)||
          !Number.isSafeInteger(result.decisionSeq)||
@@ -215,7 +233,8 @@ export function runTaskBatch(dir,key,{maxItems=32,executor=executeProofGuidedTas
         type:'batch-item-verified',batchKey:key,index:item.index,
         reservationSeq:reservation.seq,decisionSeq:result.decisionSeq,
         verificationSeq:result.verificationSeq,
-        result:result.result,outputSha256:hash(result.result)
+        result:result.result,outputSha256:hash(result.result),
+        ...(task.inputFrom?.length?{resolvedInputSha256:reservation.resolved.inputSha256}: {})
       }));
     }catch(error){
       withExclusive(dir,()=>recordExperiment(dir,{
@@ -256,11 +275,27 @@ export function auditTaskBatch(dir,key,{verifyReceipts=true}={}){
   if(ledger&&!ledger.healthy)
     throw Error('Underlying proof execution ledger is not healthy');
   const verified=state.tasks.filter(x=>x.status==='verified');
+  // Bind each derived input to exact parent outputs and prior durable receipts.
+  // Rebuild the binding from persisted outputs instead of trusting the executor.
+  const rows=readExperiments(dir);
+  const registration=rows.find(row=>row.seq===state.registrationSeq);
+  for(const task of state.tasks.filter(x=>x.inputFrom.length)){
+    if(!task.reservationSeq)continue;
+    const reservation=rows.find(row=>row.seq===task.reservationSeq)?.event;
+    const declared=registration.event.tasks[task.index];
+    auditTaskInputBinding(declared,task.index,state.tasks,reservation);
+    if(task.status==='verified'){
+      const completion=rows.find(row=>row.seq===task.terminalSeq)?.event;
+      if(completion.resolvedInputSha256!==reservation.resolvedInputSha256)
+        throw Error('Derived result is not bound to the reserved input digest');
+    }
+  }
   if(verifyReceipts)for(const task of verified){
     const audit=auditProofGuidedTask(dir,task.decisionSeq);
     if(!audit.historicalVerified||
        audit.verificationSeq!==task.verificationSeq||
-       audit.receipt.outputSha256!==hash(task.result))
+       audit.receipt.outputSha256!==hash(task.result)||
+       (task.inputFrom.length&&audit.receipt.inputSha256!==task.reservationProvenance.inputSha256))
       throw Error('Batch output cannot be traced to a verified proof execution');
   }
   return {...state,verifiedReceipts:verified.length,
