@@ -30,7 +30,7 @@ test('Phase 34 validates acyclic bounded graph and rejects future, duplicate, se
   assert.equal(graph.nodes,5);
   assert.equal(graph.edges,4);
   assert.deepEqual(graph.dependencies[3],[1,2]);
-  for(const dependsOn of [[0],[2],[-1],[0,0],[1.5]]){
+  for(const dependsOn of [[1],[2],[-1],[0,0],[1.5]]){
     const x=tasks();x[1].dependsOn=dependsOn;
     assert.throws(()=>validateTaskGraph(x),/dependency edge/);
   }
