@@ -364,6 +364,38 @@ jobs:
             ''
           ].join('\\n'));
           NODE
+      - name: Phase 36 — Export and independently verify portable execution lineage
+        working-directory: cores/gleam
+        run: |
+          KEY="phase35-dataflow-$GITHUB_RUN_ID"
+          node host/intelligence-development-cli.mjs batch-export-lineage "$RUNNER_TEMP/eldritch-state" "$KEY" > "$RUNNER_TEMP/phase36-lineage.json"
+          node host/intelligence-development-cli.mjs verify-lineage "$RUNNER_TEMP/eldritch-state" "$RUNNER_TEMP/phase36-lineage.json" > "$RUNNER_TEMP/phase36-verified.json"
+          node --input-type=module <<'NODE'
+          import {readFileSync,writeFileSync,appendFileSync} from 'node:fs';
+          import {spawnSync} from 'node:child_process';
+          const p=process.env.RUNNER_TEMP;
+          const bundle=JSON.parse(readFileSync(p+'/phase36-lineage.json','utf8'));
+          const verified=JSON.parse(readFileSync(p+'/phase36-verified.json','utf8'));
+          if(!verified.verified||verified.nodes!==5||
+             JSON.stringify(verified.outputs)!=='[12,17,15,39,100]'||
+             verified.rootSha256!==bundle.rootSha256)
+            throw Error('Phase 36 portable lineage failed offline verification');
+          const forged=structuredClone(bundle);
+          forged.nodes[3].result=999;
+          writeFileSync(p+'/phase36-forged.json',JSON.stringify(forged));
+          const check=spawnSync(process.execPath,['host/intelligence-development-cli.mjs',
+            'verify-lineage',p+'/eldritch-state',p+'/phase36-forged.json'],{encoding:'utf8'});
+          if(check.status===0)throw Error('Phase 36 accepted tampered lineage');
+          console.log('PHASE 36 VERIFIED PORTABLE LINEAGE',JSON.stringify(verified));
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY,[
+            '', '### Phase 36 — Portable verified execution lineage',
+            '- Verified numeric nodes: '+verified.nodes,
+            '- Reconstructed outputs: '+verified.outputs.join(', '),
+            '- Portable lineage root: '+verified.rootSha256,
+            '- Tamper rejection: PASS',
+            ''
+          ].join('\\n'));
+          NODE
       - name: Phase 31 — Independently audit every proof-execution receipt
         working-directory: cores/gleam
         run: |
