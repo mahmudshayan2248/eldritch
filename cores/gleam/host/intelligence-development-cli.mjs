@@ -14,8 +14,9 @@ import { reconcileInterruptedProofExecutions } from './intelligence-execution-re
 import { registerTaskBatch,inspectTaskBatch,planTaskBatch,reconcileTaskBatch,
   runTaskBatch,auditTaskBatch } from './intelligence-task-orchestrator.mjs';
 import { ingestReference, knowledgeStats, learnedStrategies } from './intelligence-acquisition.mjs';
+import { exportTaskLineage,verifyTaskLineage } from './intelligence-task-lineage.mjs';
 const [command, directory, ...args]=process.argv.slice(2);
-if(!directory) throw Error('Usage: node host/intelligence-development-cli.mjs run|inspect|plan|capabilities|apply|telemetry|query-knowledge|audit-knowledge|prove-goal|audit-reasoning|plan-capability|execute-proof-task|audit-proof-task|audit-execution-ledger|recover-proof-executions|batch-register|batch-inspect|batch-plan|batch-run|batch-reconcile|batch-audit|resume|ingest|knowledge STORE [ARGS]');
+if(!directory) throw Error('Usage: node host/intelligence-development-cli.mjs run|inspect|plan|capabilities|apply|telemetry|query-knowledge|audit-knowledge|prove-goal|audit-reasoning|plan-capability|execute-proof-task|audit-proof-task|audit-execution-ledger|recover-proof-executions|batch-register|batch-inspect|batch-plan|batch-run|batch-reconcile|batch-audit|batch-export-lineage|verify-lineage|resume|ingest|knowledge STORE [ARGS]');
 const dir=resolve(directory); mkdirSync(dir,{recursive:true});
 const abort=new AbortController();
 process.on('SIGINT',()=>abort.abort()); process.on('SIGTERM',()=>abort.abort());
@@ -68,6 +69,11 @@ else if(command==='batch-reconcile') {
   result=reconcileTaskBatch(dir,args[0],{dryRun:args[1]!=='--apply'});
 }
 else if(command==='batch-audit') result=auditTaskBatch(dir,args[0]);
+else if(command==='batch-export-lineage') result=exportTaskLineage(dir,args[0]);
+else if(command==='verify-lineage') {
+  if(!args[0])throw Error('Usage: verify-lineage STORE LINEAGE_JSON_FILE');
+  result=verifyTaskLineage(JSON.parse(readFileSync(resolve(args[0]),'utf8')));
+}
 else if(command==='prove-goal') {
   if(!args[0])throw Error('Usage: prove-goal STORE JSON_REQUEST_FILE');
   result=proveVerifiedGoal(dir,JSON.parse(readFileSync(resolve(args[0]),'utf8')));
