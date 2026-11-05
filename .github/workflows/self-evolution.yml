@@ -396,6 +396,72 @@ jobs:
             ''
           ].join('\\n'));
           NODE
+      - name: Phase 37 — Sign, pin, verify and consume one-time execution attestation
+        working-directory: cores/gleam
+        run: |
+          node host/intelligence-development-cli.mjs attestation-keygen "$RUNNER_TEMP/eldritch-state" "$RUNNER_TEMP/phase37-signer" > "$RUNNER_TEMP/phase37-key.json"
+          node host/intelligence-development-cli.mjs attestation-policy "$RUNNER_TEMP/eldritch-state" "$RUNNER_TEMP/phase37-signer.public.pem" "mahmudshayan2248/eldritch" "assistant/native-intelligence-core" > "$RUNNER_TEMP/phase37-trust.json"
+          node --input-type=module <<'NODE'
+          import {randomBytes} from 'node:crypto';
+          import {writeFileSync} from 'node:fs';
+          const subject={repository:'mahmudshayan2248/eldritch',
+            branch:'assistant/native-intelligence-core',
+            audience:'eldritch-experimental-audit',
+            nonce:randomBytes(24).toString('hex'),
+            issuedAtMs:Date.now(),ttlSeconds:900};
+          writeFileSync(process.env.RUNNER_TEMP+'/phase37-subject.json',
+            JSON.stringify(subject),{mode:0o600});
+          NODE
+          KEY="phase35-dataflow-$GITHUB_RUN_ID"
+          NONCE="$(node -p "JSON.parse(require('node:fs').readFileSync(process.env.RUNNER_TEMP+'/phase37-subject.json','utf8')).nonce")"
+          node host/intelligence-development-cli.mjs attest-batch "$RUNNER_TEMP/eldritch-state" "$KEY" "$RUNNER_TEMP/phase37-signer.private.pem" "$RUNNER_TEMP/phase37-subject.json" > "$RUNNER_TEMP/phase37-signed.json"
+          node host/intelligence-development-cli.mjs verify-attestation "$RUNNER_TEMP/eldritch-state" "$RUNNER_TEMP/phase37-signed.json" "$RUNNER_TEMP/phase37-trust.json" "$NONCE" > "$RUNNER_TEMP/phase37-verified.json"
+          node host/intelligence-development-cli.mjs accept-attestation "$RUNNER_TEMP/eldritch-state" "$RUNNER_TEMP/phase37-signed.json" "$RUNNER_TEMP/phase37-trust.json" "$NONCE" > "$RUNNER_TEMP/phase37-accepted.json"
+          if node host/intelligence-development-cli.mjs accept-attestation "$RUNNER_TEMP/eldritch-state" "$RUNNER_TEMP/phase37-signed.json" "$RUNNER_TEMP/phase37-trust.json" "$NONCE" > /dev/null 2>&1; then
+            echo "ERROR: replayed Phase 37 challenge was accepted" >&2
+            exit 1
+          fi
+          node host/intelligence-development-cli.mjs audit-attestation-replay "$RUNNER_TEMP/eldritch-state" > "$RUNNER_TEMP/phase37-replay-audit.json"
+          node --input-type=module <<'NODE'
+          import {readFileSync,writeFileSync,appendFileSync} from 'node:fs';
+          import {spawnSync} from 'node:child_process';
+          const p=process.env.RUNNER_TEMP;
+          const read=name=>JSON.parse(readFileSync(p+'/'+name+'.json','utf8'));
+          const report=read('phase37-verified');
+          const accepted=read('phase37-accepted');
+          const ledger=read('phase37-replay-audit');
+          const signed=read('phase37-signed');
+          const trust=read('phase37-trust');
+          if(!report.verified||!report.signatureVerified||report.nodes!==5||
+             JSON.stringify(report.outputs)!=='[12,17,15,39,100]'||
+             report.rootSha256!==signed.lineage.rootSha256||
+             !accepted.accepted||accepted.replayed!==false||
+             !ledger.healthy||ledger.accepted<1)
+            throw Error('Phase 37 signed evidence or one-time acceptance failed');
+          const forged=structuredClone(signed);
+          forged.claim.lineageRootSha256='0'.repeat(64);
+          writeFileSync(p+'/phase37-forged.json',JSON.stringify(forged));
+          const invalid=spawnSync(process.execPath,['host/intelligence-development-cli.mjs',
+            'verify-attestation',p+'/eldritch-state',
+            p+'/phase37-forged.json',p+'/phase37-trust.json'],{encoding:'utf8'});
+          if(invalid.status===0)throw Error('Forged signed claim was accepted');
+          trust.revokedKeyIds=[report.keyId];
+          writeFileSync(p+'/phase37-revoked.json',JSON.stringify(trust));
+          const revoked=spawnSync(process.execPath,['host/intelligence-development-cli.mjs',
+            'verify-attestation',p+'/eldritch-state',
+            p+'/phase37-signed.json',p+'/phase37-revoked.json'],{encoding:'utf8'});
+          if(revoked.status===0)throw Error('Revoked signing key was accepted');
+          console.log('PHASE 37 PINNED SIGNER VERIFICATION',JSON.stringify(report));
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY,[
+            '', '### Phase 37 — Cryptographically signed experiment lineage',
+            '- Signer: ephemeral Ed25519 test key (not a production authority)',
+            '- Pinned key fingerprint: '+report.keyId,
+            '- Verified proof-backed DAG nodes: '+report.nodes,
+            '- Lineage root: '+report.rootSha256,
+            '- Signature, tamper, revocation, one-time challenge: PASS',
+            ''
+          ].join('\n'));
+          NODE
       - name: Phase 31 — Independently audit every proof-execution receipt
         working-directory: cores/gleam
         run: |
