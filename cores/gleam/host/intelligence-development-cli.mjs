@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { runDevelopment, recoverDevelopment, inspectDevelopment } from './intelligence-development.mjs';
 import { chooseVerifiedDevelopmentObjective } from './intelligence-scheduler-runtime.mjs';
 import { listVerifiedCapabilities, executeVerifiedCapability,
@@ -15,8 +15,11 @@ import { registerTaskBatch,inspectTaskBatch,planTaskBatch,reconcileTaskBatch,
   runTaskBatch,auditTaskBatch } from './intelligence-task-orchestrator.mjs';
 import { ingestReference, knowledgeStats, learnedStrategies } from './intelligence-acquisition.mjs';
 import { exportTaskLineage,verifyTaskLineage } from './intelligence-task-lineage.mjs';
+import {generateAttestationKeypair,createAttestationTrustPolicy,
+  signLineageAttestation,verifyLineageAttestation} from './intelligence-attestation.mjs';
+import {acceptLineageAttestation,auditAttestationAcceptances} from './intelligence-attestation-replay.mjs';
 const [command, directory, ...args]=process.argv.slice(2);
-if(!directory) throw Error('Usage: node host/intelligence-development-cli.mjs run|inspect|plan|capabilities|apply|telemetry|query-knowledge|audit-knowledge|prove-goal|audit-reasoning|plan-capability|execute-proof-task|audit-proof-task|audit-execution-ledger|recover-proof-executions|batch-register|batch-inspect|batch-plan|batch-run|batch-reconcile|batch-audit|batch-export-lineage|verify-lineage|resume|ingest|knowledge STORE [ARGS]');
+if(!directory) throw Error('Usage: node host/intelligence-development-cli.mjs run|inspect|plan|capabilities|apply|telemetry|query-knowledge|audit-knowledge|prove-goal|audit-reasoning|plan-capability|execute-proof-task|audit-proof-task|audit-execution-ledger|recover-proof-executions|batch-register|batch-inspect|batch-plan|batch-run|batch-reconcile|batch-audit|batch-export-lineage|verify-lineage|attestation-keygen|attestation-policy|attest-batch|verify-attestation|accept-attestation|audit-attestation-replay|resume|ingest|knowledge STORE [ARGS]');
 const dir=resolve(directory); mkdirSync(dir,{recursive:true});
 const abort=new AbortController();
 process.on('SIGINT',()=>abort.abort()); process.on('SIGTERM',()=>abort.abort());
@@ -74,6 +77,52 @@ else if(command==='verify-lineage') {
   if(!args[0])throw Error('Usage: verify-lineage STORE LINEAGE_JSON_FILE');
   result=verifyTaskLineage(JSON.parse(readFileSync(resolve(args[0]),'utf8')));
 }
+else if(command==='attestation-keygen') {
+  if(!args[0])throw Error('Usage: attestation-keygen STORE OUTPUT_PREFIX');
+  const keys=generateAttestationKeypair();
+  const priv=resolve(args[0]+'.private.pem'),pub=resolve(args[0]+'.public.pem');
+  writeFileSync(priv,keys.privateKeyPem,{flag:'wx',mode:0o600});
+  try{
+    writeFileSync(pub,keys.publicKeyPem,{flag:'wx',mode:0o644});
+  }catch(error){
+    unlinkSync(priv);
+    throw error;
+  }
+  result={schema:1,keyId:keys.keyId,privateKeyPath:priv,publicKeyPath:pub,
+    warning:'Never commit or share the private key. Pin the public key via an external trust policy.'};
+}
+else if(command==='attestation-policy') {
+  if(!args[0]||!args[1]||!args[2])throw Error(
+    'Usage: attestation-policy STORE PUBLIC_KEY_PEM REPOSITORY BRANCH [AUDIENCE]');
+  result=createAttestationTrustPolicy(readFileSync(resolve(args[0]),'utf8'),{
+    repository:args[1],branch:args[2],
+    audience:args[3]??'eldritch-experimental-audit'
+  });
+}
+else if(command==='attest-batch') {
+  if(!args[0]||!args[1]||!args[2])throw Error(
+    'Usage: attest-batch STORE BATCH_KEY PRIVATE_KEY_PEM SUBJECT_JSON');
+  const subject=JSON.parse(readFileSync(resolve(args[2]),'utf8'));
+  result=signLineageAttestation(exportTaskLineage(dir,args[0]),
+    readFileSync(resolve(args[1]),'utf8'),subject);
+}
+else if(command==='verify-attestation') {
+  if(!args[0]||!args[1])throw Error(
+    'Usage: verify-attestation STORE SIGNED_JSON TRUST_POLICY_JSON [EXPECTED_NONCE]');
+  result=verifyLineageAttestation(
+    JSON.parse(readFileSync(resolve(args[0]),'utf8')),
+    JSON.parse(readFileSync(resolve(args[1]),'utf8')),
+    {expectedNonce:args[2]??null});
+}
+else if(command==='accept-attestation') {
+  if(!args[0]||!args[1])throw Error(
+    'Usage: accept-attestation STORE SIGNED_JSON TRUST_POLICY_JSON [EXPECTED_NONCE]');
+  result=acceptLineageAttestation(dir,
+    JSON.parse(readFileSync(resolve(args[0]),'utf8')),
+    JSON.parse(readFileSync(resolve(args[1]),'utf8')),
+    {expectedNonce:args[2]??null});
+}
+else if(command==='audit-attestation-replay') result=auditAttestationAcceptances(dir);
 else if(command==='prove-goal') {
   if(!args[0])throw Error('Usage: prove-goal STORE JSON_REQUEST_FILE');
   result=proveVerifiedGoal(dir,JSON.parse(readFileSync(resolve(args[0]),'utf8')));
